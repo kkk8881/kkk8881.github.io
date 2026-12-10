@@ -2,7 +2,7 @@
 (function(){
   if(!window.REG || REG['mistcape']) return;
   REG['mistcape'] = { id:'mistcape', name:'안개 곶', sub:'지도에 없던 곳', lv:12, art:'coast', mobs:['siren','pirate'], hunts:['duck'], wild:['hawk'], gathers:{herb:[['herb',60],['moonflower',40]]}, nightGathers:{}, shop:['potion','salt'], inn:22, kitchen:1, forge:0, fish:['mackerel'], desc:'지도에 없던 곶. 안개가 걷히면 길이 보인다.' };
-  G.flags['rg_mistcape']=1;
+  if(window.G) G.flags['rg_mistcape']=1;
   SPEAKERS['곶지기']=1; SPEAKERS['안개손']=1; SPEAKERS['나그네']=1;
   S('mc_01','mistcape','안개 곶',`안개가 걷히자 곶이 나타났다.\n곶지기: 여긴 지도에 없던 곳이오.\n나: 누가 지도를 만들었지.\n곶지기: 잊힌 자들이오.`);
   S('mc_02','mistcape','곶지기의 말',`곶지기: 이 곶에는 이름이 없었소.\n안개손: 이름을 붙이면 길이 생겨.\n나: 그럼 내가 붙이지.`);
