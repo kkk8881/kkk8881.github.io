@@ -477,7 +477,7 @@ function renderPractice(sc) {
 ACT.practiceFight = function (id) { G.flags.practice = 1; startBattle(id, { back: 'practice' }); };
 ACT.practiceGather = function () { G.place = 'village'; ACT.gather('herb'); go('practice'); };
 ACT.practiceFish = function () { G.place = 'village'; ACT.fish(); go('practice'); };
-ACT.practiceExit = function () { G.flags.practice = 0; go('path'); };
+ACT.practiceExit = function () { G.flags.practice = 0; G.flags.guideDone = 1; if (G.path && PATHS[G.path]) { enterStory(PATHS[G.path].start); } else { go('path'); } };
 
 /* ── 동물·노예·포로 ─────────────────────────── */
 function renderBeasts(sc) {
