@@ -30,6 +30,7 @@
   "js/data-outlaw.js",
   "js/data-dungeon2.js",
   "js/data-adv.js",
+  "js/data-cheat.js",
   "js/screens.js",
   "js/story-a1.js",
   "js/story-paths.js",

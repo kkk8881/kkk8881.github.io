@@ -369,3 +369,6 @@ html[data-wide] #app{max-width:560px}
   .reader{max-height:none}
 }
 @media (max-width:999px){#sidepanel{display:none}}
+
+.howto{margin-top:14px;font-size:13px;line-height:1.7;color:#c9b49a;background:#16110c;border:1px solid #3a2e22;border-radius:12px;padding:12px;text-align:left;max-width:420px}
+.howto b{color:#e8c07a}

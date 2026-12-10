@@ -85,9 +85,7 @@
     var o = outlawById(id); if (!o) return;
     bountyInit();
     o.caught = 1; G.bounty.arrests++;
-    if (G.city.buildings.prison || G.bounty.jailLv) {
-      G.bounty.cells.push({ id: o.id, name: o.name, trust: 0, days: 0, crime: o.crime, truth: o.truth });
-    }
+    G.bounty.cells.push({ id: o.id, name: o.name, trust: 0, days: 0, crime: o.crime, truth: o.truth });
     G.bounty.list = G.bounty.list.filter(function (x) { return x !== id; });
     gold(Math.round(o.bounty * .6)); addRep(placeRepKey(), 3);
     toast(o.name + '을(를) 잡았다 · 보상 ' + Math.round(o.bounty * .6) + '금화');

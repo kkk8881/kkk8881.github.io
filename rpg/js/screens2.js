@@ -355,7 +355,9 @@
       ['인재', 'officers', '◈'], ['외교', 'diplo', '◇'], ['계략·전쟁', 'strategy', '⚔'],
       ['바다', 'sea', '⚓'], ['무리', 'band', '▲'], ['가문', 'family', '♥'],
       ['시설', 'facilities', '▣'], ['육성', 'grow', '◆'], ['전쟁 형태', 'warforms', '▤'],
-      ['저장', 'save', '▤'], ['설정', 'settings', '⚙'], ['세계', 'world', '▩']
+      ['무역', 'trade', '💰'], ['현상금·감옥', 'bounty', '⛓'], ['물건 도감', 'items', '◆'],
+      ['전직 나무', 'advance', '◇'], ['큰 지도', 'mapfull', '▩'], ['종족', 'races', '◉'],
+      ['치트', 'cheat', '!'], ['저장', 'save', '▤'], ['설정', 'settings', '⚙'], ['세계', 'world', '▩']
     ];
     sc.innerHTML = '<div class="pad"><div class="sechead"><span>기록</span></div>' +
       '<div class="card"><h3>' + esc(G.name) + ' · ' + G.level + '단계' + (titleName() ? ' · ' + titleName() : '') + '</h3>' +

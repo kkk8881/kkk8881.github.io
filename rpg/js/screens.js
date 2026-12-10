@@ -49,6 +49,7 @@ function renderTitle(sc) {
     '<button class="btn ' + (has ? 'ghost' : 'gold') + ' wide" onclick="A(\'titleNew\')">새로 시작하기</button>' +
     '<button class="btn ghost wide" onclick="A(\'titleFree\')">자유 연습장</button>' +
     '</div>' +
+    '<div class="howto"><b>이 게임은</b> 불이 꺼진 뒤의 세계를 걷는 장편 모험입니다.<br><b>손가락으로</b> 화면을 눌러 대사를 넘기고, 숫자 단추로 선택합니다.<br><b>저장은</b> 이 브라우저에 자동으로 되고, 기록 파일로 내보낼 수 있습니다.</div>' +
     '<div class="foot">세이브 세 자리 · 자동 저장<br>인터넷 없이 혼자 즐기는 이야기</div></div>';
 }
 function emberSvg() {
@@ -442,6 +443,7 @@ function renderSettings(sc) {
     '<div class="card"><h3>화면</h3><div class="grid2"><button class="btn ' + (s.theme === 'dark' ? 'gold' : '') + '" onclick="A(\'setTheme\',\'dark\')">어두운 화면</button><button class="btn ' + (s.theme === 'light' ? 'gold' : '') + '" onclick="A(\'setTheme\',\'light\')">밝은 화면</button></div></div>' +
     '<div class="card"><h3>소리와 진동</h3><div class="grid2"><button class="btn ' + (s.sound ? 'gold' : '') + '" onclick="A(\'setSound\',' + (s.sound ? 0 : 1) + ')">소리 ' + (s.sound ? '켜짐' : '꺼짐') + '</button><button class="btn ' + (s.vib ? 'gold' : '') + '" onclick="A(\'setVib\',' + (s.vib ? 0 : 1) + ')">진동 ' + (s.vib ? '켜짐' : '꺼짐') + '</button></div></div>' +
     '<div class="card"><h3>처음 안내 다시 보기</h3><button class="btn wide" onclick="G.guide=0;go(\'guide\')">안내를 다시 본다</button></div>' +
+    '<div class="card"><h3>치트</h3><p class="small">정상 플레이와 분리된 시험용 칸이다. 쓰면 기록에 표시가 남는다.</p><button class="btn wide mt6" onclick="go(\'cheat\')">치트 화면 열기</button></div>' +
     '<button class="btn ghost wide mt10" onclick="go(\'quest\')">기록으로</button></div>';
 }
 

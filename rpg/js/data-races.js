@@ -110,6 +110,20 @@
     '늪오크': { '인간': -1, '숲엘프': -1, '늪오크': 2 }, '인간': { '인간': 2, '숲엘프': 0, '언덕드워프': 1 },
     '불드워프': { '서리거인': -2, '불의 정령인': 1 }, '서리거인': { '불드워프': -2, '흰 용인': 1 }
   };
+  function renderRaces(sc) {
+    var cur = G.race || 'human';
+    sc.innerHTML = '<div class="pad"><div class="sechead"><span>종족 도감</span></div>' +
+      '<div class="warnbox">1차 판에서는 인간으로 플레이한다. 다른 종족은 세계에 살고 있으며, 2차 판부터 고를 수 있다.</div>' +
+      RACES.map(function (r) {
+        return '<div class="card"><div class="row between"><h3>' + r.name + '</h3><span class="pill ' + (cur === r.id ? 'gold' : '') + '">' + (r.id === 'human' ? '고를 수 있음' : '세계에 있음') + '</span></div>' +
+          '<div class="small">' + r.home + ' · ' + r.age + ' · ' + r.look + '</div>' +
+          '<div class="small">잘함 · ' + r.good + ' / 약함 · ' + r.bad + '</div>' +
+          '<div class="small">기술 · ' + r.skills.join(' · ') + ' · 인사 · “' + r.greet + '”</div>' +
+          '<div class="small">남을 보는 눈 · ' + r.view + '</div></div>';
+      }).join('') +
+      '<button class="btn ghost wide mt10" onclick="go(\'hub\')">기록으로</button></div>';
+  }
+  VIEWS.races = renderRaces;
   window.raceWelcome = function (cityId) {
     var here = cityRaces(cityId);
     var mine = (raceById(G.race) || R[0]).name;
