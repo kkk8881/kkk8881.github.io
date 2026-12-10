@@ -357,7 +357,10 @@
       ['시설', 'facilities', '▣'], ['육성', 'grow', '◆'], ['전쟁 형태', 'warforms', '▤'],
       ['무역', 'trade', '💰'], ['현상금·감옥', 'bounty', '⛓'], ['물건 도감', 'items', '◆'],
       ['전직 나무', 'advance', '◇'], ['큰 지도', 'mapfull', '▩'], ['종족', 'races', '◉'],
-      ['치트', 'cheat', '!'], ['가치관', 'values', '◇'], ['음유시인', 'bard', '♪'], ['귀족', 'nobles', '◇'], ['저장', 'save', '▤'], ['설정', 'settings', '⚙'], ['세계', 'world', '▩']
+      ['치트', 'cheat', '!'], ['가치관', 'values', '◇'], ['음유시인', 'bard', '♪'], ['귀족', 'nobles', '◇'], ['저장', 'save', '▤'], ['설정', 'settings', '⚙'], ['세계', 'world', '▩'],
+      ['세계 흐름', 'worldmap', '▤'], ['마을 사람', 'village', '◉'], ['직업', 'jobs4', '▦'], ['생태', 'eco', '♧'], ['마법', 'magic', '✦'],
+      ['오크', 'orcs', '▲'], ['왕국', 'realms', '▩'], ['이동', 'travel', '→'], ['광산·땅', 'mines', '⛏'], ['사회', 'society', '◈'], ['영주·신앙', 'faith', '☩'],
+      ['범죄·납치', 'crime', '⛓'], ['이야기 서고', 'tales', '▤'], ['영지 관리', 'estate', '▣'], ['내가 세운 일', 'deeds', '★']
     ];
     sc.innerHTML = '<div class="pad"><div class="sechead"><span>기록</span></div>' +
       '<div class="card"><h3>' + esc(G.name) + ' · ' + G.level + '단계' + (titleName() ? ' · ' + titleName() : '') + '</h3>' +

@@ -12,7 +12,9 @@ function startBattle(monId, opt) {
     hp: hp, maxHp: hp, atk: Math.round(base.atk * lvScale), def: Math.round(base.def * lvScale), agi: base.agi,
     moves: base.moves || [ATK('공격')], rank: base.rank || '일반', capturable: base.capturable !== false,
     art: base.art, drops: base.drops || [], exp: Math.round(base.exp * lvScale), gold: Math.round(base.gold * lvScale),
-    elem: base.elem, hunt: !!opt.hunt, floor: opt.floor || 0
+    elem: base.elem, hunt: !!opt.hunt, floor: opt.floor || 0,
+    family: base.family, heads: base.heads, weak: base.weak, elemWeak: base.weak, behavior: base.behavior, regen: base.regen, rule: base.rule, shaman: base.shaman,
+    desc: base.desc
   };
   var allies = [];
   (G.party || []).forEach(function (id) {

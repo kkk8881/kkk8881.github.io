@@ -258,6 +258,9 @@ function battleActions(canCapture, B) {
   return '<div class="bactions">' +
     '<button class="btn ember" onclick="A(\'bAttack\')">공격</button>' +
     '<button class="btn" onclick="A(\'bSkill\')">비술</button>' +
+    '<button class="btn" onclick="A(\'openSpellbook\',1)">마법</button>' +
+    (B && B.foe && B.foe.heads > 1 ? '<button class="btn" onclick="A(\'headStrike\')">머리 노리기</button>' : '') +
+    (B && B.foe && B.foe.elemWeak && B.foe.elemWeak.length ? '<button class="btn" onclick="A(\'weakPrompt\')">약점</button>' : '') +
     '<button class="btn" onclick="A(\'bGuard\')">방어</button>' +
     '<button class="btn" onclick="A(\'bItem\')">가방</button>' +
     (canCapture ? '<button class="btn gold" onclick="A(\'bEnslave\')">노예로 삼기</button>' : '<button class="btn ghost" onclick="A(\'bFlee\')">도망</button>') +
@@ -268,6 +271,13 @@ function battleResult() {
   if (G.hp <= 0) return '<div class="bactions"><button class="btn gold wide" onclick="A(\'bEnd\')">정신을 차린다</button></div>';
   return '<div class="okbox">이겼다 · 경험 ' + B.reward.exp + ' · 금화 ' + B.reward.gold + (B.reward.items.length ? ' · ' + B.reward.items.map(function (x) { return itemName(x[0]) + ' ' + x[1]; }).join(', ') : '') + '</div><div class="bactions"><button class="btn gold wide" onclick="A(\'bEnd\')">돌아간다</button></div>';
 }
+ACT.weakPrompt = function () {
+  var B = UI.battle; if (!B) return;
+  var w = B.foe.elemWeak || [];
+  modal('<h3>약점을 노린다</h3><p class="lead">' + B.foe.name + '의 약한 것 · ' + w.join(' · ') + '</p>' +
+    w.map(function (k) { return '<button class="btn wide mt6" onclick="closeModal();A(\'weakA\',\'' + k + '\')">' + k + '</button>'; }).join('') +
+    '<button class="btn ghost wide mt10" onclick="closeModal()">그만두기</button>');
+};
 ACT.bAttack = function () { var B = UI.battle; if (!B || B.done) return; var r = playerDmg(); hurtFoe(r.d); pushLog('검을 휘둘렀다! ' + r.d + ' 피해' + (r.crit ? ' (급소!)' : ''), 'me'); if (B.foe.hp <= 0) { winBattle(); return; } turnEnd(); };
 ACT.bGuard = function () { var B = UI.battle; if (!B || B.done) return; B.guard = 1; healMp(5); pushLog('몸을 낮추고 방어했다. 마력 +5', 'me'); turnEnd(); };
 ACT.bFlee = function () { fleeBattle(); };

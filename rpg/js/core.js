@@ -132,6 +132,9 @@ function eff() {
   if (G.hunger < 25) { o.atk = Math.round(o.atk * .8); o.def = Math.round(o.def * .8); }
   if (G.fatigue > 70) { o.atk = Math.round(o.atk * .85); o.agi = Math.round(o.agi * .85); }
   if (G.relicBonus) for (var r in G.relicBonus) o[r] = (o[r] || 0) + G.relicBonus[r];
+  if (G.orc && G.orc.curse) o.atk = Math.max(1, o.atk - 3);
+  if (G.magic && G.magic.curse) o.atk = Math.max(1, o.atk + (G.magic.curse.atk || -3));
+  if (G.magic && G.magic.madness) o.agi = Math.max(1, o.agi - Math.min(3, G.magic.madness));
   o.hp = Math.max(1, Math.round(o.hp)); o.mp = Math.max(0, Math.round(o.mp));
   return o;
 }
@@ -326,6 +329,7 @@ function advance(h) {
   beastList().forEach(function (b) { b.hunger = clamp(b.hunger - h * 2, 0, 100); if (b.hunger < 20) b.mood = clamp(b.mood - h, 0, 100); });
   slaveList().forEach(function (s) { s.loyalty = clamp(s.loyalty - h * .1, 0, 100); });
   G.stats.steps += h;
+  if (window.simTick) simTick(h);
   if (G.day !== beforeDay) newDay();
   else if (G.city.founded && G.city.build) checkBuild();
 }
@@ -338,6 +342,22 @@ function newDay() {
   if (G.city.founded) cityDaily();
   if (G.board.length) refreshBoard();
   checkBuild();
+  // 세계의 하루
+  if (window.simDay) simDay();
+  if (window.ecoDay) ecoDay();
+  if (window.npcDay) npcDay();
+  if (window.renownDay) renownDay();
+  if (window.serfDay) serfDay();
+  if (window.prisonLaborDay) prisonLaborDay();
+  if (window.mineDay) mineDay();
+  if (window.faithDay) faithDay();
+  if (window.kingdomDay) kingdomDay();
+  if (window.crimeDay) crimeDay();
+  if (window.gwanInit) gwanInit();
+  if (window.deathMarkCheck) { var dm = deathMarkCheck(); if (dm.hit) toast(dm.msg); }
+  if (window.orcInit) { orcInit(); if (G.orc.curse) { G.orc.curse.days--; if (G.orc.curse.days <= 0) G.orc.curse = null; } }
+  if (window.officeCheck) { var of = officeCheck(); if (of.fired.length) toast('부정이 드러나 ' + of.fired.join(', ') + ' 자리에서 쫓겨났다'); }
+  if (window.investigatePlayer) { var iv = investigatePlayer(); if (iv.ok) toast(iv.msg); }
   autoSave();
 }
 function sleepNight() {
