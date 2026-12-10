@@ -375,3 +375,8 @@ html[data-wide] #app{max-width:560px}
 
 .howto{margin-top:14px;font-size:13px;line-height:1.7;color:#c9b49a;background:#16110c;border:1px solid #3a2e22;border-radius:12px;padding:12px;text-align:left;max-width:420px}
 .howto b{color:#e8c07a}
+.dgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0}
+.dcell{min-height:44px;border-radius:8px;border:1px solid #3a2e22;background:#16110c;color:#8a7a60;font-size:12px}
+.dcell.seen{background:#241a12;color:#c9a45a}
+.dcell.me{background:#3a2414;color:#ffd9a0;border-color:#d9a45a}
+.dcell.dark{opacity:.5}

@@ -174,3 +174,32 @@
     else if (host) host.innerHTML = '';
   };
 })();
+/* ── 던전 탐험(1~1,000층) ───────────────────── */
+(function () {
+  function renderDun2(sc) {
+    dunInit();
+    var d = dunById2(G.dun.cur);
+    if (!d) { go('world'); return; }
+    var f = G.dun.floor, fi = floorInfo(d, f);
+    var mp = (G.dun.maps[d.id] && G.dun.maps[d.id][f]) || { cells: [[1, 1]], pos: [1, 1] };
+    var grid = '';
+    for (var y = 0; y < 5; y++) for (var x = 0; x < 5; x++) {
+      var seen = mp.cells.some(function (c) { return c[0] === x && c[1] === y; });
+      var here = mp.pos[0] === x && mp.pos[1] === y;
+      grid += '<button class="dcell ' + (here ? 'me' : seen ? 'seen' : 'dark') + '" onclick="A(\'dunMove\',0,0)">' + (here ? '나' : seen ? '·' : '') + '</button>';
+    }
+    sc.innerHTML = '<div class="pad"><div class="sechead"><span>' + d.name + ' · ' + f + '층</span></div>' +
+      '<div class="card"><div class="row between"><h3>' + fi.name + '</h3><span class="pill ' + (fi.boss ? 'hot' : '') + '">' + (fi.boss ? '우두머리' : '위험 ' + fi.danger) + '</span></div>' +
+      '<div class="small">지형 ' + fi.terrain + ' · 함정 ' + fi.trap + ' · 보물 ' + fi.treasure + (fi.rest ? ' · 쉼터' : '') + '</div>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill">등불 ' + G.dun.light + '</span><span class="pill">식량 ' + G.dun.food + '</span><span class="pill">최고 ' + (G.dun.best[d.id] || f) + '층</span></div></div>' +
+      '<div class="dgrid">' + grid + '</div>' +
+      '<div class="grid3 mt10"><button class="btn" onclick="A(\'dunMove\',0,-1)">▲</button><button class="btn" onclick="A(\'dunMove\',0,1)">▼</button><button class="btn" onclick="A(\'dunMove\',-1,0)">◀</button></div>' +
+      '<div class="grid3 mt6"><button class="btn" onclick="A(\'dunMove\',1,0)">▶</button><button class="btn" onclick="A(\'dunSearch2\')">수색</button><button class="btn" onclick="A(\'dunRest2\')">쉼터</button></div>' +
+      '<div class="grid2 mt10"><button class="btn ember" onclick="A(\'dunNext2\')">내려간다</button><button class="btn" onclick="A(\'dunUp2\')">올라간다</button></div>' +
+      '<div class="grid2 mt6"><button class="btn" onclick="A(\'dunBuyLight\')">등불·식량 채우기</button><button class="btn ghost" onclick="A(\'dunReturn\')">귀환한다</button></div>' +
+      '<div class="small mt10">' + (d.endless ? '끝없는 던전 · 지금 ' + G.dun.endlessBest + '층까지 갔다' : d.floors + '층까지 있다') + ' · 10층마다 쉼터</div>' +
+      '<button class="btn ghost wide mt10" onclick="go(\'world\')">던전 목록으로</button></div>';
+  }
+  ACT.dunSearch2 = function () { advance(1); if (chance(.6)) { addItem(pick(['ore', 'silver', 'potion', 'boneash', 'mn18', 'mn19']), 1); } if (chance(.12)) { var fi = floorInfo(dunById2(G.dun.cur), G.dun.floor); toast('보물 · ' + fi.treasure); gold(50); } render(); };
+  VIEWS.dun2 = renderDun2;
+})();
