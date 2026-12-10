@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0908">
+<title>검과 비술의 모험 · 잿불의 서</title>
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud"></header>
+  <main id="screen"></main>
+  <aside id="sidepanel"></aside>
+</div>
+<nav id="nav"></nav>
+<div id="toast"></div>
+<div id="modal"></div>
+<div id="minimapHost"></div>
+<script src="data/manifest.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data-items.js"></script>
+<script src="js/data-items2.js"></script>
+<script src="js/data-world.js"></script>
+<script src="js/data-extra.js"></script>
+<script src="js/data-people.js"></script>
+<script src="js/heroines.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/systems.js"></script>
+<script src="js/strategy.js"></script>
+<script src="js/grow.js"></script>
+<script src="js/jobs.js"></script>
+<script src="js/data-jobs2.js"></script>
+<script src="js/data-jobs3.js"></script>
+<script src="js/geography.js"></script>
+<script src="js/love-routes.js"></script>
+<script src="js/data-ach2.js"></script>
+<script src="js/data-sea.js"></script>
+<script src="js/data-facil.js"></script>
+<script src="js/data-deep.js"></script>
+<script src="js/data-band.js"></script>
+<script src="js/data-three.js"></script>
+<script src="js/data-harem.js"></script>
+<script src="js/data-war.js"></script>
+<script src="js/data-trade.js"></script>
+<script src="js/data-craft2.js"></script>
+<script src="js/data-races.js"></script>
+<script src="js/data-outlaw.js"></script>
+<script src="js/data-dungeon2.js"></script>
+<script src="js/data-adv.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/story-a1.js"></script>
+<script src="js/story-paths.js"></script>
+<script src="js/story-final.js"></script>
+<script src="js/story-act2a.js"></script>
+<script src="js/story-act2b.js"></script>
+<script src="js/screens2.js"></script>
+<script src="js/screens3.js"></script>
+<script src="js/loader.js"></script>
+<script src="js/boot.js"></script>
+<script>
+(function(){
+  var list = window.EXTRA_FILES || [];
+  list.forEach(function(src){ var s=document.createElement('script'); s.src=src; s.async=false; document.body.appendChild(s); });
+  var side = document.getElementById('sidepanel');
+  var draw = function(){ if(!side) return; if(!window.G){ side.innerHTML='<div class="small">불러오는 중…</div>'; return; }
+    side.innerHTML = '<div class="sechead"><span>지금</span></div>' +
+      '<div class="small">' + (REG[G.place]?REG[G.place].name:'') + ' · ' + G.day + '일째 ' + G.season + '</div>' +
+      '<div class="small">' + (window.titleName&&titleName()?titleName():'') + '</div>' +
+      '<div class="sechead"><span>무리</span></div>' +
+      (G.band&&G.band.members.length? '<div class="small">' + G.band.members.slice(0,5).map(function(m){return m.name;}).join(' · ') + '</div>' : '<div class="small">무리가 없다</div>') +
+      '<div class="sechead"><span>빠른 길</span></div>' +
+      '<div class="grid2"><button class="btn sm" onclick="go(\'mapfull\')">큰 지도</button><button class="btn sm" onclick="go(\'hub\')">기록</button><button class="btn sm" onclick="go(\'trade\')">무역</button><button class="btn sm" onclick="go(\'bounty\')">현상금</button></div>';
+  };
+  setInterval(draw, 1200); setTimeout(draw, 400);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{
+ "engine": [
+  "js/core.js",
+  "js/data-items.js",
+  "js/data-items2.js",
+  "js/data-world.js",
+  "js/data-extra.js",
+  "js/data-people.js",
+  "js/heroines.js",
+  "js/battle.js",
+  "js/systems.js",
+  "js/strategy.js",
+  "js/grow.js",
+  "js/jobs.js",
+  "js/data-jobs2.js",
+  "js/data-jobs3.js",
+  "js/geography.js",
+  "js/love-routes.js",
+  "js/data-ach2.js",
+  "js/data-sea.js",
+  "js/data-facil.js",
+  "js/data-deep.js",
+  "js/data-band.js",
+  "js/data-three.js",
+  "js/data-harem.js",
+  "js/data-war.js",
+  "js/data-trade.js",
+  "js/data-craft2.js",
+  "js/data-races.js",
+  "js/data-outlaw.js",
+  "js/data-dungeon2.js",
+  "js/data-adv.js",
+  "js/screens.js",
+  "js/story-a1.js",
+  "js/story-paths.js",
+  "js/story-final.js",
+  "js/story-act2a.js",
+  "js/story-act2b.js",
+  "js/screens2.js",
+  "js/screens3.js",
+  "js/loader.js",
+  "js/boot.js"
+ ],
+ "story": [
+  "act2.js"
+ ],
+ "data": [
+  "data/manifest.js",
+  "data/extra-example.js"
+ ],
+ "version": "2026-12-11-1"
+}
