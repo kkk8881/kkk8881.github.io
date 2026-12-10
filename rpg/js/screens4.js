@@ -370,18 +370,20 @@
 
   /* ── 이야기 서고 ───────────────────────────── */
   function renderTales(sc) {
+    var PNAME = { village: '마을', port: '항구', capital: '왕도', domain: '영지', canyon: '협곡', peaks: '봉우리', swamp: '늪', coast: '해안', forest: '숲', lake: '호수', ruins: '폐허', fortress: '성채', plains: '들판', temple: '신전', tomb: '무덤', tower: '탑' };
+    function pn(p) { return p === '전체' ? p : (REG[p] ? REG[p].name : (PNAME[p] || '어딘가')); }
     var list = SIDE.slice().sort(function (a, b) { return (a.place || '').localeCompare(b.place || '') || a.id.localeCompare(b.id); });
     var cur = UI.talePlace || '전체';
     var places = ['전체'].concat(Object.keys(list.reduce(function (a, n) { a[n.place || '어딘가'] = 1; return a; }, {})));
     var shown = list.filter(function (n) { return cur === '전체' || (n.place || '어딘가') === cur; });
-    sc.innerHTML = '<div class="pad" style="padding-bottom:0">' + tabs(places.slice(0, 10), cur, 'taleTabGo') + '</div>' + head('이야기 서고 ' + list.length) +
+    sc.innerHTML = '<div class="pad" style="padding-bottom:0">' + tabs(places.slice(0, 10).map(pn), pn(cur), 'taleTabGo') + '</div>' + head('이야기 서고 ' + list.length) +
       '<div class="small">길에서 마주친 곁가지 이야기. 읽은 것은 다시 읽어도 된다.</div>' +
       shown.map(function (n) {
-        return '<button class="item" style="width:100%" onclick="A(\'readTale\',\'' + n.id + '\')"><span class="ic">▤</span><span class="grow"><span class="nm">' + n.title + '</span><span class="ds">' + (REG[n.place] ? REG[n.place].name : n.place || '어딘가') + ' · ' + n.lines.length + '줄' + (G.seen[n.id] ? ' · 읽음' : '') + '</span></span></button>';
+        return '<button class="item" style="width:100%" onclick="A(\'readTale\',\'' + n.id + '\')"><span class="ic">▤</span><span class="grow"><span class="nm">' + n.title + '</span><span class="ds">' + pn(n.place) + ' · ' + n.lines.length + '줄' + (G.seen[n.id] ? ' · 읽음' : '') + '</span></span></button>';
       }).join('') + back('village');
   }
   VIEWS.tales = renderTales;
-  ACT.taleTabGo = function (p) { UI.talePlace = p; render(); };
+  ACT.taleTabGo = function (p) { var M = { '마을': 'village', '항구': 'port', '왕도': 'capital', '영지': 'domain', '협곡': 'canyon', '봉우리': 'peaks', '늪': 'swamp', '해안': 'coast', '숲': 'forest', '호수': 'lake', '폐허': 'ruins', '성채': 'fortress', '들판': 'plains', '신전': 'temple', '무덤': 'tomb', '탑': 'tower', '전체': '전체' }; UI.talePlace = M[p] || p; render(); };
   ACT.readTale = function (id) { enterStory(id, { side: true, replay: true }); };
 
   /* ── 영지 관리 ─────────────────────────────── */
