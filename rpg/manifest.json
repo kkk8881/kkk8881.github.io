@@ -33,6 +33,7 @@
   "js/data-cheat.js",
   "js/data-betray.js",
   "js/data-bard.js",
+  "js/data-traits.js",
   "js/screens.js",
   "js/story-a1.js",
   "js/story-paths.js",

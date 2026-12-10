@@ -80,7 +80,7 @@
     var html = '<div class="actline">' + (REG[G.place] ? REG[G.place].name : '') + ' · ' + f.name + ' ' + st.lv + '단계</div>' +
       '<h3>' + f.owner + ' · ' + f.personality + '</h3>' +
       '<p class="lead">“' + f.line + '”</p>' +
-      '<p class="small">' + f.desc + ' · 영업 ' + (f.close > 24 ? f.open + '시~' + (f.close - 24) + '시' : f.open + '시~' + f.close + '시') + (open ? ' · 지금 열려 있다' : ' · 지금은 닫혀 있다') + '</p>';
+      '<p class="small">' + (typeof traitLine==='function'?traitLine('시설 주인',id,f.owner):'') + '</p><p class="small">' + f.desc + ' · 영업 ' + (f.close > 24 ? f.open + '시~' + (f.close - 24) + '시' : f.open + '시~' + f.close + '시') + (open ? ' · 지금 열려 있다' : ' · 지금은 닫혀 있다') + '</p>';
     if (!open) {
       html += '<div class="warnbox">지금은 문을 닫았다. 영업 시간에 다시 오자.</div>';
       html += '<button class="btn ghost wide mt10" onclick="closeModal()">나간다</button>';

@@ -557,7 +557,8 @@ function renderLoveDetail(sc) {
     '<div class="reader" style="margin:0;border-radius:0 0 14px 14px">' +
     '<p class="line narr">' + h.desc + '</p>' +
     '<p class="line"><span class="who">' + h.name + '</span>' + h.firstLine + '</p>' +
-    '<p class="line narr">좋아하는 것 · ' + h.likes + '<br>싫어하는 것 · ' + h.dislikes + '<br>사연 · ' + h.past + '</p></div>' +
+    '<p class="line narr">좋아하는 것 · ' + h.likes + '<br>싫어하는 것 · ' + h.dislikes + '<br>사연 · ' + h.past + '</p>' +
+    '<p class="line narr">' + (typeof traitLine==='function'?traitLine('인연',h.id,h.name):'') + '</p></div>' +
     '<div class="card mt10"><div class="row between"><h3>호감도 ' + L.a + ' / 100</h3><span class="pill hot">' + LOVE_STAGES[L.stage] + '</span></div>' +
     '<div class="meter"><i style="width:' + L.a + '%"></i></div>' +
     '<div class="grid2 mt10"><button class="btn" onclick="A(\'loveTalk\',\'' + h.id + '\')">말을 건다</button><button class="btn" onclick="A(\'loveGift\',\'' + h.id + '\')">선물한다</button><button class="btn" onclick="A(\'loveDate\',\'' + h.id + '\')">함께 걷는다</button><button class="btn gold" onclick="A(\'confess\',\'' + h.id + '\')">마음을 전한다</button></div></div>' +
