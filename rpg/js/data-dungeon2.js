@@ -50,6 +50,7 @@
     G.stats.dungeons = (G.stats.dungeons || 0) + 1;
     go('dun2');
   };
+  ACT.dunEnter = function (id) { dunEnter2(id); };
   ACT.dunMove = function (dx, dy) {
     dunInit();
     var d = dunById2(G.dun.cur); if (!d) { go('hub'); return; }
