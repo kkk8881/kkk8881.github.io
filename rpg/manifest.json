@@ -31,6 +31,7 @@
   "js/data-dungeon2.js",
   "js/data-adv.js",
   "js/data-cheat.js",
+  "js/data-betray.js",
   "js/screens.js",
   "js/story-a1.js",
   "js/story-paths.js",
