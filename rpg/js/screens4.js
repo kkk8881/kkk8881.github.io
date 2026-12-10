@@ -211,11 +211,14 @@
         return '<div class="card"><div class="row between"><h3>' + m.name + '</h3><span class="pill ' + (mine ? 'gold' : '') + '">' + (mine ? '내 채굴권' : '채굴권 ' + num(mineMinePrice(m.id))) + '</span></div>' +
           '<div class="small">' + (REG[m.region] ? REG[m.region].name : '') + ' · ' + m.desc + '</div>' +
           '<div class="small">매장량 ' + st.reserve + ' · 깊이 ' + m.depth + ' · 물 ' + (m.water - st.drain) + ' · 독가스 ' + m.gas + ' · 광부 ' + st.workers + '</div>' +
+          '<div class="small">층 ' + mineDepth(m.id) + ' · 장비 ' + MINE_PICKS[(mine2Init().pick || 1) - 1].n + ' · 깊이 위험 ' + mineLayerInfo(m.id).risk + '%</div>' +
           '<div class="grid3 mt6">' +
-          (mine ? '<button class="btn sm" onclick="A(\'mineDigA\',\'' + m.id + '\',1)">캔다</button><button class="btn sm" onclick="A(\'mineHire\',\'' + m.id + '\')">광부 고용</button><button class="btn sm" onclick="A(\'mineSellStock\',\'' + m.id + '\')">광물 팔기</button>' :
+          (mine ? '<button class="btn sm" onclick="A(\'mineStrikeA\',\'' + m.id + '\')">곡괭이질</button><button class="btn sm" onclick="A(\'mineHire\',\'' + m.id + '\')">광부 고용</button><button class="btn sm" onclick="A(\'mineSellStock\',\'' + m.id + '\')">광물 팔기</button>' :
             '<button class="btn sm gold" onclick="A(\'mineBuy\',\'' + m.id + '\')">채굴권 사기</button>') +
           '</div>' +
-          (mine ? '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'mineUp\',\'' + m.id + '\',\'drain\')">배수</button><button class="btn sm" onclick="A(\'mineUp\',\'' + m.id + '\',\'support\')">지지대</button><button class="btn sm" onclick="A(\'mineDisputeA\',\'' + m.id + '\')">다툼</button></div><button class="btn ghost sm wide mt6" onclick="A(\'mineSell\',\'' + m.id + '\')">채굴권 팔기</button>' : '') +
+          (mine ? '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'mineGearA\',\'pick\')">곡괭이 올리기</button><button class="btn sm" onclick="A(\'mineGearA\',\'pump\')">배수 펌프</button><button class="btn sm" onclick="A(\'mineGearA\',\'rail\')">레일</button></div>' +
+            '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'mineProcessA\',\'분쇄\')">분쇄해 팔기</button><button class="btn sm" onclick="A(\'mineProcessA\',\'정련\')">정련해 팔기</button><button class="btn sm" onclick="A(\'mineContractA\',\'' + m.id + '\')">납품 계약</button></div>' +
+            '<button class="btn ghost sm wide mt6" onclick="A(\'mineSell\',\'' + m.id + '\')">채굴권 팔기</button>' : '') +
           '</div>';
       }).join('') +
       '<div class="card"><h3>내 땅</h3><div class="small">땅 ' + Object.keys(landInit().plots).length + '필지</div><button class="btn mt6" onclick="A(\'buyLandA\')">이 지역 땅 한 필지 사기</button></div>' +
