@@ -29,12 +29,32 @@
   VIEWS.worldmap = renderWorldmap;
   ACT.skipDays = function (n) { simSkip(n); render(); };
 
+  /* ── 장과 특산품 ───────────────────────────── */
+  function renderMarkets(sc) {
+    var cities = [];
+    for (var i = 0; i < 8; i++) { var c = cityById('c' + (i * 13 + (+G.day % 7))); if (c) cities.push(c); }
+    sc.innerHTML = head('장과 특산품') + bgHtml(G.place, '장터') +
+      '<div class="small">마을마다 나는 것이 다르고 값도 다르다. 사서 먼 곳에 팔면 이익이 나지만 운반과 위험이 붙는다.</div>' +
+      cities.map(function (c) {
+        var specs = citySpecs(c);
+        return '<div class="card"><div class="row between"><h3>' + c.name + '</h3><span class="pill">' + c.kind + '</span></div>' +
+          '<div class="small">' + specs.map(function (n) { return n + ' 사기 ' + goodPrice(c, n, 'buy') + ' · 팔기 ' + goodPrice(c, n, 'sell'); }).join(' / ') + '</div>' +
+          '<button class="btn sm mt6" onclick="A(\'cityTrade\',\'' + c.id + '\')">교역한다</button></div>';
+      }).join('') + back('village');
+  }
+  VIEWS.markets = renderMarkets;
+
   /* ── 마을: 사람들 ───────────────────────────── */
   function renderVillage(sc) {
     var here = npcHereNow(G.place);
     var hr = (G.live && G.live.rumHeard) || [];
     var lines = (G.live && G.live.lastLines) || [];
     sc.innerHTML = head('마을 · ' + (REG[G.place] ? REG[G.place].name : G.place)) +
+      bgHtml(G.place, REG[G.place] ? REG[G.place].name : '') +
+      '<div class="card"><div class="row between"><div class="grow"><h3>마을의 하루</h3><div class="small">장·품팔이·여관·주점·수리·축제까지, 마을마다 할 일이 다르다.</div></div>' + portraitHtml(PORTRAIT.heroine, '마을 사람') + '</div>' +
+      '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'vilWork\',\'운반\')">품팔이</button><button class="btn sm" onclick="A(\'vilInn\')">여관</button><button class="btn sm" onclick="A(\'vilTavern\')">주점</button></div>' +
+      '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'vilService\',\'목욕\')">목욕</button><button class="btn sm" onclick="A(\'vilService\',\'수리\')">수리</button><button class="btn sm" onclick="A(\'vilCraft\',\'치료\')">치료</button></div>' +
+      '<div class="grid2 mt6"><button class="btn sm" onclick="A(\'vilEvent\')">마을 사건</button><button class="btn sm" onclick="go(\'markets\')">장·특산품</button></div></div>' +
       '<div class="card"><h3>' + G.hour + '시 · ' + (isNight() ? '밤' : G.hour < 10 ? '아침' : G.hour < 17 ? '낮' : '저녁') + ' · ' + G.weather + '</h3><div class="small">' +
       (G.weather === '비' ? '비가 와서 사람들이 처마 밑으로 모였다.' : G.weather === '눈' ? '눈이 쌓여 발자국이 남는다.' : isNight() ? '등불이 몇 개만 켜져 있다.' : '거리에 사람이 오간다.') +
       '</div></div>' +
@@ -142,6 +162,7 @@
       ORC_CLANS.map(function (c) {
         var rep = orcRep(c.id);
         return '<div class="card"><div class="row between"><h3>' + c.name + '</h3><span class="pill ' + (rep < 0 ? 'hot' : rep > 5 ? 'ok' : '') + '">평판 ' + rep + '</span></div>' +
+          portraitHtml(c.totem === '뱀' || c.totem === '달' ? PORTRAIT.shaman : PORTRAIT.orc, c.name) +
           '<div class="small">토템 ' + c.totem + ' · ' + c.war + ' · ' + c.attitude + '</div><div class="small">' + c.desc + ' · ' + c.tradition + '</div>' +
           '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'orcMeet\',\'' + c.id + '\')">찾아간다</button><button class="btn sm" onclick="A(\'orcBattle\',\'' + c.id + '\')">싸운다</button><button class="btn sm" onclick="A(\'orcLearnA\')">주술 배우기</button></div></div>';
       }).join('') +
@@ -257,20 +278,71 @@
           return '<div class="card"><div class="row between"><h3>' + c.name + ' · ' + c.type + '</h3><span class="pill">' + c.trait + '</span></div><div class="small">' + c.from + ' · ' + c.age + '살 · ' + c.wound + '</div>' +
             '<div class="grid2 mt6"><button class="btn sm" onclick="A(\'cmdrBattleA\',\'' + c.name + '\')">지휘하게 한다</button><button class="btn sm" onclick="A(\'cmdrNoticeA\',\'' + c.name + '\')">조짐을 살핀다</button></div></div>';
         }).join('') +
+        '<div class="card"><h3>전장의 판단 충돌</h3><div class="small">장수는 밀어붙이자 하고 참모는 다르게 말한다. 내가 어느 손을 들지에 따라 결과가 갈린다.</div>' +
+        '<button class="btn gold wide mt6" onclick="A(\'councilStartA\')">같은 전투에서 판단이 갈린다</button>' +
+        (G.council && G.council.cur && !G.council.cur.done ? '<button class="btn ghost wide mt6" onclick="A(\'councilLeaveA\')">방치한다</button>' : '') + '</div>' +
         '<div class="card"><h3>참모 ' + ADVISORS.length + '</h3><div class="small">같은 작전에도 계획이 갈린다.</div></div>' +
         advisorPlans().slice(0, 5).map(function (p) {
           return '<div class="card"><h3>' + p.name + ' · ' + p.type + '</h3><div class="small">' + p.plan + '</div><div class="small">성공 ' + Math.round(p.success * 100) + '% · 값 ' + p.cost + '</div><button class="btn sm mt6" onclick="A(\'takePlanA\',\'' + p.name + '\')">계획을 쓴다</button></div>';
         }).join('');
+    } else if (tab === '용병단') {
+      wbInit();
+      body = '<div class="card"><h3>내 용병단 ' + G.wb.members.length + '명 · 전투력 ' + wbPower() + '</h3><div class="small">식량 ' + G.wb.food + ' · 금화 ' + num(G.gold) + '</div>' +
+        '<div class="grid2 mt6"><button class="btn sm" onclick="A(\'wbWageA\')">월급 나눠 주기</button><button class="btn sm" onclick="A(\'wbCampA\')">야영한다</button></div>' +
+        '<div class="grid2 mt6"><button class="btn sm" onclick="A(\'wbContractA\')">계약을 찾는다</button><button class="btn sm" onclick="A(\'wbRestA\')">하루 쉰다</button></div></div>' +
+        G.wb.members.map(function (m) {
+          return '<div class="card"><div class="row between"><h3>' + m.name + ' · ' + m.job + '</h3><span class="pill ' + (m.injury ? 'hot' : '') + '">' + (m.injury ? '부상 ' + m.injury : '건강') + '</span></div><div class="small">' + m.trait + ' · ' + m.habit + ' · 바라는 것 ' + m.goal + '</div><div class="small">공격 ' + m.atk + ' · 방어 ' + m.def + ' · 민첩 ' + m.agi + ' · 충성 ' + m.bond + ' · 월급 ' + m.wage + '</div></div>';
+        }).join('') +
+        '<div class="sechead"><span>고용할 수 있는 사람</span></div>' +
+        (window.WB_MEMBERS || []).slice(0, 6).map(function (m) {
+          return '<div class="row between mb6"><span>' + m[0] + ' · ' + m[1] + ' <span class="small">' + m[6] + '</span></span><button class="btn sm" onclick="A(\'wbHireA\',\'' + m[0] + '\')">고용</button></div>';
+        }).join('') +
+        G.wb.contracts.filter(function (c) { return c.state === '제안' || c.state === '진행'; }).map(function (c) {
+          return '<div class="card"><div class="row between"><h3>' + c.kind + ' 계약</h3><span class="pill">' + c.state + '</span></div><div class="small">' + c.place + ' · 보상 ' + c.reward + '</div>' +
+            (c.state === '제안' ? '<button class="btn sm mt6" onclick="A(\'wbAcceptA\',\'' + c.id + '\')">받는다</button>' : '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'wbTravelA\',\'' + c.id + '\')">길을 나선다</button><button class="btn sm" onclick="A(\'wbFightA\',\'' + c.id + '\',\'방패벽\')">싸운다</button><button class="btn sm" onclick="A(\'wbFightA\',\'' + c.id + '\',\'측면\')">측면으로</button></div>') + '</div>';
+        }).join('');
+    } else if (tab === '세력') {
+      tkInit();
+      var f = tkFacts();
+      body = '<div class="card"><h3>내 세력 · ' + (TK_FACTIONS.filter(function (x) { return x.id === G.tk.player; })[0] || {}).name + '</h3><div class="small">성 ' + f.playerCities + ' · 인재 ' + f.talents + ' · 계략 ' + f.schemes + '</div></div>' +
+        Object.keys(G.tk.cities).map(function (k) {
+          var c = G.tk.cities[k], own = c.owner === G.tk.player;
+          return '<div class="card"><div class="row between"><h3>' + c.name + '</h3><span class="pill ' + (own ? 'ok' : 'hot') + '">' + (own ? '내 성' : (TK_FACTIONS.filter(function (x) { return x.id === c.owner; })[0] || {}).name) + '</span></div>' +
+            '<div class="small">농업 ' + c.agri + ' · 상업 ' + c.commerce + ' · 치안 ' + c.order + ' · 민심 ' + c.mood + ' · 병력 ' + c.troops + ' · 군량 ' + c.food + ' · 성벽 ' + c.wall + '</div>' +
+            (own ? '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'tkDevA\',\'' + c.name + '\',\'농업\')">농업</button><button class="btn sm" onclick="A(\'tkDevA\',\'' + c.name + '\',\'상업\')">상업</button><button class="btn sm" onclick="A(\'tkDevA\',\'' + c.name + '\',\'민심\')">민심</button></div>' :
+              '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'tkSiegeA\',\'' + c.name + '\',\'공성\')">공성</button><button class="btn sm" onclick="A(\'tkSiegeA\',\'' + c.name + '\',\'야전\')">야전</button><button class="btn sm" onclick="A(\'tkSchemeA\',\'' + c.name + '\')">계략</button></div>') + '</div>';
+        }).join('') +
+        '<div class="sechead"><span>인재</span></div>' +
+        Object.keys(G.tk.talents).slice(0, 6).map(function (k) {
+          var t = G.tk.talents[k], mine = t.faction === G.tk.player;
+          return '<div class="card"><div class="row between"><h3>' + t.name + ' · ' + t.type + '</h3><span class="pill">' + t.value + ' · 충성 ' + t.loyalty + '</span></div><div class="small">' + t.story + '</div>' +
+            (mine ? '<button class="btn sm mt6" onclick="A(\'tkGiftTalentA\',\'' + t.name + '\')">은혜를 준다 (50)</button>' : '<div class="grid2 mt6"><button class="btn sm" onclick="A(\'tkRecruitA\',\'' + t.name + '\',\'설득\')">설득</button><button class="btn sm" onclick="A(\'tkRecruitA\',\'' + t.name + '\',\'선물\')">선물 100</button></div>') + '</div>';
+        }).join('');
     } else {
       var tab2 = '영지';
     }
-    sc.innerHTML = '<div class="pad" style="padding-bottom:0">' + tabs(['영지', '감옥', '농노', '창관', '전장'], tab, 'socTabGo') + '</div>' + head('사회') + body + back('village');
+    sc.innerHTML = '<div class="pad" style="padding-bottom:0">' + tabs(['영지', '감옥', '농노', '창관', '전장', '용병단', '세력'], tab, 'socTabGo') + '</div>' + head('사회') + body + back('village');
   }
   VIEWS.society = renderSociety;
   ACT.socTabGo = function (t) { UI.socTab = t; render(); };
   ACT.cmdrBattleA = function (n) { var r = cmdrBattle(n, 100); toast(r.msg); render(); };
   ACT.cmdrNoticeA = function (n) { var r = cmdrNotice(n); toast(r.msg); render(); };
   ACT.takePlanA = function (n) { var r = takePlan(n); toast(r.msg); render(); };
+  ACT.councilStartA = function () {
+    var r = startCouncil(pick(COMMANDERS).name, pick(ADVISORS).name);
+    G.council.n++;
+    modal('<h3>판단이 갈렸다 · ' + esc(r.council.name) + '</h3>' + r.lines.map(function (l) { return '<p class="lead">' + esc(l) + '</p>'; }).join('') +
+      councilOptions().map(function (o) { return '<button class="btn wide mt6" onclick="closeModal();A(\'councilPickA\',\'' + o.k + '\')">' + o.t + '</button>'; }).join('') +
+      '<button class="btn ghost wide mt10" onclick="closeModal();render()">닫기</button>');
+  };
+  ACT.councilPickA = function (k) {
+    var r = resolveCouncil(k);
+    toast(r.msg);
+    modal('<h3>결과</h3>' + (r.out ? r.out.lines.map(function (l) { return '<p class="lead">' + esc(l) + '</p>'; }).join('') : esc(r.msg)) +
+      '<div class="small">승 ' + G.council.wins + ' · 무너짐 ' + G.council.ruins + ' · 쌓인 원한 ' + G.council.grudges + '</div>' +
+      '<button class="btn ghost wide mt10" onclick="closeModal();render()">닫기</button>');
+  };
+  ACT.councilLeaveA = function () { var r = councilLeave(); toast(r.msg); render(); };
   ACT.fiefNewA = function () { fiefInit(); var f = fiefMake('내 새 영지', '남작', 8, G.place); toast(f.name + '을(를) 받았다'); render(); };
   ACT.fiefInheritA = function (id) { var r = fiefInherit(id); toast(r.msg); render(); };
   ACT.gwanTalkA = function (id) { var r = gwanTalk(id); toast(r.msg); render(); };
@@ -291,7 +363,7 @@
     } else if (tab === '성직자') {
       body = CLERGY.map(function (c) { return '<div class="card"><div class="row between"><h3>' + c.name + '</h3><span class="pill">' + c.trait + '</span></div><div class="small">' + c.view + ' · 버는 법 ' + c.money + '</div><div class="small">“' + c.line + '”</div><button class="btn sm mt6" onclick="A(\'prayA\',\'' + c.id + '\')">기도를 청한다</button></div>'; }).join('');
     } else {
-      body = ANGELS.map(function (a) { return '<div class="card"><div class="row between"><h3>' + a.name + '</h3><span class="pill">' + a.kind + '</span></div><div class="small">신 ' + a.god + ' · 계명 ' + a.order + '</div><div class="small">말투 ' + a.tone + ' · 날개 ' + a.wing + ' · 능력 ' + a.power + '</div><div class="small">“' + a.view + '”</div><button class="btn sm mt6" onclick="A(\'angelMeetA\',\'' + a.id + '\')">만난다</button></div>'; }).join('') +
+      body = ANGELS.map(function (a) { return '<div class="card"><div class="row between"><h3>' + a.name + '</h3><span class="pill">' + a.kind + '</span></div>' + portraitHtml(PORTRAIT.angel, a.name) + '<div class="small">신 ' + a.god + ' · 계명 ' + a.order + '</div><div class="small">말투 ' + a.tone + ' · 날개 ' + a.wing + ' · 능력 ' + a.power + '</div><div class="small">“' + a.view + '”</div><button class="btn sm mt6" onclick="A(\'angelMeetA\',\'' + a.id + '\')">만난다</button></div>'; }).join('') +
         '<div class="grid2 mt10"><button class="btn" onclick="A(\'angelTestA\')">시험을 받는다</button><button class="btn" onclick="A(\'doctrineA\')">교리 충돌 살피기</button></div>';
     }
     sc.innerHTML = '<div class="pad" style="padding-bottom:0">' + tabs(['영주', '성직자', '천사'], tab, 'faithTabGo') + '</div>' + head('영주와 신앙') + body + back('village');
@@ -403,6 +475,19 @@
       }).join('') + back('village');
   }
   VIEWS.estate = renderEstate;
+  ACT.wbHireA = function (n) { var r = wbHire(n); toast(r.msg); render(); };
+  ACT.wbContractA = function () { var c = wbContract(); toast(c.kind + ' 계약이 들어왔다'); render(); };
+  ACT.wbAcceptA = function (id) { var r = wbAccept(id); toast(r.msg); render(); };
+  ACT.wbTravelA = function (id) { var r = wbTravel(id); toast(r.msg); render(); };
+  ACT.wbFightA = function (id, f) { var r = wbFight(id, f); toast(r.msg); render(); };
+  ACT.wbCampA = function () { var r = wbCamp(); toast(r.msg); render(); };
+  ACT.wbWageA = function () { var r = wbWage(); toast(r.msg); render(); };
+  ACT.wbRestA = function () { var r = wbRest(); toast(r.msg); render(); };
+  ACT.tkDevA = function (c, w) { var r = tkDevelop(c, w); toast(r.msg); render(); };
+  ACT.tkRecruitA = function (n, m) { var r = tkRecruit(n, m); toast(r.msg); render(); };
+  ACT.tkGiftTalentA = function (n) { var r = tkGiftTalent(n, 50); toast(r.msg); render(); };
+  ACT.tkSchemeA = function (c) { var r = tkScheme(c, pick(['이간질', '불 지르기', '매수', '성문 열기'])); toast(r.msg); render(); };
+  ACT.tkSiegeA = function (c, m) { var r = tkSiege(c, m); toast(r.msg); render(); };
   ACT.officeApplyA = function (r) { var o = officeApply(r); toast(o.msg); render(); };
   ACT.officeActA = function (r, a) { var o = officeAct(r, a); toast(o.msg); render(); };
   ACT.estateTalkA = function (r) { var o = estateTalk(r); toast(o.msg); render(); };

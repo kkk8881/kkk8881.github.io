@@ -20,7 +20,7 @@
   window.BULK_ITEMS = MADE;
 
   /* 제작법 500개 추가 */
-  var MATS = ['ore', 'wood', 'leather', 'cloth', 'bone', 'herb', 'stone', 'salt', 'coal', 'silver', 'crystal', 'fur', 'silk', 'iron'];
+  var MATS = ['ore', 'wood', 'leather', 'cloth', 'bone', 'herb', 'stone', 'salt', 'coal', 'silver', 'crystal', 'fur', 'silk', 'mn2'];
   var RMADE = 0;
   Object.keys(ITEMS).forEach(function (id) {
     var it = ITEMS[id];

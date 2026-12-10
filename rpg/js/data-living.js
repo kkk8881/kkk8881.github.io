@@ -349,7 +349,7 @@
     var r = npcTalk(id);
     if (!r.ok) { toast(r.msg); return; }
     var n = r.npc, st = npcStory(n);
-    modal('<h3>' + n.name + ' · ' + n.job + '</h3><p class="lead">' + r.place + ' · ' + npcMoodText(n) + ' · ' + npcWealthText(n) + '</p>' +
+    modal('<h3>' + n.name + ' · ' + n.job + '</h3>' + (window.portraitHtml ? portraitHtml(portraitOf(n), n.name) : '') + '<p class="lead">' + r.place + ' · ' + npcMoodText(n) + ' · ' + npcWealthText(n) + '</p>' +
       '<p class="lead">“' + esc(r.text) + '”</p>' +
       (st ? '<div class="card"><h3>' + st.title + '</h3><p class="small">' + st.text + '</p><p class="small">' + st.help + '</p></div>' : '') +
       '<div class="small">성장 · ' + npcStatText(n) + ' · ' + n.tier + '단계</div>' +

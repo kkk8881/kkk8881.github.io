@@ -348,6 +348,9 @@ function newDay() {
   if (window.npcDay) npcDay();
   if (window.renownDay) renownDay();
   if (window.serfDay) serfDay();
+  if (window.wbDay) { var wl = wbDay(); if (wl.length) toast(wl[0]); }
+  if (window.tkDay) tkDay();
+  if (window.tkTalentBetray) { var tb = tkTalentBetray(); if (tb.length) toast(tb[0] + '이(가) 적에게 갔다'); }
   if (window.prisonLaborDay) prisonLaborDay();
   if (window.mineDay) mineDay();
   if (window.faithDay) faithDay();
