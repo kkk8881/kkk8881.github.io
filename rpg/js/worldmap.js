@@ -247,23 +247,13 @@
   }
 
   /* ── 화면 ─────────────────────────────────── */
+  /* 옛 그림 지도(16곳)는 화면에서 뺐다. '지도'는 새 대륙 지도가 기본이고,
+     글·그림 목록은 '지역 목록'(maplist)으로만 남긴다. drawWorld()는 곁지도에 계속 쓴다. */
   var oldMap = VIEWS.map;
+  VIEWS.maplist = oldMap;
   VIEWS.map = function (sc) {
-    if (UI.wmList) { oldMap(sc); return; }
-    var me = REG[G.place] || {};
-    var open = Object.keys(POS).filter(openOf).length;
-    sc.innerHTML = '<div class="pad" style="padding-bottom:4px">' +
-      '<div class="actline">해무 대륙</div>' +
-      '<h2 style="font-size:21px;color:var(--gold3);margin-top:2px">세계 지도</h2>' +
-      '<div class="small">지금 ' + (me.name || '') + ' · 가 본 곳 ' + open + ' / 16</div>' +
-      '<div class="tmseg"><button class="pill gold" onclick="UI.wmList=0;render()">그림 지도</button>' +
-      '<button class="pill" onclick="UI.wmList=1;render()">지역 목록</button>' +
-      '<button class="pill" onclick="go(\'bigmap\')">대륙 지도</button></div></div>' +
-      '<div class="tmwrap wmwrap"><div id="tmMap">' + drawWorld() + '</div></div>' +
-      '<div class="tmctrl"><button onclick="A(\'wmZoom\',1)">확대</button><button onclick="A(\'wmZoom\',-1)">축소</button>' +
-      '<button onclick="A(\'wmZoom\',0)">전체 보기</button><span class="small">' + Math.round((UI.wmZoom || 1) * 10) / 10 + '배</span></div>' +
-      '<div class="small" style="padding:6px 14px 0">마을 그림을 짚으면 그 마을로 걸어간다. 흐린 곳은 아직 길을 모르는 곳이다.</div>' +
-      '<div class="pad"><div class="grid2"><button class="btn" onclick="go(\'travel\')">길 떠나기</button><button class="btn" onclick="go(\'world\')">세계 사정</button></div></div>';
+    if (VIEWS.bigmap) { VIEWS.bigmap(sc); return; }
+    oldMap(sc);
   };
   VIEWS.mapfull = function (sc) { VIEWS.map(sc); };
   ACT.wmTap = function (id) {

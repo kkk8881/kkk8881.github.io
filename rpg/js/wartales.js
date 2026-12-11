@@ -19,7 +19,7 @@
     var items = [['party', '일행', ICON2.party], ['bag', '가방', ICON2.bag], ['map', '지도', ICON2.map],
       ['craft', '제작법', ICON2.craft], ['knowledge', '지식', ICON2.know], ['camp', '진지', ICON2.camp]];
     return items.map(function (it) {
-      var on = (UI.view === it[0] || (it[0] === 'map' && ['map', 'bigmap', 'journey'].indexOf(UI.view) >= 0) || (it[0] === 'party' && ['hero', 'look', 'beasts', 'slaves', 'band', 'family'].indexOf(UI.view) >= 0) ||
+      var on = (UI.view === it[0] || (it[0] === 'map' && ['map', 'bigmap', 'maplist', 'journey'].indexOf(UI.view) >= 0) || (it[0] === 'party' && ['hero', 'look', 'beasts', 'slaves', 'band', 'family'].indexOf(UI.view) >= 0) ||
         (it[0] === 'craft' && ['forge', 'kitchen', 'shop', 'trade', 'citybuild', 'blocks', 'ucity'].indexOf(UI.view) >= 0) ||
         (it[0] === 'knowledge' && ['codex', 'quest', 'ach', 'hub', 'tales', 'world'].indexOf(UI.view) >= 0) ||
         (it[0] === 'camp' && ['camp', 'region', 'inside', 'mine', 'field', 'hunt', 'dun2'].indexOf(UI.view) >= 0)) ? ' class="on"' : '';

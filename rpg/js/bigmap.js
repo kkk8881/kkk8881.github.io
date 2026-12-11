@@ -975,7 +975,7 @@
       if (UI.view === 'journey' && lvl === 0) return;
       if (lvl === 1 && z < .98) return;
       if (lvl === 2 && z < .78) return;
-      items.push({ x: r.x, y: r.y, txt: r.name, cls: isMe ? 'me' : (r.town ? 'town' : 'site'), pri: isMe ? 100 : (r.old ? 78 : (r.town ? (r.kind === 'town' || r.kind === 'port' ? 60 : 48) : 20)), w: r.name.length * 12.5 + 8, h: 17 });
+      items.push({ id: r.id, x: r.x, y: r.y, txt: r.name, cls: isMe ? 'me' : (r.town ? 'town' : 'site'), pri: isMe ? 100 : (r.old ? 78 : (r.town ? (r.kind === 'town' || r.kind === 'port' ? 60 : 48) : 20)), w: r.name.length * 12.5 + 8, h: 17 });
     });
     if (G.journey && G.journey.path && (UI.view === 'journey')) {
       var jj = G.journey;
@@ -1017,6 +1017,7 @@
       d.style.width = box.w + 'px';
       d.style.textAlign = 'center';
       d.style.fontSize = fs + 'px';
+      if (it.id) { d.dataset.id = it.id; d.style.pointerEvents = 'auto'; d.style.cursor = 'pointer'; }
       d.textContent = it.txt;
       host.appendChild(d);
     });
@@ -1105,7 +1106,7 @@
       '<div class="pad bmfoot">' + (G.journey && !G.journey.done ? '<button class="btn gold wide mb6" onclick="go(\'journey\')">가던 길을 잇는다 · ' + Math.max(1, G.journey.day) + '일째 · 남은 ' + fmt(G.journey.left * RI) + '리</button>' : '') +
       '<div class="grid2"><button class="btn" onclick="go(\'region\')">이 지역 걷기</button>' +
       '<button class="btn ghost" onclick="go(\'world\')">세계 사정</button></div>' +
-      '<button class="btn ghost wide mt6" onclick="go(\'map\')">옛 그림 지도로 본다</button>' +
+      '<button class="btn ghost wide mt6" onclick="go(\'maplist\')">지역 목록으로 본다</button>' +
       '<div class="small mt6">희미한 곳은 아직 가 보지 못한 땅이다. 마을을 짚으면 길과 날짜가 나온다. 손가락으로 밀고, 두 손가락이나 마우스 휠로 늘인다.</div></div>' +
       '</div>';
     mountMap('bm');
@@ -1214,6 +1215,22 @@
     svg.addEventListener('pointermove', handleHover);
     svg.addEventListener('mousemove', handleHover);
     svg.addEventListener('pointerleave', hideTip);
+    /* 마을을 짚으면 길과 날짜가 나온다 (아이콘·이름 모두) */
+    svg.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.bmhit') : null;
+      if (!t) return;
+      var id2 = t.getAttribute('data-id');
+      if (id2 && ACT.bmTap) ACT.bmTap(id2);
+    });
+    if (!window.__bmLblTap) {
+      window.__bmLblTap = 1;
+      document.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target.closest('.bmlbl') : null;
+        if (!t || !t.dataset || !t.dataset.id) return;
+        if (UI.view !== 'bigmap' && UI.view !== 'map') return;
+        if (ACT.bmTap) ACT.bmTap(t.dataset.id);
+      });
+    }
   }
   function hideTip() { var t = document.getElementById('bmTip'); if (t) t.classList.remove('on'); }
 
@@ -1773,7 +1790,7 @@
   /* 지도 화면은 화면을 넓게 쓴다 */
   var __bmRender = render;
   render = function () {
-    var on = UI.view === 'bigmap' || UI.view === 'journey';
+    var on = UI.view === 'bigmap' || UI.view === 'journey' || UI.view === 'map';
     document.documentElement.classList.toggle('mapmode', on);
     __bmRender();
   };
