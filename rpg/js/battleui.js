@@ -316,7 +316,7 @@
       '<div class="btlfield"><div class="btlfieldin">' +
       bgLayer(art) +
       '<div class="bunits">' + foeUnit + heroUnit + allies + '</div>' +
-      (heroSwing ? '<i class="streak go"></i>' : (foeSwing ? '<i class="streak back"></i>' : '')) +
+
       slots +
       '<div class="bturn">' + (B.done ? '싸움 끝' : (B.waiting && !B.waitingSoft ? '동료 차례 · 누구를 움직일까' : '내 차례 · ' + (B.round || 1) + '번째 수')) + '</div>' +
       '<div class="bevchip">' + (B.ev ? '<b>' + esc(B.ev.n) + '</b> ' + (B.ev.cd <= 1 ? '이번 수' : B.ev.cd + '수 뒤') : '') + '</div>' +

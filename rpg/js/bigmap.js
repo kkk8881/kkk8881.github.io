@@ -852,6 +852,7 @@
       var known = !!seenSet()[r.id];
       if (known) {
         var iconBig = z < 1.25 ? 12 : (z < 2.2 ? 15 : 20);
+        if (window.innerWidth < 600) iconBig *= .72;
         var special = r.kind === 'mine' || r.kind === 'temple' || r.kind === 'ruin' || r.kind === 'port' || r.kind === 'fort';
         var show = r.id === G.place || r.old ||
           (z < 1.45 ? (r.town ? (r.kind === 'town' || r.kind === 'port' || (hh(r.id) % 3 === 0)) : (special && hh(r.id + 's') % 3 === 0))
@@ -865,8 +866,8 @@
     });
 
     /* 안개: 가 보지 않은 땅 위에 옅은 장막 */
-    s += '<rect x="-400" y="-400" width="' + (BW + 800) + '" height="' + (BH + 800) + '" fill="#080604" opacity=".62" mask="url(#bmfogmask)"/>';
-    s += '<rect x="-400" y="-400" width="' + (BW + 800) + '" height="' + (BH + 800) + '" fill="#1a120b" opacity=".36" mask="url(#bmfogmask)"/>';
+    s += '<rect x="-400" y="-400" width="' + (BW + 800) + '" height="' + (BH + 800) + '" fill="#080604" opacity=".48" mask="url(#bmfogmask)"/>';
+    s += '<rect x="-400" y="-400" width="' + (BW + 800) + '" height="' + (BH + 800) + '" fill="#1a120b" opacity=".22" mask="url(#bmfogmask)"/>';
 
     baseCache[key] = s; baseKey = key;
     return s;
@@ -940,7 +941,7 @@
     var seen = seenSet();
     var me = BYID[G.place] || BYID.village;
     var used = [];
-    var cap = z < 1.25 ? (window.innerWidth < 600 ? 5 : 14) : (z < 2.2 ? (window.innerWidth < 600 ? 9 : 26) : 70);
+    var cap = z < 1.25 ? (window.innerWidth < 600 ? 4 : 14) : (z < 2.2 ? (window.innerWidth < 600 ? 6 : 26) : 70);
     BIG.forEach(function (r) {
       if (!seen[r.id] && r.id !== G.place) return;
       var isMe = r.id === G.place;
@@ -1042,7 +1043,7 @@
     if (G.ww && G.ww.seeded) return;
     var seen = seenSet(), home = BYID[G.place] || BYID.village;
     BIG.forEach(function (r) {
-      if (r.nation === home.nation || Math.hypot(r.x - home.x, r.y - home.y) < 330) seen[r.id] = 1;
+      if (r.nation === home.nation || Math.hypot(r.x - home.x, r.y - home.y) < 560) seen[r.id] = 1;
     });
     if (!G.ww) G.ww = { seen: seen };
     G.ww.seeded = 1;
@@ -1050,7 +1051,7 @@
 
   /* ── 큰 지도 화면 ───────────────────────────── */
   VIEWS.bigmap = function (sc) {
-    if (!UI.bmZoom) UI.bmZoom = window.innerWidth >= 1000 ? 1.12 : 1.05;
+    if (!UI.bmZoom) UI.bmZoom = window.innerWidth >= 1000 ? 1.12 : 2.0;
     seedKnown();
     if (!UI.bmPanX && !UI.bmPanY) {
       var me0 = BYID[G.place] || BYID.village;
