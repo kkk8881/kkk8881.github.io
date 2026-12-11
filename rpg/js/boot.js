@@ -55,4 +55,5 @@
 
   if (G) applySettings();
   render();
+  var bl = document.getElementById('bootload'); if (bl) bl.style.display = 'none';
 })();
