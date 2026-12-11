@@ -330,6 +330,9 @@ function advance(h) {
   slaveList().forEach(function (s) { s.loyalty = clamp(s.loyalty - h * .1, 0, 100); });
   G.stats.steps += h;
   if (window.simTick) simTick(h);
+  if (window.npcAiTick) npcAiTick(h);
+  if (window.blockTick) blockTick(h);
+  if (window.lifeHour) lifeHour(h);
   if (G.day !== beforeDay) newDay();
   else if (G.city.founded && G.city.build) checkBuild();
 }
@@ -346,6 +349,22 @@ function newDay() {
   if (window.simDay) simDay();
   if (window.ecoDay) ecoDay();
   if (window.npcDay) npcDay();
+  if (window.npcAiDay) npcAiDay();
+  if (window.townDay) townDay();
+  if (window.hiddenDay) hiddenDay();
+  if (window.contraDay) contraDay();
+  if (window.relDay) relDay();
+  if (window.peopleDay) peopleDay();
+  if (window.guildDay) guildDay();
+  if (window.lifeDay) lifeDay();
+  if (window.moralDay) moralDay();
+  if (window.innDay) innDay();
+  if (window.shopDay) shopDay();
+  if (window.cbDay) cbDay();
+  if (window.farmDay) farmDay();
+  if (window.ucDay) ucDay();
+  if (window.fleetDay) { var fl = fleetDay(); if (fl.length) toast(fl[0]); }
+  if (window.islandDriftDay) { var dl = islandDriftDay(); if (dl.length) toast(dl[0]); }
   if (window.renownDay) renownDay();
   if (window.serfDay) serfDay();
   if (window.wbDay) { var wl = wbDay(); if (wl.length) toast(wl[0]); }

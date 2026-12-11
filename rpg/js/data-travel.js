@@ -26,6 +26,7 @@
     { id: 'litter', name: '가마', spd: 4, cost: 60, load: 10, terrain: ['길', '도시길'], risk: 1, upkeep: 2, fun: '편하지만 느리다' },
     { id: 'sky', name: '하늘길 배', spd: 50, cost: 3000, load: 100, terrain: ['하늘'], risk: 10, upkeep: 15, fun: '바람을 타고 하늘을 가른다' }
   ];
+  function J(n, k) { return window.josa ? josa(n, k) : n; }
   window.TRAVEL_MEANS = T;
   window.meansById = function (id) { return byId(T, id); };
   var R = [
@@ -65,10 +66,27 @@
   window.travelDo = function (routeId, meanId) {
     var r = routeById(routeId), m = meansById(meanId), tr = travelInit();
     if (!r || !m) return { ok: false, msg: '길이나 수단을 찾지 못했다' };
-    if (!routeOk(r, m)) return { ok: false, msg: m.name + '(으)로는 이 길을 갈 수 없다' };
+    if (!routeOk(r, m)) return { ok: false, msg: J(m.name,'으로') + '는 이 길을 갈 수 없다' };
     var cost = travelCost(routeId, meanId);
-    if (cost && G.gold < cost) return { ok: false, msg: '값 ' + cost + '금화가 모자란다' };
     var hours = travelTime(routeId, meanId);
+    // 다른 종족의 땅이면 경계와 통행 제한이 걸린다
+    var rn = { canyon: 'orcfed', ruins: 'goblinfed', forest: 'elfwood', peaks: 'dwarfdeep', plains: 'beastfolk' }[r.to];
+    if (rn && window.peopleRaceGate) {
+      var rg = peopleRaceGate(rn);
+      if (!rg.ok && !(G.under && G.under.bag && G.under.bag.pass > 0)) {
+        if (rg.fee && G.gold >= rg.fee) { gold(-rg.fee); }
+        else return { ok: false, msg: rg.note + ' · 통행증이나 값이 필요하다' };
+      }
+    }
+    // 나라 사이 관계가 통행에 걸린다
+    var destK = window.kingdomFor ? kingdomFor(r.to).id : null;
+    if (destK && window.relTravel) {
+      var rl = relTravel(destK);
+      if (!rl.allowed && !(G.under && G.under.bag && G.under.bag.pass > 0)) return { ok: false, msg: rl.note + ' · 위조 통행증이 있으면 넘을 수 있다' };
+      if (cost) cost = Math.round(cost * rl.costMul);
+      hours = Math.max(1, hours + rl.days);
+    }
+    if (cost && G.gold < cost) return { ok: false, msg: '값 ' + cost + '금화가 모자란다' };
     if (cost) gold(-cost);
     var ev = null;
     if (chance(m.risk * .02)) {
@@ -86,7 +104,7 @@
     advance(Math.max(1, Math.round(hours)));
     tr.trips++;
     if (!tr.best[r.id] || tr.best[r.id] > hours) tr.best[r.id] = hours;
-    return { ok: true, hours: hours, event: ev, msg: r.from + '에서 ' + r.to + '까지 ' + m.name + '(으)로 ' + hours + '시간 걸렸다' + (ev ? ' · ' + ev + '를 만났다' : '') };
+    return { ok: true, hours: hours, event: ev, msg: (REG[r.from] ? REG[r.from].name : r.from) + '에서 ' + (REG[r.to] ? REG[r.to].name : r.to) + '까지 ' + J(m.name,'으로') + ' ' + hours + '시간 걸렸다' + (ev ? ' · ' + J(ev,'을') + ' 만났다' : '') };
   };
   window.travelTable = function (routeId) {
     var r = routeById(routeId); if (!r) return [];

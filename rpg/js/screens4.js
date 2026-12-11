@@ -64,7 +64,8 @@
       }).join('') : '<div class="empty">지금은 사람이 드물다</div>') +
       '<div class="card mt10"><h3>요즘 마을</h3>' + (lines.length ? lines.map(function (l) { return '<div class="small mb6">' + l + '</div>'; }).join('') : '<div class="small">별일 없이 하루가 간다.</div>') +
       (hr.length ? '<div class="small mt6">돌아온 소문 · ' + hr[hr.length - 1].text + '</div>' : '') + '</div>' +
-      '<div class="grid3 mt10"><button class="btn" onclick="go(\'jobs4\')">직업 둘러보기</button><button class="btn" onclick="go(\'society\')">사회</button><button class="btn" onclick="go(\'estate\')">영지 관리</button></div>' + back('region');
+      '<div class="grid3 mt10"><button class="btn" onclick="go(\'jobs4\')">직업 둘러보기</button><button class="btn" onclick="go(\'society\')">사회</button><button class="btn" onclick="go(\'estate\')">영지 관리</button></div>' +
+      '<div class="grid3 mt6"><button class="btn" onclick="go(\'blocks\')">칸으로 짓기</button><button class="btn" onclick="go(\'town\')">내 마을</button><button class="btn" onclick="go(\'hidden\')">숨은 마을</button><button class="btn" onclick="go(\'under\')">어두운 거리</button><button class="btn" onclick="go(\'contra\')">암시장</button><button class="btn" onclick="go(\'lawless\')">무법지대</button></div>' + back('region');
   }
   VIEWS.village = renderVillage;
 
@@ -221,7 +222,7 @@
             '<button class="btn ghost sm wide mt6" onclick="A(\'mineSell\',\'' + m.id + '\')">채굴권 팔기</button>' : '') +
           '</div>';
       }).join('') +
-      '<div class="card"><h3>내 땅</h3><div class="small">땅 ' + Object.keys(landInit().plots).length + '필지</div><button class="btn mt6" onclick="A(\'buyLandA\')">이 지역 땅 한 필지 사기</button></div>' +
+      '<div class="card"><h3>내 땅</h3><div class="small">땅 ' + Object.keys(mineLandInit().plots).length + '필지</div><button class="btn mt6" onclick="A(\'buyLandA\')">이 지역 땅 한 필지 사기</button></div>' +
       '<div class="small">캔 광물은 광물 시세를 따른다. 광부가 다치면 명성이 깎인다.</div>' + back('map');
   }
   VIEWS.mines = renderMines;

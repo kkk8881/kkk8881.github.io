@@ -485,6 +485,7 @@ ACT.choosePath = function (p) {
   if (p === 'wander') { G.flags.wanderpath = 1; }
   if (p === 'soldier') { G.flags.soldierpath = 1; G.rank = 0; G.merit = 0; G.trust = 0; }
   G.hp = hpMax(); G.mp = mpMax();
+  if (window.peoplePrefetch) peoplePrefetch();
   toast(path.name + '을(를) 골랐다');
   enterStory(path.start);
 };

@@ -66,6 +66,7 @@ ACT.titleContinue = function () { var s = hasSave('auto') ? 'auto' : 'slot1'; lo
 ACT.titleFree = function () {
   G = freshState('한결', 1); applySettings();
   G.flags.practice = 1; G.hp = hpMax(); G.mp = mpMax();
+  if (window.peoplePrefetch) peoplePrefetch();
   go('practice');
 };
 function renderPath(sc) {
@@ -167,6 +168,7 @@ ACT.newGamePlus = function () {
   G.hp = hpMax(); G.mp = mpMax();
   G.flags.ngplus = 1;
   applySettings();
+  if (window.peoplePrefetch) peoplePrefetch();
   unlockAch('ng2');
   enterStory('ng_01');
 };

@@ -237,7 +237,7 @@
   function renderFacilities(sc) {
     var list = facRegionList();
     sc.innerHTML = '<div class="pad"><div class="sechead"><span>' + (REG[G.place] ? REG[G.place].name : '') + ' 시설</span></div>' +
-      '<div class="small mb6">시설 ' + FACIL.length + '종 · 지금 ' + G.hour + '시</div>' +
+      '<div class="small mb6">시설 ' + Object.keys(FACIL).length + '종 · 지금 ' + G.hour + '시</div>' +
       list.map(function (id) {
         var f = FACIL[id], st = facState(id), open = facOpenNow(id);
         return '<button class="item" style="width:100%" onclick="A(\'facEnter\',\'' + id + '\')"><span class="ic">' + (open ? '◆' : '◇') + '</span><span class="grow"><span class="nm">' + f.name + ' ' + st.lv + '단계</span><span class="ds">' + f.owner + ' · ' + f.fn + ' · ' + (open ? '영업 중' : '닫힘') + '</span></span><span class="ct">' + (open ? '들어간다' : '닫힘') + '</span></button>';
@@ -360,7 +360,9 @@
       ['치트', 'cheat', '!'], ['가치관', 'values', '◇'], ['음유시인', 'bard', '♪'], ['귀족', 'nobles', '◇'], ['저장', 'save', '▤'], ['설정', 'settings', '⚙'], ['세계', 'world', '▩'],
       ['세계 흐름', 'worldmap', '▤'], ['마을 사람', 'village', '◉'], ['직업', 'jobs4', '▦'], ['생태', 'eco', '♧'], ['마법', 'magic', '✦'],
       ['오크', 'orcs', '▲'], ['왕국', 'realms', '▩'], ['이동', 'travel', '→'], ['광산·땅', 'mines', '⛏'], ['사회', 'society', '◈'], ['영주·신앙', 'faith', '☩'],
-      ['범죄·납치', 'crime', '⛓'], ['이야기 서고', 'tales', '▤'], ['영지 관리', 'estate', '▣'], ['내가 세운 일', 'deeds', '★']
+      ['범죄·납치', 'crime', '⛓'], ['이야기 서고', 'tales', '▤'], ['영지 관리', 'estate', '▣'], ['내가 세운 일', 'deeds', '★'],
+      ['내 마을', 'town', '⌂'], ['마을 발전', 'realmdev', '▤'], ['숨은 마을', 'hidden', '◈'], ['무법지대', 'lawless', '⚑'],
+      ['암시장', 'contra', '◈'], ['칸 짓기', 'blocks', '▦'], ['어두운 거리', 'under', '◈'], ['나라 사이', 'relations', '⚑'], ['사람들·종족', 'peoples', '◉'], ['길드', 'guilds', '▦'], ['사는 세계', 'living', '◷'], ['선과 악', 'moral', '◇'], ['여관 운영', 'inn', '▣'], ['가게 장사', 'shop2', '◆'], ['도시 짓기', 'citybuild', '▦'], ['땅속 마을', 'ucity', '▦'], ['농사·가축', 'farm2', '♧'], ['낚시', 'fish2', '≈'], ['바다의 것들', 'seamonsters', '◈'], ['섬·무인도', 'islands', '◈'], ['배·함대', 'fleet', '⚓']
     ];
     sc.innerHTML = '<div class="pad"><div class="sechead"><span>기록</span></div>' +
       '<div class="card"><h3>' + esc(G.name) + ' · ' + G.level + '단계' + (titleName() ? ' · ' + titleName() : '') + '</h3>' +

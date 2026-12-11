@@ -156,7 +156,7 @@
     return { rights: Object.keys(M.rights).length, accidents: M.accidents, income: M.income, stock: M.stock, sites: M.sites };
   };
   /* 땅: 매매·소유 */
-  window.landInit = function () {
+  window.mineLandInit = function () {
     if (!G.land) G.land = { plots: {}, seq: 0 };
     if (!G.land.plots) G.land.plots = {};
     return G.land;
@@ -166,7 +166,7 @@
     return Math.round(base * size * (1 + (G.renown[region] || 0) * .01));
   };
   window.buyLand = function (region, size) {
-    var L = landInit(); size = size || 1;
+    var L = mineLandInit(); size = size || 1;
     var price = landPrice(region, size);
     if (G.gold < price) return { ok: false, msg: '땅값 ' + num(price) + '금화가 모자란다' };
     gold(-price); L.seq++;
@@ -174,7 +174,7 @@
     return { ok: true, id: 'L' + L.seq, price: price, msg: '땅 ' + size + '필지를 ' + num(price) + '금화에 샀다' };
   };
   window.sellLand = function (id) {
-    var L = landInit(), p = L.plots[id];
+    var L = mineLandInit(), p = L.plots[id];
     if (!p) return { ok: false, msg: '내 땅이 아니다' };
     var price = Math.round(landPrice(p.region, p.size) * 1.1);
     gold(price); delete L.plots[id];

@@ -387,3 +387,15 @@ html[data-wide] #app{max-width:560px}
 .scenebg{height:150px;background-size:cover;background-position:center;border-radius:16px;margin:6px 0 10px;position:relative;border:1px solid #4a3a26;overflow:hidden}
 .scenebg span{position:absolute;left:12px;bottom:10px;color:#f0d9a8;font-size:14px;letter-spacing:1px;text-shadow:0 2px 6px #000}
 @media (min-width:1000px){ .scenebg{height:210px} .portrait{max-height:300px} }
+
+/* 칸으로 짓는 땅 */
+.bgrid{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;background:#201a14;padding:4px;border-radius:8px}
+.bcell{aspect-ratio:1/1;min-width:0;padding:0;border:0;border-radius:2px;color:#f0e2c0;font-size:9px;line-height:1;
+ display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:1}
+.bcell.bdark{filter:brightness(.45)}
+.bcell.bmob{outline:2px solid #c0392b;color:#ffd9d0;font-weight:700}
+@media (min-width:700px){.bgrid{grid-template-columns:repeat(16,32px);justify-content:center}.bcell{font-size:11px}}
+
+/* 도시 짓기 */
+.cbgrid{display:grid;grid-template-columns:repeat(14,1fr);gap:2px;background:#201a14;padding:4px;border-radius:8px}
+.cbcell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:#3c5a34;color:#f0e2c0;font-size:9px;border-radius:2px}
