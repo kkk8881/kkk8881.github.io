@@ -165,6 +165,17 @@
         break;
       }
     }
+    /* 배회하는 것들: 은신해서 지나가야 한다 */
+    M.patrol = [];
+    (function () {
+      var pool = (window.REG && REG[G.place] && REG[G.place].mobs && REG[G.place].mobs.length) ? REG[G.place].mobs : ['goblin2', 'wolf'];
+      var pn = fi.boss ? 1 : 2;
+      for (i = 0; i < pn && M.rooms.length > 2; i++) {
+        var rp = M.rooms[1 + Math.floor(rnd() * (M.rooms.length - 2))];
+        var pp2 = freeSpot(rp); if (!pp2) continue;
+        M.patrol.push({ x: pp2[0], y: pp2[1], dir: rnd() * 6.28, id: pool[Math.floor(rnd() * pool.length)], half: 30, len: 4.6, wait: 1 });
+      }
+    })();
     /* 처음 밝히는 곳 */
     M.seen[start[0] + ',' + start[1]] = 1;
     reveal(M, start[0], start[1]);
@@ -303,6 +314,18 @@
     if (!opt.nome) {
       s += '<circle cx="' + (OX + M.pos[0] * CS + CS / 2) + '" cy="' + (OY + M.pos[1] * CS + CS / 2) + '" r="52" fill="#ffb072" opacity=".07"/>';
     }
+    // 배회하는 것들: 시야 부채꼴
+    if (opt.patrol !== 0 && M.patrol && M.patrol.length) {
+      M.patrol.forEach(function (p, i) {
+        var px3 = OX + p.x * CS + CS / 2, py3 = OY + p.y * CS + CS / 2;
+        var len = p.len * CS;
+        if (window.SNK) s += SNK.cone(px3, py3, p.dir, p.half, len, '#d8764a', .2);
+        s += '<g class="dunpatrol" data-i="' + i + '" transform="translate(' + px3 + ',' + py3 + ')">' +
+          '<circle cx="0" cy="0" r="' + (CS * .34) + '" fill="#4a231c" stroke="#a85040" stroke-width="1"/>' +
+          '<circle cx="' + (-CS * .1) + '" cy="' + (-CS * .1) + '" r="1" fill="#ffcf6a"/>' +
+          '<circle cx="' + (CS * .1) + '" cy="' + (-CS * .1) + '" r="1" fill="#ffcf6a"/></g>';
+      });
+    }
     // 내 모습
     if (!opt.nome) {
       var px2 = OX + M.pos[0] * CS + CS / 2, py2 = OY + M.pos[1] * CS + CS - 6;
@@ -368,6 +391,7 @@
       '<div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill">등불 ' + G.dun.light + '</span><span class="pill">식량 ' + G.dun.food + '</span>' +
       '<span class="pill">' + (fi.boss ? '우두머리' : '위험 ' + fi.danger) + '</span>' +
       '<span class="pill ' + (M.trail.length > 2 ? '' : 'hot') + '">걸은 칸 ' + Object.keys(M.visits).length + '</span></div>' +
+      (window.SNK ? SNK.hud() : '') +
       '<div class="dpad mt10"><button class="btn" onclick="A(\'dunMove\',0,-1)">▲</button>' +
       '<button class="btn" onclick="A(\'dunMove\',-1,0)">◀</button>' +
       '<button class="btn" onclick="A(\'dunSearch2\')">수색</button>' +
@@ -384,6 +408,35 @@
   VIEWS.dun2 = renderDun;
 
   /* ── 걷기 ─────────────────────────────────── */
+  function patrolStep(M) {
+    if (!M.patrol || !window.SNK) return null;
+    var sn = SNK.st();
+    // 배회: 조금씩 돌거나 한 칸 움직인다
+    M.patrol.forEach(function (p) {
+      p.dir += (Math.random() - .5) * 1.4;
+      if (Math.random() < .35) {
+        var d = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)];
+        if (passable(M, p.x + d[0], p.y + d[1])) { p.x += d[0]; p.y += d[1]; }
+      }
+    });
+    var r = SNK.step(.5, sn.on ? .6 : 0, true, { threshold: .55 });
+    if (r && r.caught) return { id: M.patrol[0].id, gauge: 1 };
+    for (var i = 0; i < M.patrol.length; i++) {
+      var p = M.patrol[i];
+      var s = SNK.sees(p.x + .5, p.y + .5, p.dir, p.half, p.len, { px: M.pos[0] + .5, py: M.pos[1] + .5, cover: sn.on ? .7 : 0 });
+      if (!s.seen) continue;
+      if (sn.on && s.d > 2.2) continue;
+      return { id: p.id, dist: s.d };
+    }
+    return null;
+  }
+  function afterMove(M) {
+    var hit = patrolStep(M);
+    if (!hit) return 0;
+    SNK.st().on = 0; SNK.st().g = .1;
+    SNK.caught(hit.id, { back: 'dun2', name: (window.MON && MON[hit.id] && MON[hit.id].name) || '무엇인가' });
+    return 1;
+  }
   function stepTo(M, x, y) {
     var path = bfs(M, M.pos, [x, y]);
     if (!path || path.length < 2) return false;
@@ -421,6 +474,7 @@
     var key = nx + ',' + ny;
     if (M.objs[key] && M.objs[key].k === 'trap' && !M.objs[key].found) { /* 함정은 밟아야 안다 */ }
     stepTo(M, nx, ny);
+    if (afterMove(M)) return;
     var o = M.objs[key];
     if (o && o.k === 'boss' && !o.done) { startBattle(o.id, { boss: 1, back: 'dun2' }); return; }
     if (o && o.k === 'chest' && !o.open) { openChest(M, key, o); return; }
@@ -435,6 +489,7 @@
     var key = x + ',' + y, o = M.objs[key];
     if (o && o.k === 'trap' && o.found === 2) { /* 지나간 함정 */ }
     if (!stepTo(M, x, y)) { toast('길이 없다'); return; }
+    if (afterMove(M)) return;
     if (o && o.k === 'boss' && !o.done) { startBattle(o.id, { boss: 1, back: 'dun2' }); return; }
     if (o && o.k === 'chest' && !o.open) { openChest(M, key, o); return; }
     render();

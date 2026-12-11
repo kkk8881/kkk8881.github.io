@@ -450,6 +450,7 @@ var AC = null;
 function beep(freq, dur, type) {
   if (!G || !G.settings || !G.settings.sound) return;
   if (typeof AudioContext === 'undefined') return;
+  if (!window.__userAct) return;   // 손가락·마우스가 닿기 전에는 소리를 만들지 않는다
   try {
     AC = AC || new AudioContext();
     var o = AC.createOscillator(), g = AC.createGain();

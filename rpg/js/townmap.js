@@ -76,7 +76,8 @@
     domain: { kind: '영지 성채', scale: '성', base: { ground: '#4a4030', ground2: '#544634', road: '#6e5c40', grass: '#48522e', rock: '#6a6052', water: '#2a4450', roof: '#6b4430', roof2: '#7d5434', wall: '#bcae8c', wood: '#52402a', leaf: '#2f4428', leaf2: '#3c5530', fog: 0 } },
     fortress: { kind: '무법 도시', scale: '성채', base: { ground: '#3a3530', ground2: '#423c34', road: '#5c5142', grass: '#3a432c', rock: '#57524a', water: '#26383e', roof: '#4c3a32', roof2: '#5e4738', wall: '#8a8272', wood: '#463424', leaf: '#28361f', leaf2: '#33421f', fog: 0 } },
     temple: { kind: '신정국', scale: '성지', base: { ground: '#4a3e36', ground2: '#544438', road: '#73604a', grass: '#40482c', rock: '#6a5e50', water: '#2a3e46', roof: '#6b3a30', roof2: '#8a4a34', wall: '#d2c4a4', wood: '#52402a', leaf: '#30402a', leaf2: '#3e5334', fog: 0 } },
-    ruins: { kind: '폐허 마을', scale: '폐허', base: { ground: '#454238', ground2: '#4e4a3e', road: '#63573f', grass: '#3e4a2c', rock: '#6b675a', water: '#25424a', roof: '#5a4632', roof2: '#6b5436', wall: '#a89c84', wood: '#4a3a2a', leaf: '#2c3e26', leaf2: '#3a4f30', fog: 0 } }
+    ruins: { kind: '폐허 마을', scale: '폐허', base: { ground: '#454238', ground2: '#4e4a3e', road: '#63573f', grass: '#3e4a2c', rock: '#6b675a', water: '#25424a', roof: '#5a4632', roof2: '#6b5436', wall: '#a89c84', wood: '#4a3a2a', leaf: '#2c3e26', leaf2: '#3a4f30', fog: 0 } },
+    lake: { kind: '호숫가 누각 마을', scale: '마을', base: { ground: '#3c4438', ground2: '#46503e', road: '#6a6048', grass: '#41542f', rock: '#66645a', water: '#203c46', roof: '#37414a', roof2: '#46525a', wall: '#c4b896', wood: '#4a3a2a', leaf: '#2a3f28', leaf2: '#375230', fog: 1 } }
   };
   function isTown(id) { return !!TYPES[id]; }
 
@@ -857,13 +858,20 @@
   };
 
   function layoutOf(id) {
-    if (!LAYOUT[id]) return null;
-    if (window.tmPicLayout) { var mp = window.tmPicLayout(id); if (mp) { mp.type = id; mp.name = (REG[id] && REG[id].name) || id; mp.b.forEach(function (b, i) { b.key = 'b' + i; }); return mp; } }
+    if (!LAYOUT[id] && !window.tmPicLayout) return null;
+    if (window.tmPicLayout) {
+      var mp = window.tmPicLayout(id);
+      if (mp) {
+        mp.type = id; mp.name = (window.NAT && window.NAT.eastPlace(id)) ? window.NAT.townName(id) : ((REG[id] && REG[id].name) || id);
+        mp.b.forEach(function (b, i) { b.key = 'b' + i; if (window.NAT) { var nb = window.NAT.bname(b.n, id); if (nb) b.n = nb; } });
+        return mp;
+      }
+    }
     var seed = nhash(id + '|' + (G.season || '봄') + '|' + Math.floor(((G.town && G.town.visit) || 0) / 30));
     var m = LAYOUT[id](rngOf(seed));
     m.type = id;
     m.name = (REG[id] && REG[id].name) || id;
-    m.b.forEach(function (b, i) { b.key = 'b' + i; });
+    m.b.forEach(function (b, i) { b.key = 'b' + i; if (window.NAT) { var nb2 = window.NAT.bname(b.n, id); if (nb2) b.n = nb2; } });
     return m;
   }
 
@@ -953,6 +961,7 @@
   function peopleFor(id, m) {
     var out = [], used = [];
     function add(p) {
+      if (!p) return;
       var role = p.role;
       if (role === 'home') return;
       var a = anchorsFor(m, role), k = nhash(p.id + role) % a.length;
@@ -975,7 +984,7 @@
       var list = npcsIn(id) || [];
       for (var i = 0; i < list.length; i++) {
         var n = list[i];
-        npcList.push({ id: n.id, name: n.name, job: n.job, shop: n.shop ? 1 : 0, role: roleOfPlace(npcPlace(n), n), kind: 'npc' });
+        npcList.push({ id: n.id, name: n.name, job: (window.NAT ? window.NAT.job(n.job, id) : n.job), shop: n.shop ? 1 : 0, role: roleOfPlace(npcPlace(n), n), kind: 'npc' });
       }
       npcList.sort(function (a, b) { return (nhash(a.id + '|' + G.day) % 97) - (nhash(b.id + '|' + G.day) % 97); });
     }
@@ -983,7 +992,7 @@
       var cast = castOf(id);
       for (var j = 0; j < cast.length; j++) {
         var c = cast[j];
-        npcList.push({ id: c.id, name: c.name, job: c.job, shop: c.shop, role: castRole(c), kind: 'cast', line: c.line });
+        npcList.push({ id: c.id, name: c.name, job: (window.NAT && window.NAT.eastPlace(id) ? window.NAT.job(c.job, id) : c.job), shop: c.shop, role: castRole(c), kind: 'cast', line: c.line });
       }
     }
     var merchants = npcList.filter(function (x) { return x.shop && x.role !== 'home'; });
@@ -1010,8 +1019,20 @@
     var cy = cl(MH / 2 + (UI.tmPanY || 0), vh / 2, MH - vh / 2);
     return [cx - vw / 2, cy - vh / 2, vw, vh].map(r1).join(' ');
   }
-  function drawMap(id) {
-    var m = layoutOf(id); if (!m) return '';
+  /* 걷고 있는 사람의 자리를 살아 있는 상태에서 가져온다 */
+  function applyWalkPos(ppl) {
+    try {
+      if (window.LV && LV.seed) LV.seed(ppl);
+      var S = (window.LV && LV.walkers && LV.walkers().npc) ? LV.walkers().npc[G.place] : null;
+      if (!S) return;
+      ppl.forEach(function (p) {
+        var w = S[p.id]; if (!w) return;
+        if (w.inside) { p.hide = 1; return; }
+        p.x = w.x; p.y = w.y;
+      });
+    } catch (e) { }
+  }
+  function drawMap(id) {    var m = layoutOf(id); if (!m) return '';
     var band = bandNow();
     NIGHT = band === 'night';
     SNOW = WX === '눈';
@@ -1032,9 +1053,11 @@
         out += '<rect class="tmhit" x="' + r1(hx2) + '" y="' + r1(hy2) + '" width="' + r1(hw) + '" height="' + r1(hh) + '" rx="6" onclick="A(\'tmTap\',\'' + es(b.key) + '\')"/>';
       });
       var ppl2 = peopleFor(id, m);
-      ppl2.forEach(function (p, idx) { out += drawPerson(p, idx); });
+      applyWalkPos(ppl2);
+      ppl2.forEach(function (p, idx) { if (!p.hide) out += drawPerson(p, idx); });
       var me2 = tmMePos(m);
       out += (window.tmWalkFigure ? window.tmWalkFigure(me2.x, me2.y) : '');
+      if (window.lvGuardArt) out += window.lvGuardArt();
       out += weatherFx(band);
       out += labels(m, ppl2, band);
       out += '</svg>';
@@ -1070,11 +1093,13 @@
     m.d.forEach(function (d) { if (!groundKinds[d.k]) out += drawOne(d); });
     // 사람
     var ppl = peopleFor(id, m);
-    ppl.forEach(function (p, idx) { out += drawPerson(p, idx); });
+    applyWalkPos(ppl);
+    ppl.forEach(function (p, idx) { if (!p.hide) out += drawPerson(p, idx); });
     // 내 모습
     var me = tmMePos(m);
     if (window.tmWalkFigure) out += window.tmWalkFigure(me.x, me.y);
     else if (window.tmFigure) out += window.tmFigure(me.x, me.y, 1.02, (window.tmLook ? window.tmLook() : { cloak: '#b98a5a', head: '#e8c9a0', weapon: '#cfd6dc' }), true);
+    if (window.lvGuardArt) out += window.lvGuardArt();
     // 날씨
     out += weatherFx(band);
     // 이름표: 서로 겹치지 않는 자리를 골라 단다
@@ -1123,14 +1148,26 @@
       placed.push(bb);
       out += labelPlate(bb.x + tw / 2, bb.y + fs, tw, fs, b.n, b.lab || '#f8ecd4');
     });
-    ppl.forEach(function (p) {
+    var meP = tmMePos(m);
+    var order = ppl.map(function (p, i) { return { p: p, i: i, d: Math.hypot(p.x - meP.x, p.y - meP.y) }; })
+      .sort(function (a, b) { return a.d - b.d; }).slice(0, 4).map(function (o) { return o.i; });
+    ppl.forEach(function (p, pi) {
+      if (order.indexOf(pi) < 0) return;
       var fs = 7.6, tw = p.name.length * fs * 0.98;
-      var cand = [[p.y + 16, 0], [p.y - 16, 0], [p.y + 16, 14], [p.y + 16, -14], [p.y - 16, 14], [p.y - 16, -14]];
+      var cand = [[p.y + 13, 0], [p.y + 13, 12], [p.y + 13, -12], [p.y - 26, 0], [p.y - 26, 14]];
       var bb = null;
+      var others = ppl.filter(function (q, qi) { return qi !== pi; }).map(function (q) { return { x: q.x - 11, y: q.y - 43, w: 22, h: 46 }; });
+      var own = { x: p.x - 12, y: p.y - 44, w: 24, h: 48 };
+      function free2(t) {
+        for (var oi = 0; oi < others.length; oi++) if (!(t.x + t.w < others[oi].x || others[oi].x + others[oi].w < t.x || t.y + t.h < others[oi].y || others[oi].y + others[oi].h < t.y)) return false;
+        // 몸 위에는 이름을 얹지 않는다
+        if (!(t.x + t.w < own.x || own.x + own.w < t.x || t.y + t.h < own.y || own.y + own.h < t.y)) return false;
+        return true;
+      }
       for (var c = 0; c < cand.length; c++) {
         var cx = cl(p.x + cand[c][1], tw / 2 + 4, MW - tw / 2 - 4);
         var t = { x: cx - tw / 2, y: cand[c][0] - fs, w: tw, h: fs + 4 };
-        if (free(t, -1)) { bb = t; break; }
+        if (free(t, -1) && free2(t)) { bb = t; break; }
       }
       if (!bb) return;
       placed.push(bb);
@@ -1204,10 +1241,10 @@
   }
   var BG = {
     dungeon: 'img/bg/dungeon.jpg', cave: 'img/bg/dungeon.jpg',
-    village: 'img/bg/village.jpg', port: 'img/bg/harbor.jpg', forest: 'img/bg/forest.jpg',
-    canyon: 'img/bg_mine.jpg', peaks: 'img/bg_mine.jpg', coast: 'img/bg_port.jpg',
+    village: 'img/bg/village.jpg', port: 'img/bg/harbor.jpg', forest: 'img/bg/orient-bamboo.jpg',
+    canyon: 'img/bg_mine.jpg', peaks: 'img/bg/orient-temple.jpg', coast: 'img/bg/orient-bamboo.jpg',
     capital: 'img/bg_castle.jpg', domain: 'img/bg_castle.jpg', fortress: 'img/bg_castle.jpg',
-    temple: 'img/bg/dungeon.jpg', ruins: 'img/bg/dungeon.jpg'
+    temple: 'img/bg/orient-temple.jpg', ruins: 'img/bg/orient-temple.jpg', lake: 'img/bg/orient-bamboo.jpg'
   };
   function sceneBgUrl(id) { var src = BG[id]; return src || ''; }
   function sceneBg(id, name) {
@@ -1417,7 +1454,7 @@
   /* 밖에서 쓰는 이름 */
   window.tmIsTown = isTown;
   window.tmLayoutOf = layoutOf;
-  window.TMK = { R: R, C: C, E: E, PG: PG, PL: PL, LN: LN, TX: TX, shade: shade, mix: mix, cl: cl, r1: r1, hex: hx, esc: es, nhash: nhash, rngOf: rngOf, bandNow: bandNow, tint: tint, labelPlate: labelPlate, TYPES: TYPES, DRAW: DRAW, drawMap: drawMap, drawHouse: drawHouse, drawInn: drawInn, drawKeep: drawKeep, drawTemple: drawTemple, drawDock: drawDock, drawBoat: drawBoat, drawMine: drawMine, drawPine: drawPine, drawTree: drawTree, drawTower: drawTower, drawMarket: drawMarket, drawGate: drawGate, drawLighthouse: drawLighthouse, drawRuinB: drawRuinB, drawShack: drawShack, drawField: drawField, drawWell: drawWell, drawPlaza: drawPlaza, drawBarracks: drawBarracks, drawWarehouse: drawWarehouse, drawSmithy: drawSmithy };
+  window.TMK = { R: R, C: C, E: E, PG: PG, PL: PL, LN: LN, TX: TX, shade: shade, mix: mix, cl: cl, r1: r1, hex: hx, esc: es, nhash: nhash, rngOf: rngOf, bandNow: bandNow, tint: tint, applyWalkPos: applyWalkPos, labelPlate: labelPlate, TYPES: TYPES, DRAW: DRAW, drawMap: drawMap, drawHouse: drawHouse, drawInn: drawInn, drawKeep: drawKeep, drawTemple: drawTemple, drawDock: drawDock, drawBoat: drawBoat, drawMine: drawMine, drawPine: drawPine, drawTree: drawTree, drawTower: drawTower, drawMarket: drawMarket, drawGate: drawGate, drawLighthouse: drawLighthouse, drawRuinB: drawRuinB, drawShack: drawShack, drawField: drawField, drawWell: drawWell, drawPlaza: drawPlaza, drawBarracks: drawBarracks, drawWarehouse: drawWarehouse, drawSmithy: drawSmithy };
 
   /* 그림 지도가 떠 있는 동안에는 오른쪽 아래 작은 지도를 감춘다 */
   var oldRender = render;

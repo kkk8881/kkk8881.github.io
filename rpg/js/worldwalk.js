@@ -90,6 +90,20 @@
   }
   function free(g, x, y) { return x >= 0 && y >= 0 && x < GW && y < GH && g.walk[y * GW + x]; }
   function costAt(g, x, y) { return g.cost[cl(y, 0, GH - 1) * GW + cl(x, 0, GW - 1)] || 1.3; }
+  /* 가림 정도: 숲·늪·바위 그늘·폐허에서 은신이 켜진다 */
+  function coverAt(g, x, y) {
+    if (!g) return 0;
+    var i = cl(y, 0, GH - 1) * GW + cl(x, 0, GW - 1);
+    if (!g.walk[i]) return 0;
+    if (g.road[i]) return 0;
+    var c = g.cost[i];
+    if (c >= 4.5) return .82;
+    if (c >= 2.6) return .72;
+    if (c >= 1.7) return .68;
+    if (c >= 1.15) return .2;
+    return 0;
+  }
+  window.wwCoverAt = function (x, y) { return coverAt(grid(), Math.round(x / CS), Math.round(y / CS)); };
   function findFree(g, cx, cy, r) {
     cx = cl(Math.round(cx), 0, GW - 1); cy = cl(Math.round(cy), 0, GH - 1);
     if (free(g, cx, cy)) return [cx, cy];
@@ -198,7 +212,7 @@
     // 시간: 길 1px≈7분, 들 1px≈12분, 숲 ≈20분, 산 ≈45분
     var mins = px * 6 * cl(cost, .5, 7.5);
     T.min += mins;
-    G.fatigue = cl(G.fatigue + px * (cost > 2 ? .16 : .04), 0, 100);
+    G.fatigue = cl(G.fatigue + px * (cost > 2 ? .16 : .04) * (window.SNK && SNK.st().on ? 1.25 : 1), 0, 100);
     while (T.min >= 60) {
       T.min -= 60;
       var before = G.hour;
@@ -215,10 +229,124 @@
     return costAt(g, T.x / CS, T.y / CS);
   }
 
+  /* ── 길 위의 무리: 시야 부채꼴과 은신 ───────── */
+  function foesInit() {
+    var T = st();
+    if (T.foes && T.foes.length) return T.foes;
+    var pool = (REG[G.place] && REG[G.place].mobs && REG[G.place].mobs.length) ? REG[G.place].mobs : ['wolf', 'goblin2', 'raider', 'boar'];
+    var g = grid();
+    T.foes = [];
+    for (var i = 0; i < 5; i++) {
+      var a = i / 5 * Math.PI * 2 + Math.random() * .6;
+      var d = 75 + Math.random() * 70;
+      var f = findFree(g, (T.x + Math.cos(a) * d) / CS, (T.y + Math.sin(a) * d) / CS, 8);
+      var fx = (f[0] + .5) * CS, fy = (f[1] + .5) * CS;
+      T.foes.push({
+        id: pool[i % pool.length], x: fx, y: fy,
+        dir: Math.atan2(fy - T.y, fx - T.x) + (Math.random() - .5) * .8,
+        half: 24 + Math.floor(Math.random() * 8), len: 26 + Math.random() * 14,
+        wait: Math.random() * 2, rest: 0, notice: 0
+      });
+    }
+    return T.foes;
+  }
+  function foeTick(dt) {
+    if (!G || UI.view !== 'map') return;
+    var T = st(), g = grid(); if (!g) return;
+    var foes = foesInit(), night = G.hour >= 20 || G.hour < 6;
+    var hasModal = document.getElementById('modal') && document.getElementById('modal').classList.contains('on');
+    for (var i = 0; i < foes.length; i++) {
+      var f = foes[i];
+      if (f.rest > 0) f.rest -= dt;
+      else {
+        f.wait -= dt;
+        if (f.wait <= 0) {
+          f.dir += (Math.random() - .5) * 1.6;
+          f.wait = 1.6 + Math.random() * 2.4;
+          f.rest = Math.random() < .25 ? .8 + Math.random() * 2 : 0;
+        }
+        var sp = (window.SNK && SNK.st().on ? 4.4 : 5.6) * dt;
+        var nx = f.x + Math.cos(f.dir) * sp, ny = f.y + Math.sin(f.dir) * sp;
+        var cx2 = Math.round(nx / CS), cy2 = Math.round(ny / CS);
+        if (free(g, cx2, cy2)) { f.x = nx; f.y = ny; } else { f.dir += 1.7; }
+      }
+      var el = document.getElementById('wmf_' + i);
+      if (el) {
+        el.setAttribute('transform', 'translate(' + r1(f.x) + ',' + r1(f.y) + ')');
+        var cp = document.getElementById('wmfc_' + i);
+        if (cp) cp.innerHTML = coneArt(f.x, f.y, f.dir, f.half, f.len * (night ? .72 : 1), night);
+      }
+    }
+    if (hasModal || paused) return;
+    var cov = coverAt(g, Math.round(T.x / CS), Math.round(T.y / CS));
+    for (var j = 0; j < foes.length; j++) {
+      var fo = foes[j];
+      var r = SNK.sees(fo.x, fo.y, fo.dir, fo.half, fo.len, { px: T.x, py: T.y, cover: cov, night: night });
+      if (!r.seen) {
+        if (fo.notice > 0) fo.notice = Math.max(0, fo.notice - dt * 1.4);
+        continue;
+      }
+      var sn = SNK.st();
+      if (sn.on && cov > .3 && r.d > 14) { if (fo.notice > 0) fo.notice = Math.max(0, fo.notice - dt * 1.2); continue; }
+      // 알아차리는 데 시간이 걸린다 (은신 중이면 더 느리다)
+      fo.notice = (fo.notice || 0) + dt * (sn.on ? .55 : 1) * (r.d > fo.len * .6 ? .7 : 1.25);
+      if (fo.notice < .95) continue;
+      if (sn.on && r.d < 26 && (r.back || r.da > fo.half * Math.PI / 180 + .5)) {
+        if (!UI.wwSneak) {
+          UI.wwSneak = j + 1;
+          paused = true;
+          modal('<div class="disc"><div class="sechead"><span>뒤통수</span></div>' +
+            '<h3 style="font-size:21px;color:var(--gold3)">' + es((MON[fo.id] && MON[fo.id].name) || '무리') + '의 등 뒤다</h3>' +
+            '<p class="lead">숨을 죽이고 뒤에서 덮칠 수 있다. 적은 배치 전에 한 번 맞고 시작한다.</p>' +
+            '<div class="grid2 mt10"><button class="btn ember" onclick="A(\'wwSneakNow\')">기습한다</button>' +
+            '<button class="btn ghost" onclick="A(\'wwSlip\')">숨죽여 지나간다</button></div></div>');
+          return;
+        }
+      }
+      paused = true;
+      SNK.caught(fo.id, { back: 'map', name: (MON[fo.id] && MON[fo.id].name) || '무리' });
+      return;
+    }
+  }
+  ACT.wwSneakNow = function () {
+    var i = (UI.wwSneak || 1) - 1; UI.wwSneak = 0;
+    var f = foesInit()[i]; paused = false;
+    if (!f) { render(); return; }
+    SNK.stealth(f.id, 'map');
+  };
+  ACT.wwSlip = function () {
+    UI.wwSneak = 0; paused = false;
+    var T = st(); T.x = cl(T.x + (Math.random() - .5) * 26, 6, WW - 6); T.y = cl(T.y + (Math.random() - .5) * 26, 6, WH - 6);
+    toast('소리 없이 비켜 갔다'); place(); render();
+  };
+  function coneArt(x, y, dir, half, len, night) {
+    var col = night ? '#ffc27a' : '#ffd08a';
+    return SNK.cone(x, y, dir, half, len, col, night ? .34 : .28) +
+      '<path d="M' + r1(x) + ',' + r1(y) + ' L' + r1(x + Math.cos(dir - half * Math.PI / 180) * len) + ',' + r1(y + Math.sin(dir - half * Math.PI / 180) * len) +
+      '" stroke="' + col + '" stroke-width=".6" opacity=".5"/>' +
+      '<path d="M' + r1(x) + ',' + r1(y) + ' L' + r1(x + Math.cos(dir + half * Math.PI / 180) * len) + ',' + r1(y + Math.sin(dir + half * Math.PI / 180) * len) +
+      '" stroke="' + col + '" stroke-width=".6" opacity=".5"/>' +
+      '<circle cx="' + r1(x) + '" cy="' + r1(y) + '" r="3" fill="' + (night ? '#ff9f52' : '#e8b070') + '" stroke="#2a1a10" stroke-width=".6"/>';
+  }
+  window.wwFoeArt = function () {
+    var T = st(); if (!T.x) return '';
+    var foes = foesInit(), night = G.hour >= 20 || G.hour < 6, s = '<g class="wmfoes">';
+    foes.forEach(function (f, i) {
+      s += '<g id="wmfc_' + i + '">' + coneArt(f.x, f.y, f.dir, f.half, f.len * (night ? .72 : 1), night) + '</g>';
+      s += '<g id="wmf_' + i + '" transform="translate(' + r1(f.x) + ',' + r1(f.y) + ')">' +
+        (String(f.id).match(/wolf|bear|boar|dog|fox|spider/) ?
+          '<ellipse cx="0" cy="0" rx="5" ry="2.6" fill="#4a3428"/><circle cx="4" cy="-2.4" r="2" fill="#5a4030"/><path d="M-5,0 l-3,-2" stroke="#3a2820" stroke-width="1.2"/>' :
+          '<circle cx="0" cy="-4" r="2.4" fill="#c9a888"/><rect x="-2.2" y="-2.5" width="4.4" height="5" rx="1.4" fill="#6a3a34"/>') +
+        '</g>';
+    });
+    return s + '</g>';
+  };
+
   /* 만남 */
   var riskAcc = 0;
   function encounter(px, cost) {
     var g = grid(), T = st(), cx = Math.round(T.x / CS), cy = Math.round(T.y / CS);
+    if (T.noEnc) return;
     if (!free(g, cx, cy)) return;
     var onRoad = g.road[cy * GW + cx], forest = !onRoad && cost > 1.7 && cost < 2.6, mount = cost > 3;
     riskAcc += px * (onRoad ? .0016 : forest ? .010 : mount ? .006 : .0045);
@@ -353,6 +481,7 @@
     return s;
   };
   window.wwWalkTo = walkTo;
+  window.wwState = st;
   window.wmWalkFigure = function () {
     var T = st();
     return window.wwParty(T.x, T.y);
@@ -363,6 +492,7 @@
     if (!G || UI.view !== 'map' || !window.WM) return;
     var svg = document.querySelector('#screen svg.wmmap'); if (!svg) return;
     svg.classList.add('wmwalk');
+    try { if (window.wwFoeArt && !svg.querySelector('.wmfoes')) svg.insertAdjacentHTML('beforeend', window.wwFoeArt()); } catch (e) { }
     var T = st();
     place();
     // 따라가기용 viewBox 갱신은 다음 render에 반영되므로, 지금도 직접 맞춘다
@@ -389,13 +519,15 @@
     var onRoad = g && g.road[cy * GW + cx];
     var c = currentCost();
     var w = onRoad ? '길 위' : c > 3 ? '험한 산길' : c > 1.8 ? '숲·늪' : '들판';
+    var cov = coverAt(g, cx, cy);
     var h = '<div class="twpad"><button class="twkey" onclick="A(\'wwStep\',0,-1)">▲</button>' +
       '<button class="twkey" onclick="A(\'wwStep\',-1,0)">◀</button>' +
       '<button class="twkey" onclick="A(\'wwStep\',0,1)">▼</button>' +
       '<button class="twkey" onclick="A(\'wwStep\',1,0)">▶</button></div>' +
-      '<div class="wwinfo"><b>' + w + '</b><span>' + G.day + '일째 ' + G.hour + '시 · 걸은 거리 ' + Math.round(T.dist * KM) + '리 · 기백 ' + Math.round(100 - (G.fatigue || 0)) + '</span></div>' +
+      '<div class="wwinfo"><b>' + w + ' · ' + SNK.coverWord(cov) + '</b><span>' + G.day + '일째 ' + G.hour + '시 · 걸은 거리 ' + Math.round(T.dist * KM) + '리 · 기백 ' + Math.round(100 - (G.fatigue || 0)) + '</span></div>' +
+      (window.SNK ? SNK.hud() : '') +
       '<div class="grid2" style="gap:6px"><button class="btn sm" onclick="A(\'wwCamp\')">진지 편다</button>' +
-      '<button class="btn sm ghost" onclick="A(\'wwCenter\')">나를 가운데로</button></div>';
+      '<button class="btn sm ghost" onclick="A(\'wwCenter\')">나를 가운데로</button></div>';;
     if (bar._h !== h) { bar.innerHTML = h; bar._h = h; }
   }
   var oldR = render;
@@ -433,6 +565,8 @@
     var dx = tx - T.x, dy = ty - T.y, d = Math.hypot(dx, dy);
     var c = costAt(g, b[0], b[1]);
     var v = cl(15 / Math.pow(cl(c, .5, 8), .85), 3.4, 22);
+    if (window.SNK && SNK.st().on) v *= .55;
+    if (window.LV) v *= LV.speedMul();
     var step = v * dt;
     if (d <= step) {
       T.x = tx; T.y = ty; P.i++;
@@ -465,7 +599,19 @@
   setInterval(function () {
     var now = Date.now(), dt = Math.min(.15, (now - (lastT || now)) / 1000); lastT = now;
     try { tick(dt); } catch (e) { }
-    try { if (UI.view === 'map') updateBar(); } catch (e) { }
+    try { foeTick(dt); } catch (e) { }
+    try {
+      if (UI.view === 'map') {
+        var T = st(), g = grid();
+        var r = window.SNK ? SNK.step(dt, coverAt(g, Math.round(T.x / CS), Math.round(T.y / CS)), !!P) : null;
+        if (r && r.caught) {
+          var f = foesInit()[0];
+          paused = true;
+          SNK.caught(f ? f.id : 'raider', { back: 'map' });
+        }
+        updateBar();
+      }
+    } catch (e) { }
   }, 70);
 
   /* 지도 밀기·두 손가락 확대 */

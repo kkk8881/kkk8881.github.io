@@ -24,13 +24,14 @@
         '<button class="btn gold wide mt6" onclick="A(\'btlStart\')">이 자리로 전투를 시작한다</button>';
       var field = box.querySelector('.btlfield');
       if (field) {
-        box.classList.add('deploying');
+        if (!B.deployed) box.classList.add('deploying');
         var inr = field.querySelector('.btlfieldin') || field;
         inr.appendChild(dep);
       } else {
         box.insertBefore(dep, box.firstChild);
       }
     }
+    if (B.deployed) box.classList.remove('deploying');
     // 동료 개인 턴
     if (B.allies && B.allies.length && !B.done) {
       var row = document.createElement('div');

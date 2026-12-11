@@ -363,7 +363,10 @@
       '<button class="twkey" onclick="A(\'twStep\',0,1)">▼</button>' +
       '<button class="twkey" onclick="A(\'twStep\',1,0)">▶</button></div>';
     var act = '';
-    if (n.b) {
+    var gd = window.lvGuardNear ? lvGuardNear() : null;
+    if (gd) {
+      act = '<button class="btn gold sm" onclick="A(\'gdTalk\')">' + (isNight() ? '경비병 · 검문' : '경비병과 말한다') + '</button>';
+    } else if (n.b) {
       var ev = doorEvent(n.b);
       act = '<button class="btn gold sm" onclick="A(\'' + (ev.t === 'enter' ? 'twEnterNear' : 'twActNear') + '\')">' + ev.label + ' · ' + es(n.b.n || '') + '</button>';
     } else if (n.p) {
@@ -372,6 +375,9 @@
       act = '<button class="btn ghost sm" onclick="A(\'twWhere\')">여기가 어디인가</button>';
     }
     h += '<div class="twnear">' + act + '</div>' +
+      '<div class="grid2 mt6" style="gap:6px"><button class="btn sm ghost" onclick="A(\'lvThrow\')">돌을 던진다</button>' +
+      '<button class="btn sm ghost" onclick="A(\'twWhere\')">여기가 어디인가</button></div>' +
+      (window.SNK ? SNK.hud() : '') +
       '<div class="small">' + (isNight() ? '밤' : '낮') + ' · ' + G.hour + '시 · 걸은 거리 ' + Math.round(T.dist) + '보</div>';
     return h;
   }
@@ -493,4 +499,27 @@
     if (b) { var d = doorOf(b), T = st(); T.x = d.x; T.y = d.y; }
     render();
   };
+  window.twRoute = function (x1, y1, x2, y2) {
+    var m = window.tmLayoutOf ? tmLayoutOf(G.place) : null; if (!m) return null;
+    var g = gridOf(m);
+    var from = findFree(g, x1 / CS, y1 / CS, 3), to = findFree(g, x2 / CS, y2 / CS, 7);
+    return path(g, from, to);
+  };
+  /* 밤길 가림: 나무·상자·수레 옆 그늘 */
+  window.twCoverAt = function (x, y) {
+    var m = window.tmLayoutOf ? tmLayoutOf(G.place) : null; if (!m) return 0;
+    var best = 0;
+    (m.d || []).forEach(function (d) {
+      if (['tree', 'pine', 'crates', 'fence', 'well', 'boat'].indexOf(d.k) < 0) return;
+      var dd = Math.hypot(d.x + (d.w || 8) / 2 - x, d.y + (d.h || 8) / 2 - y);
+      if (dd < 17) best = Math.max(best, .55 - dd / 40);
+    });
+    (m.b || []).forEach(function (b) {
+      if (['tree', 'pine', 'stall', 'tent', 'crates', 'well'].indexOf(b.k) < 0) return;
+      var dd = Math.hypot(b.x + b.w / 2 - x, b.y + b.h - y);
+      if (dd < 20) best = Math.max(best, .5 - dd / 48);
+    });
+    return best;
+  };
+  window.twPlayer = function () { try { return mePos(); } catch (e) { return null; } };
 })();

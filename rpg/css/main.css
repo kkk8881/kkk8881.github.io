@@ -317,7 +317,7 @@ html[data-wide] #app{max-width:560px}
 /* ── 추가 화면과 컴퓨터 배치 ───────────────── */
 .loading{text-align:center;padding:40px;color:#c9b49a}
 .tabrow{display:flex;gap:5px;overflow-x:auto;padding:8px 0}
-.tabrow .pill{min-height:34px;white-space:nowrap}
+.tabrow .pill{min-height:44px;white-space:nowrap;display:inline-flex;align-items:center}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cert-mini{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid #7a5a34;background:linear-gradient(180deg,#2a1f15,#17110c);border-radius:8px;padding:10px;margin:6px 0;width:100%}
@@ -358,15 +358,23 @@ html[data-wide] #app{max-width:560px}
 .lockpill{opacity:.45;text-decoration:line-through}
 @media (min-width:1000px){
   html,body{background:#0b0908;display:block;width:100%}
-  #app,html[data-wide] #app{width:100%;max-width:1240px}
-  #nav,html[data-wide] #nav{max-width:1240px;margin:0 auto}
+  #app,html[data-wide] #app{width:100%;max-width:1580px}
+  #nav,html[data-wide] #nav{max-width:1580px;margin:0 auto}
   #screen{min-width:0;max-width:none}
-  #app{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:320px minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:14px;padding:14px 14px 90px}
+  #app{max-width:1580px;margin:0 auto;display:grid;grid-template-columns:300px minmax(0,1fr) 320px;grid-template-rows:auto 1fr;gap:16px;padding:14px 16px 92px}
   #hud{grid-column:1;grid-row:1 / span 2;position:sticky;top:14px;align-self:start;border-radius:14px;border:1px solid #3a2e22;background:#12100c}
   #screen{grid-column:2;grid-row:1 / span 2;min-height:70vh;width:100%;max-width:none;min-width:0}
   #sidepanel{display:block;grid-column:3;grid-row:1 / span 2;position:sticky;top:14px;align-self:start;border:1px solid #3a2e22;border-radius:14px;background:#12100c;padding:12px;min-height:300px}
   #nav{max-width:1240px;left:50%;transform:translateX(-50%);border-radius:14px 14px 0 0}
-  #minimapHost{right:calc(50% - 620px + 14px);bottom:110px;width:190px}
+  #minimapHost{right:calc(50% - 790px + 16px);bottom:110px;width:190px}
+  .tmmap{max-height:64vh;width:auto;margin:0 auto;display:block}
+  .tmwrap{display:flex;justify-content:center}
+  #screen{padding-bottom:86px}
+  .bmwrap .bmmap{max-height:66vh;width:auto;margin:0 auto}
+  .bmwrap{display:flex;justify-content:center}
+  .battle .btlfield{min-height:420px}
+  .btlparty .pu .fig{width:92px;height:126px}
+  #toast{right:calc(50% - 790px + 350px);left:auto;bottom:96px;max-width:420px}
   .minibody{height:150px}
   .pad{max-width:none}
   .reader{max-height:none}
@@ -410,7 +418,7 @@ html[data-wide] #app{max-width:560px}
 .tmctrl button:active{background:#2a1f16}
 .tmctrl span{margin-left:auto}
 .tmseg{display:flex;gap:6px;padding:8px 14px 0;flex-wrap:wrap}
-.tmseg .pill{min-height:36px}
+.tmseg .pill{min-height:44px;display:inline-flex;align-items:center}
 .tmpeople{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
 .tmchip{flex:0 0 auto;min-height:46px;padding:6px 10px;border-radius:10px;border:1px solid #5c4433;
   background:#1b1510;color:#f3dfb4;font-size:13px;line-height:1.25;text-align:center}
@@ -516,7 +524,7 @@ h1,h2,h3,.sechead span,.hudname{font-family:"Noto Serif KR","Nanum Myeongjo",Bat
 .btn.ember{background:linear-gradient(180deg,#d3854d,#a95a2c 60%,#8a4522);color:#20120a;border-color:#8a4a24}
 .btn.ghost{background:rgba(0,0,0,.18);border-style:solid;border-color:#3c3128;color:var(--ink2)}
 .btn.sm{min-height:44px}
-.pill{border-radius:2px;border:1px solid var(--line2);background:#1a1512;color:var(--ink2);letter-spacing:.2px}
+.pill{border-radius:2px;border:1px solid var(--line2);background:#1a1512;color:var(--ink2);letter-spacing:.2px;min-height:34px;display:inline-flex;align-items:center}
 .pill.gold{color:#f0dcae;border-color:#7a5c2c;background:#241b10}
 .sechead:after{background:linear-gradient(90deg,var(--line3),transparent)}
 .sechead span{font-size:16.5px;color:var(--gold3)}
@@ -644,11 +652,10 @@ h1,h2,h3,.sechead span,.hudname{font-family:"Noto Serif KR","Nanum Myeongjo",Bat
 .tmmap{max-height:52vh}
 .tmseg{padding-top:6px}
 @media (max-height:760px){.tmthin{height:54px}.tmmap{max-height:46vh}}
-.tmperson{animation:tmpwalk 4.2s ease-in-out infinite}
-.tmperson:nth-child(3n){animation-duration:5.4s}
-.tmperson:nth-child(4n){animation-duration:3.6s;animation-delay:-1.2s}
-.tmperson:nth-child(5n){animation-duration:6.2s;animation-delay:-2.4s}
-@keyframes tmpwalk{0%,100%{transform:translate(0,0)}25%{transform:translate(2.2px,-.4px)}50%{transform:translate(0,-.8px)}75%{transform:translate(-2px,-.2px)}}
+.tmperson{transition:opacity .4s}
+.tmperson .tmhit{pointer-events:all}
+.tmsayg{pointer-events:none}
+.tmperson .tmsaybox{opacity:.9}
 
 .tmbtn{left:auto;right:10px;bottom:calc(96px + env(safe-area-inset-bottom))}
 .tmmap{max-height:50vh}
@@ -824,7 +831,7 @@ body.inbattle #hud .hudname{font-size:15px}
 .btlfieldin{position:absolute; inset:0}
 .battle .btlfield .btlbg{position:absolute; inset:0; height:auto; min-height:0; max-height:none;
   border:0; border-radius:0; box-shadow:none; -webkit-mask-image:none; mask-image:none; z-index:0}
-.battle .btlfield .btlbg img{object-position:50% 38%; height:78%; bottom:auto}
+.battle .btlfield .btlbg img{object-position:50% 40%; height:100%; width:100%; object-fit:cover; bottom:auto}
 .battle .btlfield .btlbg .hz{height:56%; background:linear-gradient(0deg,rgba(8,7,6,.95) 0%,rgba(8,7,6,.55) 42%,rgba(8,7,6,0) 100%)}
 .btlfield .foe{position:relative; z-index:2; margin:0; border:0; border-radius:0;
   background:linear-gradient(180deg,rgba(18,13,10,.62) 0%,rgba(14,10,8,.28) 62%,rgba(12,9,7,.02) 100%);
@@ -839,13 +846,13 @@ body.inbattle #hud .hudname{font-size:15px}
 
 /* 전장에 선 우리 편 */
 .btlparty{position:absolute; left:0; right:0; bottom:6px; z-index:1; display:flex; align-items:flex-end; justify-content:center; gap:10px; padding:0 12px}
-.btlparty .pu{position:relative; display:flex; flex-direction:column; align-items:center; width:62px}
-.btlparty .pu .fig{position:relative; width:54px; height:74px; display:flex; align-items:flex-end; justify-content:center}
+.btlparty .pu{position:relative; display:flex; flex-direction:column; align-items:center; width:86px}
+.btlparty .pu .fig{position:relative; width:82px; height:112px; display:flex; align-items:flex-end; justify-content:center}
 .btlparty .pu .fig img{max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));
   -webkit-mask-image:radial-gradient(ellipse 54% 58% at 50% 44%,#000 58%,rgba(0,0,0,.7) 82%,rgba(0,0,0,0) 100%);
   mask-image:radial-gradient(ellipse 54% 58% at 50% 44%,#000 58%,rgba(0,0,0,.7) 82%,rgba(0,0,0,0) 100%)}
 .btlparty .pu .fig:after{content:''; position:absolute; bottom:-2px; left:50%; transform:translateX(-50%); width:40px; height:8px; border-radius:50%; background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0))}
-.btlparty .pu .nm2{font-size:10.5px; color:#efe0c2; text-shadow:0 1px 3px #000,0 0 6px #000; margin-top:1px; max-width:62px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.btlparty .pu .nm2{font-size:11.5px; color:#efe0c2; text-shadow:0 1px 3px #000,0 0 6px #000; margin-top:1px; max-width:62px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
 .btlparty .pu.down .fig img{filter:grayscale(1) brightness(.5)}
 .btlparty .pu.down .nm2{color:#a08c74}
 
@@ -904,3 +911,69 @@ body.inbattle #hud .hudname{font-size:15px}
   box-shadow:none; padding:10px 12px 12px;
 }
 .battle.deploying .btlhud.deploy .dep{min-height:96px; backdrop-filter:blur(1px)}
+
+
+/* ── 은신 표시·게이지 ───────────────────────────── */
+.snhud{display:flex;align-items:center;gap:7px;margin:6px 12px 0;padding:6px 9px;min-height:44px;
+  border-radius:3px;border:1px solid #3a4a3e;background:linear-gradient(180deg,rgba(40,58,48,.55),rgba(14,18,16,.7));
+  color:#d8e6d4;font-size:12.5px;cursor:pointer;user-select:none}
+.snhud .sneye{font-size:15px;color:#9fd8b0;line-height:1}
+.snhud .snlab{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;font-weight:700;letter-spacing:-.2px}
+.snhud .snbar{display:block;height:5px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden}
+.snhud .snbar b{display:block;height:100%;background:#8fd6a4;transition:width .2s linear}
+.snhud .sngear{font-size:10.5px;color:#a8b8a4;border-left:1px solid rgba(255,255,255,.12);padding-left:7px}
+.snhud.warn{border-color:#6a5a32;background:linear-gradient(180deg,rgba(64,54,26,.6),rgba(20,16,10,.72))}
+.snhud.warn .sneye{color:#e8c46a}.snhud.warn .snbar b{background:#e8c46a}
+.snhud.danger{border-color:#7a3a30;background:linear-gradient(180deg,rgba(72,28,22,.66),rgba(20,10,8,.75));color:#ffd8c8}
+.snhud.danger .sneye{color:#ff8a6a}.snhud.danger .snlab{animation:snblink 1s infinite}
+.snhud.danger .snbar b{background:#ff7a5a}
+.snhud.off{border-color:#33302a;background:linear-gradient(180deg,rgba(34,32,28,.5),rgba(12,11,9,.66));color:#a8a294}
+.snhud.off .sneye{color:#8a8274}
+@keyframes snblink{0%,100%{opacity:1}50%{opacity:.55}}
+#screen.sn-on{box-shadow:inset 0 0 0 2px rgba(140,200,160,.22), inset 0 0 34px rgba(20,40,26,.5)}
+.bwwrap + .snhud, .pad > .snhud{margin-top:8px}
+
+/* ── 인물 초상 ─────────────────────────────────── */
+.portbox{display:flex;gap:10px;align-items:stretch;margin:8px 0 4px;padding:8px;border-radius:3px;
+  border:1px solid #4a3a28;background:
+    linear-gradient(180deg,rgba(40,32,22,.72),rgba(16,12,9,.82)),
+    linear-gradient(90deg,var(--pc1,#3a3a44) 0 4px,rgba(0,0,0,0) 4px)}
+.portpic{position:relative;width:74px;min-width:74px;height:92px;border-radius:2px;overflow:hidden;
+  border:1px solid #6a5436;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.portpic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.portpic .portmark{position:absolute;left:3px;bottom:3px;width:18px;height:18px;display:block;
+  opacity:.95;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
+.porttxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.porttxt .portnm{font-size:14.5px;color:#f4e2bc;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.porttxt .small{font-size:11px;line-height:1.35;color:#bfae94}
+.porttxt .portline{margin:3px 0 1px;font-size:12.5px;line-height:1.4;color:#e8d6b4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pill.sm2{font-size:10px;padding:1px 6px;min-height:auto;line-height:1.5}
+@media (max-width:360px){.portpic{width:62px;min-width:62px;height:80px}}
+
+/* ── 지도 위 사람 이름표·말풍선 ─────────────────── */
+.tmsayg text{font-weight:700}
+.twguards g.wk image{animation:mpbob 1.05s ease-in-out infinite}
+.twguards image{opacity:.98}
+
+/* ── 대륙 지도 ─────────────────────────────────── */
+.bmwrap{margin:6px 10px 0}
+.bmwrap .bmmap{display:block;width:100%;height:auto;max-height:none;border-radius:4px}
+.bmmap .bmhit{cursor:pointer}
+
+/* 배치가 끝난 뒤에는 배치 판을 감춘다 */
+.battle .btlhud.deploy{display:none}
+.battle.deploying .btlhud.deploy{display:block}
+.battle.deploying .btlfoot{display:none}
+
+
+/* 키 안내 (컴퓨터에서만) */
+#keyhelp{display:none}
+@media (min-width:1000px){
+  #keyhelp{display:flex;gap:10px;flex-wrap:wrap;margin:8px 4px 0;font-size:11.5px;color:#a89a86}
+  #keyhelp kbd{display:inline-block;min-width:18px;padding:1px 5px;margin-right:3px;border:1px solid #4a3c2c;
+    border-radius:4px;background:#221a13;color:#e8d6b4;font-size:10.5px;text-align:center}
+  .pad{max-width:1180px}
+  .sheet{max-width:680px;margin:0 auto}
+  #nav button{min-width:82px}
+}

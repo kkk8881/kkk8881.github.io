@@ -249,3 +249,89 @@
     sc.innerHTML = '<div class="pad" style="padding-bottom:0"><button class="btn gold wide" onclick="A(\'enterUC\')">굴 지도로 걸어 다닌다</button></div>' + sc.innerHTML;
   };
 })();
+
+/* ── 컴퓨터 키보드·마우스 휠 ─────────────────────── */
+(function () {
+  'use strict';
+  function modalOn() { var m = document.getElementById('modal'); return !!(m && m.classList.contains('on')); }
+  function firstModalButton() {
+    var m = document.getElementById('modal'); if (!m) return null;
+    var b = m.querySelector('button.btn.gold, button.btn.ember, button.btn');
+    return b;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!window.G) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    var k = e.key;
+    if (k === 'Escape') {
+      if (modalOn()) { closeModal(); e.preventDefault(); return; }
+      if (UI.view === 'battle' && window.ACT && ACT.bFlee) { }
+      if (['shop', 'forge', 'kitchen', 'inn', 'bag', 'party', 'knowledge', 'codex', 'quest', 'ach', 'tales', 'world'].indexOf(UI.view) >= 0) { go('region'); e.preventDefault(); }
+      return;
+    }
+    if (k === 'Enter' || k === ' ') {
+      if (modalOn()) { var b = firstModalButton(); if (b) { b.click(); e.preventDefault(); } return; }
+      if (UI.view === 'story' && window.ACT && ACT.nextLine) { ACT.nextLine(); e.preventDefault(); return; }
+    }
+    // 전투: 숫자키
+    if (UI.view === 'battle' && /^[1-9]$/.test(k)) {
+      var map = { '1': 'bAttack', '2': 'bSkill', '3': 'openSpellbook', '4': 'bGuard', '5': 'bItem', '6': 'bFlee', '7': 'btlWait' };
+      if (map[k] && ACT[map[k]]) { A(map[k]); e.preventDefault(); }
+      return;
+    }
+    // 이동
+    var dx = 0, dy = 0;
+    if (k === 'ArrowUp') dy = -1; else if (k === 'ArrowDown') dy = 1;
+    else if (k === 'ArrowLeft') dx = -1; else if (k === 'ArrowRight') dx = 1;
+    if (!dx && !dy) return;
+    if (UI.view === 'region' && window.tmIsTown && tmIsTown(G.place)) { A('twStep', dx, dy); e.preventDefault(); }
+    else if (UI.view === 'map') { A('wwStep', dx, dy); e.preventDefault(); }
+    else if (UI.view === 'dun2') { A('dunMove', dx, dy); e.preventDefault(); }
+    else if (UI.view === 'field' || UI.view === 'mine') {
+      var h = document.getElementById('bwHost');
+      if (h) { h.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+      e.preventDefault();
+    } else if (UI.view === 'bigmap') {
+      UI.bmPanX = (UI.bmPanX || 0) + dx * 60; UI.bmPanY = (UI.bmPanY || 0) + dy * 60; render(); e.preventDefault();
+    }
+  });
+  // 마우스 휠: 지도 확대·축소
+  document.addEventListener('wheel', function (e) {
+    if (!window.G) return;
+    var t = e.target; if (!t || !t.closest) return;
+    if (!t.closest('#tmMap, #bmMap, .tmwrap')) return;
+    if (UI.view === 'bigmap') {
+      UI.bmZoom = Math.max(.8, Math.min(6, (UI.bmZoom || 1) * (e.deltaY < 0 ? 1.12 : .89)));
+      render(); e.preventDefault();
+    } else if (UI.view === 'map') {
+      UI.wmZoom = Math.max(1, Math.min(4.2, (UI.wmZoom || 1.9) * (e.deltaY < 0 ? 1.1 : .91)));
+      render(); e.preventDefault();
+    } else if (UI.view === 'region') {
+      UI.tmZoom = Math.max(1, Math.min(3.2, (UI.tmZoom || 1) * (e.deltaY < 0 ? 1.1 : .91)));
+      render(); e.preventDefault();
+    }
+  }, { passive: false });
+  // 화면 아래 키 안내 (컴퓨터에서만 보인다)
+  document.addEventListener('DOMContentLoaded', function () { });
+  setInterval(function () {
+    try {
+      if (!G || UI.view === 'title' || UI.view === 'path') return;
+      var sc = document.getElementById('screen'); if (!sc) return;
+      var help = document.getElementById('keyhelp');
+      if (!help) {
+        help = document.createElement('div'); help.id = 'keyhelp'; help.className = 'keyhelp';
+        help.innerHTML = '<span><kbd>←↑↓→</kbd>이동</span><span><kbd>Enter</kbd>확인·다음</span>' +
+          '<span><kbd>Esc</kbd>닫기</span><span><kbd>1</kbd>~<kbd>7</kbd>전투 기술</span><span>휠로 지도 확대</span>';
+        sc.appendChild(help);
+      }
+    } catch (e) { }
+  }, 1500);
+})();
+
+/* 첫 손길에 소리를 열어 둔다 */
+(function () {
+  function unlock() { window.__userAct = 1; }
+  document.addEventListener('pointerdown', unlock, { once: true });
+  document.addEventListener('keydown', unlock, { once: true });
+})();
