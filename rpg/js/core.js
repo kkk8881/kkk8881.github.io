@@ -364,6 +364,7 @@ function newDay() {
   if (window.farmDay) farmDay();
   if (window.ucDay) ucDay();
   if (window.monsterDay) { var md = monsterDay(); if (md.length) toast(md[0]); }
+  if (window.sectDay) { var sd = sectDay(); if (sd.length) toast(sd[0]); }
   if (window.mpDay) { var mpd = mpDay(); if (mpd.length) toast(mpd[0]); }
   if (window.fleetDay) { var fl = fleetDay(); if (fl.length) toast(fl[0]); }
   if (window.islandDriftDay) { var dl = islandDriftDay(); if (dl.length) toast(dl[0]); }
