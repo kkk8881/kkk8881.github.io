@@ -367,10 +367,10 @@ html[data-wide] #app{max-width:560px}
   #sidepanel{display:block;grid-column:3;grid-row:1 / span 2;position:sticky;top:14px;align-self:start;border:1px solid #3a2e22;border-radius:14px;background:#12100c;padding:12px;min-height:300px}
   #nav{max-width:1240px;left:50%;transform:translateX(-50%);border-radius:14px 14px 0 0}
   #minimapHost{right:calc(50% - 790px + 16px);bottom:110px;width:190px}
-  .tmmap{height:64vh;max-height:none;width:auto;margin:0 auto;display:block}
+  .tmwrap .tmmap{height:62vh !important;width:auto !important;max-height:none !important;margin:0 auto;display:block}
   .tmwrap{display:flex;justify-content:center}
   #screen{padding-bottom:86px}
-  .bmwrap .bmmap{height:66vh;max-height:none;width:auto;margin:0 auto}
+  .bmwrap .bmmap{height:64vh !important;width:auto !important;max-height:none !important;margin:0 auto}
   .bmwrap{display:flex;justify-content:center}
   .battle .btlfield{min-height:420px}
   .btlparty .pu .fig{width:92px;height:126px}
