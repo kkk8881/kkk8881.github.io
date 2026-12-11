@@ -328,7 +328,7 @@ ACT.bEnd = function () {
 function renderHunt(sc) {
   var r = REG[G.place];
   sc.innerHTML = '<div class="pad"><div class="sechead"><span>' + r.name + '의 사냥감</span></div>' +
-    (r.hunts || []).map(function (id) { var m = MON[id]; if (!m) return ''; return '<button class="item" style="width:100%" onclick="A(\'hunt\',\'' + id + '\')"><span class="ic">' + ICON.story + '</span><span class="grow"><span class="nm">' + m.name + '</span><span class="ds">' + m.lv + '단계 · 고기와 가죽을 얻는다</span></span><span class="ct">사냥</span></button>'; }).join('') +
+    (r.hunts || []).map(function (id) { var m = MON[id]; if (!m) return ''; return '<button class="item" style="width:100%" onclick="A(\'hunt\',\'' + id + '\')"><span class="ic"><img src="' + (window.btl2 && btl2.monFig ? btl2.monFig(m.art) : 'img/btl/raider.png') + '" alt="" style="width:100%;height:100%;object-fit:contain"></span><span class="grow"><span class="nm">' + m.name + '</span><span class="ds">' + m.lv + '단계 · 고기와 가죽을 얻는다</span></span><span class="ct">사냥</span></button>'; }).join('') +
     '<div class="small mt10">길든 동물이 있으면 사냥 획득이 늘고, 냄새 추적 능력이 있으면 더 잘 찾는다.</div>' +
     '<button class="btn ghost wide mt10" onclick="go(\'region\')">돌아간다</button></div>';
 }

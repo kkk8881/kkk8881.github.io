@@ -1047,7 +1047,7 @@
   var oldHunt = VIEWS.hunt;
   VIEWS.hunt = function (sc) {
     oldHunt(sc);
-    if (sc.querySelector('.hfwrap')) return;
+    if (sc.querySelector('.hfwrap') || sc.dataset.hfList) return;
     sc.innerHTML = '<div class="pad" style="padding-bottom:0"><button class="btn gold wide" onclick="A(\'bwEnterField\')">이 들판을 블록 세계로 걷는다</button></div>' + sc.innerHTML;
   };
 })();

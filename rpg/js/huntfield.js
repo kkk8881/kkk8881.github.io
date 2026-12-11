@@ -523,6 +523,7 @@
     var region = G.place;
     if (!REG[region]) { if (oldHunt) oldHunt(sc); return; }
     if (UI.tmTab === '글 목록') {
+      sc.dataset.hfList = '1';
       if (oldHunt) oldHunt(sc);
       sc.innerHTML = '<div class="pad" style="padding-bottom:0"><div class="tmseg">' +
         '<button class="pill" onclick="A(\'tmTab\',\'들판\')">들판</button>' +
@@ -539,6 +540,7 @@
     if (window.tmIsTown && tmIsTown(G.place)) { if (oldRegion) oldRegion(sc); return; }
     if (!REG[G.place]) { if (oldRegion) oldRegion(sc); return; }
     if (UI.tmTab === '글 목록') {
+      sc.dataset.hfList = '1';
       if (oldRegion) oldRegion(sc);
       sc.innerHTML = '<div class="pad" style="padding-bottom:0"><div class="tmseg">' +
         '<button class="pill" onclick="A(\'tmTab\',\'들판\')">들판</button>' +

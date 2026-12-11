@@ -683,10 +683,8 @@
     var region = G.place;
     if (!REG[region] || !TERR[region]) { if (huntOld) huntOld(sc); return; }
     if ((UI.tmTab || '그림 지도') === '글 목록') {
+      /* 글 목록만 보여 준다(위의 탭은 새 들판 화면이 그린다) */
       if (huntOld) huntOld(sc);
-      sc.innerHTML = '<div class="pad" style="padding-bottom:0"><div class="tmseg">' +
-        '<button class="pill" onclick="A(\'tmTab\',\'그림 지도\')">그림 지도</button>' +
-        '<button class="pill gold" onclick="A(\'tmTab\',\'글 목록\')">글 목록</button></div></div>' + sc.innerHTML;
       return;
     }
     var m = huntMap(region), r = REG[region];
