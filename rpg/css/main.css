@@ -1544,3 +1544,15 @@ html.mapmode #keyhelp{display:none}
 html.mapmode .jvside .jvlog{height:auto!important;max-height:none!important;flex:1 1 auto;min-height:140px}
 .jvside{display:flex;flex-direction:column}
 .jvside .jvstats{margin-bottom:2px}
+html.mapmode #tmBtn{display:none!important}
+html.mapmode #nav{position:relative!important;left:auto!important;bottom:auto!important;transform:none!important;max-width:100%!important;margin:0!important}
+html.mapmode #app{padding-bottom:0!important}
+@media (max-width:900px){
+  html.mapmode .jvside{padding-bottom:20px}
+  html.mapmode #screen{padding-bottom:0}
+}
+@media (max-width:640px){
+  html.mapmode .bmwrap{height:46vh!important;min-height:300px}
+  html.mapmode .bmctl .pill{padding:0 8px;font-size:12px}
+  html.mapmode .bmctl .tmseg{gap:4px}
+}

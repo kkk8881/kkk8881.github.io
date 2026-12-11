@@ -638,6 +638,28 @@
     return d + ' Z';
   }
 
+  function contourField(U) {
+    var step = 46, d = '', levels = [.18, .34, .50, .66, .82, .98, 1.14];
+    for (var y = 0; y < BH; y += step) {
+      for (var x = 0; x < BW; x += step) {
+        var e00 = elevAt(x, y), e10 = elevAt(x + step, y), e01 = elevAt(x, y + step), e11 = elevAt(x + step, y + step);
+        for (var li = 0; li < levels.length; li++) {
+          var L = levels[li], pts = [];
+          if ((e00 - L) * (e10 - L) < 0) pts.push([x + step * (L - e00) / (e10 - e00), y]);
+          if ((e10 - L) * (e11 - L) < 0) pts.push([x + step, y + step * (L - e10) / (e11 - e10)]);
+          if ((e01 - L) * (e11 - L) < 0) pts.push([x + step * (L - e01) / (e11 - e01), y + step]);
+          if ((e00 - L) * (e01 - L) < 0) pts.push([x, y + step * (L - e00) / (e01 - e00)]);
+          if (pts.length === 2) d += 'M' + r1(pts[0][0]) + ',' + r1(pts[0][1]) + 'L' + r1(pts[1][0]) + ',' + r1(pts[1][1]);
+          else if (pts.length === 4) {
+            d += 'M' + r1(pts[0][0]) + ',' + r1(pts[0][1]) + 'L' + r1(pts[1][0]) + ',' + r1(pts[1][1]);
+            d += 'M' + r1(pts[2][0]) + ',' + r1(pts[2][1]) + 'L' + r1(pts[3][0]) + ',' + r1(pts[3][1]);
+          }
+        }
+      }
+    }
+    return d ? '<path d="' + d + '" fill="none" stroke="#33291b" stroke-width="' + r1(.7 * U) + '" opacity=".2" stroke-linecap="round"/>' : '';
+  }
+
   function blobPath(x, y, rad, seed, ratio) {
     var R = rng(seed), n = 11, d = '';
     for (var i = 0; i <= n; i++) {
@@ -992,6 +1014,8 @@
       var d = document.createElement('div');
       d.className = 'bmlbl ' + it.cls;
       d.style.left = box.x + 'px'; d.style.top = box.y + 'px';
+      d.style.width = box.w + 'px';
+      d.style.textAlign = 'center';
       d.style.fontSize = fs + 'px';
       d.textContent = it.txt;
       host.appendChild(d);
@@ -1078,7 +1102,8 @@
       '<button class="pill" onclick="A(\'bmZoom\',1)">확대</button><button class="pill" onclick="A(\'bmZoom\',-1)">축소</button></div>' +
       '<div class="small bmmeta">지역 ' + BIG.length + '곳 · 가 본 곳 ' + seen + ' · 지금 ' + es(me ? me.name : '') + ' · <span id="bmZoomTxt">' + r1(z) + '배</span></div>' +
       '</div>' +
-      '<div class="pad bmfoot"><div class="grid2"><button class="btn" onclick="go(\'region\')">이 지역 걷기</button>' +
+      '<div class="pad bmfoot">' + (G.journey && !G.journey.done ? '<button class="btn gold wide mb6" onclick="go(\'journey\')">가던 길을 잇는다 · ' + Math.max(1, G.journey.day) + '일째 · 남은 ' + fmt(G.journey.left * RI) + '리</button>' : '') +
+      '<div class="grid2"><button class="btn" onclick="go(\'region\')">이 지역 걷기</button>' +
       '<button class="btn ghost" onclick="go(\'world\')">세계 사정</button></div>' +
       '<div class="small mt6">희미한 곳은 아직 가 보지 못한 땅이다. 마을을 짚으면 길과 날짜가 나온다. 손가락으로 밀고, 두 손가락이나 마우스 휠로 늘인다.</div></div>' +
       '</div>';
