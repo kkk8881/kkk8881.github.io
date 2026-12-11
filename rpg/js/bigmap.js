@@ -1813,4 +1813,16 @@
       return out;
     }
   };
+
+  /* 여정 화면(journeyfield.js)이 지도와 곁지도를 그대로 쓰도록 넘긴다. */
+  window.BIGMAP.BW = BW; window.BIGMAP.BH = BH;
+  window.BIGMAP.mountMap = mountMap;
+  window.BIGMAP.refreshJourney = refreshJourney;
+  window.BIGMAP.bmBind = bmBind;
+  window.BIGMAP.mapBox = mapBox;
+  window.BIGMAP.viewBox = viewBox;
+  window.BIGMAP.project = project;
+  window.BIGMAP.centerOn = centerOn;
+  window.BIGMAP.journeyCamera = journeyCamera;
+  window.BIGMAP.positionAt = positionAt;
 })();
