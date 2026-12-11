@@ -391,7 +391,7 @@
     var nm = ANIK[a.k] || '짐승';
     modal('<h3>' + nm + '</h3><p class="lead">' + nm + '이(가) 고개를 든다. 사냥하면 고기와 가죽을 얻는다.</p>' +
       '<div class="grid3 mt10"><button class="btn ember" onclick="closeModal();A(\'wwHunt\',\'' + id + '\')">사냥한다</button>' +
-      '<button class="btn" onclick="closeModal();A(\'wwTameTry\',\'' + id + '\')">먹이를 준다</button>' +
+      '<button class="btn" onclick="closeModal();A(\'wwHoldMeat\',\'' + id + '\')">고기로 주의를 돌린다</button>' +
       '<button class="btn ghost" onclick="closeModal()">지나간다</button></div>');
   };
   ACT.wwHunt = function (id) {
@@ -404,6 +404,13 @@
     for (var i = 0; i < pool.length; i++) if (MON[pool[i]]) { mid = pool[i]; break; }
     if (!mid) { addItem('meat', 2); toast('사냥했다 · 고기 2'); render(); return; }
     startBattle(mid, { back: 'map' });
+  };
+  ACT.wwHoldMeat = function (id) {
+    if (!hasItem('meat', 1)) { toast('고기가 없다'); return; }
+    takeItem('meat', 1);
+    var P = props();
+    P.anis = P.anis.filter(function (x) { return x.id !== id; });
+    toast('고기를 던져 주고 조용히 지나갔다'); render();
   };
   ACT.wwTameTry = function (id) {
     var P = props(), a = null;

@@ -173,7 +173,7 @@ function enemyTurn() {
       if (B.guard) { dmg = Math.round(dmg * .45); }
       if (B.shield > 0) dmg = Math.round(dmg * .6);
       var dodge = clamp(0.05 + (eff().agi - B.foe.agi) * 0.015, 0.02, 0.3);
-      if (chance(dodge)) { pushLog('간발의 차이로 피했다.', 'sys'); continue; }
+      // 100% 명중: 빗나감 없음
       if (B.armorMax === undefined) { B.armorMax = Math.max(6, Math.round(pDef() * 2 + 4)); B.armor = B.armorMax; }
       var ab = Math.min(B.armor, dmg); B.armor -= ab; dmg -= ab;
       if (ab > 0) pushLog('방어구가 ' + ab + '을 받아냈다.', 'sys');
