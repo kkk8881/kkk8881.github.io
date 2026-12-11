@@ -35,7 +35,7 @@
   var oldRender = render;
   render = function () {
     oldRender();
-    if (G && !guideShown && !G.flags.guideDone && UI.view !== 'title' && UI.view !== 'start' && UI.view !== 'path' && UI.view !== 'create' && UI.view !== 'look' && UI.view !== 'monster' && UI.view !== 'monsterlook' && UI.view !== 'guide' && UI.view !== 'practice') {
+    if (G && !guideShown && !G.flags.guideDone && UI.view !== 'title' && UI.view !== 'start' && UI.view !== 'story' && UI.view !== 'path' && UI.view !== 'create' && UI.view !== 'look' && UI.view !== 'monster' && UI.view !== 'monsterlook' && UI.view !== 'guide' && UI.view !== 'practice') {
       guideShown = true;
       setTimeout(function () { if (G && !G.flags.guideDone) { go('guide'); } }, 400);
     }
