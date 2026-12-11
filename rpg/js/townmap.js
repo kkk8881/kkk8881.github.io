@@ -1211,7 +1211,7 @@
     return null;
   }
 
-  ACT.tmTab = function (t) { UI.tmTab = t; render(); };
+  ACT.tmTab = function (t) { UI.tmTab = t; if (G && G.settings) G.settings.mapOn = (t === '그림 지도') ? 1 : 0; render(); };
   ACT.tmFx = function () { UI.tmMotion = (UI.tmMotion === 0) ? 1 : 0; MOTION = !!UI.tmMotion; render(); };
   ACT.tmZoom = function (d) {
     if (!d) { UI.tmZoom = 1; UI.tmPanX = 0; UI.tmPanY = 0; }
@@ -1322,7 +1322,7 @@
   var oldRegion = VIEWS.region;
   VIEWS.region = function (sc) {
     if (!isTown(G.place)) { oldRegion(sc); return; }
-    if (UI.tmPlace !== G.place) { UI.tmPlace = G.place; UI.tmZoom = 1; UI.tmPanX = 0; UI.tmPanY = 0; }
+    if (UI.tmPlace !== G.place) { UI.tmPlace = G.place; UI.tmZoom = 1; UI.tmPanX = 0; UI.tmPanY = 0; if (G.settings) UI.tmTab = G.settings.mapOn === 0 ? '글 목록' : '그림 지도'; }
     if ((UI.tmTab || '그림 지도') === '글 목록') {
       oldRegion(sc);
       sc.innerHTML = '<div class="pad" style="padding-bottom:0">' + seg('글 목록') + '</div>' + sc.innerHTML;
@@ -1344,6 +1344,7 @@
   /* 밖에서 쓰는 이름 */
   window.tmIsTown = isTown;
   window.tmLayoutOf = layoutOf;
+  window.TMK = { R: R, C: C, E: E, PG: PG, PL: PL, LN: LN, TX: TX, shade: shade, mix: mix, cl: cl, r1: r1, hex: hx, esc: es, nhash: nhash, rngOf: rngOf, bandNow: bandNow, tint: tint, labelPlate: labelPlate, TYPES: TYPES, DRAW: DRAW, drawMap: drawMap, drawHouse: drawHouse, drawInn: drawInn, drawKeep: drawKeep, drawTemple: drawTemple, drawDock: drawDock, drawBoat: drawBoat, drawMine: drawMine, drawPine: drawPine, drawTree: drawTree, drawTower: drawTower, drawMarket: drawMarket, drawGate: drawGate, drawLighthouse: drawLighthouse, drawRuinB: drawRuinB, drawShack: drawShack, drawField: drawField, drawWell: drawWell, drawPlaza: drawPlaza, drawBarracks: drawBarracks, drawWarehouse: drawWarehouse, drawSmithy: drawSmithy };
 
   /* 그림 지도가 떠 있는 동안에는 오른쪽 아래 작은 지도를 감춘다 */
   var oldRender = render;
