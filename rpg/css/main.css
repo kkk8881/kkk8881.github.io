@@ -454,3 +454,13 @@ html[data-wide] #app{max-width:560px}
 @media (min-width:700px){.tmscene{height:200px}}
 .tmscene.night img{filter:brightness(.5) saturate(.6) contrast(1.06) hue-rotate(-8deg)}
 .tmscene.night .far{background:linear-gradient(180deg,rgba(8,12,30,.42) 0%,rgba(6,9,22,.62) 45%,rgba(8,8,14,.94) 100%)}
+
+/* ── 늘 보이는 지도 단추 ───────────────────── */
+.tmbtn{position:fixed;left:10px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:65;
+  width:50px;height:50px;border-radius:50%;border:1px solid #7a5b41;
+  background:rgba(24,18,12,.86);color:#f3dfb4;font-size:12px;font-weight:700;line-height:1.1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.tmbtn i{font-style:normal;font-size:9.5px;color:#c9a45a}
+.tmbtn:active{background:#2a1f16}
+@media (min-width:1000px){.tmbtn{left:calc(50% - 620px + 14px);bottom:110px}}

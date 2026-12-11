@@ -283,11 +283,37 @@
     oldTravel(id);
   };
 
+  /* ── 늘 보이는 지도 단추 ──────────────────── */
+  function mapBtn() {
+    var b = document.getElementById('tmBtn');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'tmBtn';
+      b.className = 'tmbtn';
+      b.onclick = function () { ACT.tmMapBtn(); };
+      document.body.appendChild(b);
+    }
+    var local = (UI.view === 'region' || UI.view === 'dun2' || UI.view === 'hunt');
+    b.innerHTML = local ? (UI.mapOpen === 0 || UI.tmTab === '글 목록' ? '지도<br><i>펼치기</i>' : '지도<br><i>접기</i>') : '지도<br><i>크게</i>';
+    b.style.display = (G && UI.view !== 'title' && UI.view !== 'path') ? 'flex' : 'none';
+  }
+  ACT.tmMapBtn = function () {
+    if (UI.view === 'dun2') { UI.mapOpen = (UI.mapOpen === 0) ? 1 : 0; if (G.settings) G.settings.mapOn = UI.mapOpen; render(); return; }
+    if (UI.view === 'region' && window.tmIsTown && tmIsTown(G.place)) {
+      UI.tmTab = (UI.tmTab === '그림 지도') ? '글 목록' : '그림 지도';
+      if (G.settings) G.settings.mapOn = (UI.tmTab === '그림 지도') ? 1 : 0;
+      render(); return;
+    }
+    if (UI.view === 'hunt') { UI.tmTab = (UI.tmTab === '그림 지도') ? '글 목록' : '그림 지도'; render(); return; }
+    go('map');
+  };
+
   /* ── 오른쪽 아래 작은 지도 ──────────────────── */
   var oldRender = render;
   render = function () {
     oldRender();
     try {
+      mapBtn();
       var host = document.getElementById('minimapHost');
       if (!host) return;
       if (!G || UI.view === 'title' || UI.view === 'path') { host.innerHTML = ''; return; }
