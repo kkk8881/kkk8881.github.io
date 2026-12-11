@@ -140,7 +140,7 @@
   function head(t) { return '<div class="pad"><div class="sechead"><span>' + t + '</span></div>'; }
   VIEWS.monster = function (sc) {
     var m = M();
-    if (!window.G || !G) { sc.innerHTML = head('몬스터로 시작한다') + '<div class="card"><div class="small">먼저 새 이야기를 시작해야 한다.</div><button class="btn gold wide mt6" onclick="go(\'title\')">처음으로</button></div>'; return; }
+    if (!window.G || !G) G = freshState('김용', 1);
     if (!m) {
       sc.innerHTML = head('몬스터로 시작한다 · ' + R.length + '종') +
         '<div class="small">사람과 같은 선택지다. 해금 없이 처음부터 고를 수 있다. 몸과 생활이 다르고, 세상은 같은 행동도 다르게 받아들인다.</div>' +
