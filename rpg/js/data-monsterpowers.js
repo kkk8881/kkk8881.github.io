@@ -80,7 +80,7 @@
       p.mood = clamp(p.mood + (p.food > 30 ? 1 : -2), 0, 100);
       if (p.food <= 0) { p.power = Math.max(1, p.power - 5); lines.push(p.n + '에 굶주림이 돈다'); }
       if (p.territory <= 0 && !p.fallen) { p.fallen = 1; p.fallenDay = G.day; p.generations = 0; p.recoveryNeed = p.race === '언데드' ? 2 : p.race === '거인' ? 6 : 3 + rnd(4); p.memory = p.n + '의 잔당이 후손에게 옛 영역을 전한다'; p.territory = 0; p.power = Math.max(3, p.power); lines.push(p.n + '이(가) 영역을 잃고 숨었다 · 종족은 남아 있다'); }
-      if (p.fallen) { p.hidden = (p.hidden || 0) + 1; if (p.hidden > 8 && chance(.25)) { p.hidden = 0; p.generations = (p.generations || 0) + 1; if (p.generations >= p.recoveryNeed) { p.fallen = 0; p.territory = 1; p.power = 10 + rnd(8); p.prestige = 5; lines.push(p.n + '이(가) ' + p.generations + '세대 만에 숨은 둥지에서 다시 일어섰다'); } else lines.push(p.n + '의 ' + p.generations + '세대가 옛 이야기를 들으며 자란다'); } }
+      if (p.fallen) { p.generations = Math.floor((G.day - (p.fallenDay || G.day)) / 15); if (p.generations >= p.recoveryNeed) { p.fallen = 0; p.territory = 1; p.power = 10 + rnd(8); p.prestige = 5; p.recoveredDay = G.day; lines.push(p.n + '이(가) ' + p.generations + '세대 만에 숨은 둥지에서 다시 일어섰다'); } }
       if (p.power > 70 && chance(.15)) { p.territory += 1; lines.push(p.n + '이(가) 영역을 넓혔다'); }
       if (p.power < 15 && chance(.2)) { p.territory = Math.max(0, p.territory - 1); lines.push(p.n + '의 영역이 줄었다'); }
     });
