@@ -452,3 +452,5 @@ html[data-wide] #app{max-width:560px}
 .tmscene .near{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(0deg,rgba(11,9,8,.95),rgba(11,9,8,0));pointer-events:none}
 .tmscene span{position:absolute;left:12px;bottom:9px;font-family:"Black Han Sans",Hanna,sans-serif;font-size:17px;color:#f3dfb4;letter-spacing:.5px;text-shadow:0 2px 8px #000,0 1px 2px #000}
 @media (min-width:700px){.tmscene{height:200px}}
+.tmscene.night img{filter:brightness(.5) saturate(.6) contrast(1.06) hue-rotate(-8deg)}
+.tmscene.night .far{background:linear-gradient(180deg,rgba(8,12,30,.42) 0%,rgba(6,9,22,.62) 45%,rgba(8,8,14,.94) 100%)}
