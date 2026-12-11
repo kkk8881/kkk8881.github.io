@@ -2013,3 +2013,170 @@ html.scenemode #nav{position:fixed!important;left:0!important;right:0!important;
   background:radial-gradient(50% 50% at 50% 55%,rgba(238,242,240,.5),rgba(224,232,230,.18) 52%,transparent 72%);
   filter:blur(10px);animation:jvcloud linear infinite}
 @keyframes jvcloud{from{transform:translateX(0)}to{transform:translateX(-190vw)}}
+
+/* ══ 들판·사냥터: 워테일즈식 필드 걷기 ═════════════════════════ */
+.hfwrap{display:grid;grid-template-columns:minmax(0,1fr) 352px;height:calc(100dvh - 86px);overflow:hidden;background:#070604}
+.hfstage{position:relative;min-width:0;overflow:hidden;background:#0a0906;isolation:isolate;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none}
+.hfbg{position:absolute;inset:-4%;background-size:cover;background-repeat:no-repeat;background-position:50% 50%;
+  will-change:transform;transition:transform .18s linear}
+.hfworld{position:absolute;inset:0;z-index:4;will-change:left}
+.hfhaze{position:absolute;left:0;right:0;top:0;height:56%;z-index:1;pointer-events:none;mix-blend-mode:screen;opacity:.5;
+  background:linear-gradient(180deg,rgba(255,244,218,.16),rgba(255,244,218,0) 78%)}
+.hfwarm{position:absolute;inset:0;z-index:2;pointer-events:none;mix-blend-mode:screen;opacity:.55;
+  background:radial-gradient(52% 46% at 72% 24%,rgba(255,196,124,.20),transparent 66%)}
+.hfvig{position:absolute;inset:0;z-index:8;pointer-events:none;
+  background:radial-gradient(120% 96% at 50% 46%,transparent 42%,rgba(0,0,0,.38) 78%,rgba(0,0,0,.72) 100%)}
+.hfstage[data-light="night"] .hfbg{filter:brightness(.52) saturate(.72) contrast(1.05) hue-rotate(-6deg)}
+.hfstage[data-light="night"] .hfwarm{background:radial-gradient(52% 46% at 70% 22%,rgba(120,164,220,.16),transparent 66%)}
+.hfstage[data-light="dusk"] .hfbg{filter:brightness(.82) saturate(1.02) sepia(.12) contrast(1.03)}
+
+/* 날씨 */
+.hfwx{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.hfwx .fog{position:absolute;left:-30%;right:-30%;height:62%;bottom:0;
+  background:radial-gradient(to right,rgba(226,234,230,0) 0,rgba(226,234,230,.30) 26%,rgba(226,234,230,.14) 52%,rgba(226,234,230,.34) 76%,rgba(226,234,230,0) 100%);
+  filter:blur(16px);animation:hffog 30s ease-in-out infinite alternate}
+.hfwx .fog.b{bottom:16%;height:44%;opacity:.65;animation-duration:44s;animation-direction:alternate-reverse}
+@keyframes hffog{from{transform:translateX(-5%)}to{transform:translateX(8%)}}
+.hfwx .rain{position:absolute;inset:-20%;opacity:.34;
+  background-image:repeating-linear-gradient(102deg,rgba(198,220,236,0) 0 7px,rgba(198,220,236,.30) 8px,rgba(198,220,236,0) 10px 19px);
+  background-size:19px 46px;animation:hfrain .55s linear infinite}
+@keyframes hfrain{from{background-position:0 -46px}to{background-position:-8px 46px}}
+.hfwx .snow{position:absolute;inset:-25%;opacity:.8;background-size:150px 150px;animation:hfsnow 13s linear infinite;
+  background-image:radial-gradient(5px 5px at 26px 30px,#fff,transparent 64%),radial-gradient(4px 4px at 84px 92px,rgba(255,255,255,.9),transparent 64%),radial-gradient(3.4px 3.4px at 122px 40px,rgba(255,255,255,.85),transparent 64%)}
+@keyframes hfsnow{from{transform:translate3d(0,-5%,0)}to{transform:translate3d(14px,6%,0)}}
+
+/* 땅 위의 것들 */
+.hfbeasts{position:absolute;inset:0;z-index:4}
+.hft{position:absolute;height:var(--h,10%);padding:0;border:0;background:none;cursor:pointer;
+  transform:translateX(-50%);display:block;-webkit-tap-highlight-color:transparent}
+.hft img{display:block;height:100%;width:auto;max-width:min(42vw,380px);object-fit:contain;object-position:50% 100%;pointer-events:none;
+  filter:drop-shadow(0 10px 9px rgba(0,0,0,.55)) saturate(.99) contrast(1.03)}
+.hft:before{content:"";position:absolute;left:50%;bottom:-2%;width:96%;height:9%;transform:translateX(-50%);
+  border-radius:50%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.5),rgba(0,0,0,0) 72%);z-index:-1}
+.hft[data-k="npc"] img{filter:drop-shadow(0 9px 8px rgba(0,0,0,.5)) brightness(1.02)}
+.hft .hflbl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:1px;white-space:nowrap;
+  font-family:Hahmlet,"Apple SD Gothic Neo",serif;font-size:10.5px;line-height:1.25;color:#f4e6c8;letter-spacing:.2px;
+  padding:1px 6px 2px;border:1px solid rgba(120,98,64,.45);border-radius:5px;background:rgba(12,9,6,.62);
+  text-shadow:0 1px 2px #000;pointer-events:none;opacity:.96}
+.hft .hflbl i{display:block;font-style:normal;font-size:8.5px;color:#b7a483;letter-spacing:.3px}
+.hft.near img{filter:drop-shadow(0 0 12px rgba(255,206,132,.75)) drop-shadow(0 10px 9px rgba(0,0,0,.55)) brightness(1.1)}
+.hft.near .hflbl{color:#ffe6b4;border-color:#c9a05a;background:rgba(24,16,9,.8)}
+
+/* 일행 */
+.hfparty{position:absolute;z-index:6;height:var(--ph,16%);width:0;pointer-events:none;
+  transition:none;will-change:left,bottom}
+.hfparty .pfig{position:absolute;bottom:0;left:0;height:100%;width:auto;transform:translateX(-50%);
+  filter:drop-shadow(0 12px 10px rgba(0,0,0,.62)) saturate(.98) contrast(1.04) brightness(1.04)}
+.hfparty .hfmate{height:82%;opacity:.97}
+.hfparty .hfmate.a{transform:translateX(-152%)}
+.hfparty .hfmate.g{transform:translateX(52%)}
+.hfparty .hfride{display:none;height:112%}
+.hfparty.ride .hfhero,.hfparty.ride .hfmate{display:none}
+.hfparty.ride .hfride{display:block;transform:translateX(-50%)}
+.hfparty.left{transform:scaleX(-1)}
+.hfparty:after{content:"";position:absolute;left:0;bottom:-4%;width:150%;height:14%;transform:translateX(-50%);
+  border-radius:50%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.5),rgba(0,0,0,0) 72%);z-index:-1}
+.hfparty.walk .pfig{animation:hfstep .5s ease-in-out infinite alternate}
+.hfparty.walk .hfmate{animation-duration:.56s;animation-delay:-.14s}
+@keyframes hfstep{0%{transform:translateX(-50%) translateY(0) rotate(-.8deg)}100%{transform:translateX(-50%) translateY(-2.4%) rotate(.9deg)}}
+.hfparty.walk .hfmate.a{animation-name:hfstepa}
+@keyframes hfstepa{0%{transform:translateX(-152%) translateY(0) rotate(.7deg)}100%{transform:translateX(-152%) translateY(-2%) rotate(-.8deg)}}
+.hfparty.walk .hfmate.g{animation-name:hfstepg}
+@keyframes hfstepg{0%{transform:translateX(52%) translateY(-1%) rotate(-.6deg)}100%{transform:translateX(52%) translateY(-2.6%) rotate(.8deg)}}
+
+/* 짚은 자리 표시 */
+.hfmark{position:absolute;z-index:5;width:44px;height:22px;transform:translate(-50%,50%);pointer-events:none;opacity:0}
+.hfmark.on{animation:hfring .62s ease-out}
+.hfmark:before,.hfmark:after{content:"";position:absolute;left:50%;top:50%;border:1.5px solid rgba(255,220,160,.85);
+  border-radius:50%;transform:translate(-50%,-50%)}
+.hfmark:before{width:100%;height:100%}
+.hfmark:after{width:26%;height:52%;border-color:rgba(255,236,200,.95)}
+@keyframes hfring{0%{opacity:.95;transform:translate(-50%,50%) scale(.5)}100%{opacity:0;transform:translate(-50%,50%) scale(1.7)}}
+
+/* 화면 위 글 */
+.hfplate{position:absolute;left:16px;top:14px;z-index:9;padding:7px 15px 8px;border:1px solid rgba(140,114,74,.6);border-radius:9px;
+  background:linear-gradient(180deg,rgba(14,11,8,.88),rgba(22,16,11,.74));box-shadow:0 8px 22px rgba(0,0,0,.5);pointer-events:none;max-width:min(58%,400px)}
+.hfplate .k{display:block;font-family:Hahmlet,"Apple SD Gothic Neo",serif;font-size:10px;letter-spacing:2.2px;color:#c4ab80}
+.hfplate b{display:block;font-family:Hahmlet,serif;font-size:18px;font-weight:600;color:#f6e9cd;line-height:1.3;margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hfplate .d{display:block;font-size:10.5px;color:#c0b298;margin-top:2px}
+.hfplate .d i{font-style:normal;color:#f0c987}
+.hfhelp{position:absolute;left:16px;top:calc(14px + 76px);z-index:9;pointer-events:none;font-size:10.5px;color:#cbbda4;
+  padding:4px 11px 5px;border:1px solid rgba(120,100,70,.42);border-radius:8px;background:rgba(12,10,7,.58);max-width:min(64%,420px);
+  transition:opacity .5s ease}
+.hfhelp.off{opacity:0}
+.hfmean{position:absolute;right:14px;top:14px;z-index:9;display:flex;gap:4px;padding:4px;border:1px solid rgba(120,100,70,.5);
+  border-radius:10px;background:rgba(12,10,7,.72)}
+.hfmean button{border:0;background:none;color:#c9b79b;font-family:Hahmlet,serif;font-size:12px;padding:5px 11px;border-radius:7px;cursor:pointer}
+.hfmean button.on{color:#231a0d;background:linear-gradient(180deg,#f0d8a4,#cba059);font-weight:600}
+
+/* 곁판 */
+.hfside{display:flex;flex-direction:column;min-height:0;padding:12px 14px 12px;gap:7px;overflow:auto;
+  background:linear-gradient(180deg,#15100b,#0c0906 62%);border-left:1px solid #3a2c1e}
+.hfhead{padding:2px 2px 8px;border-bottom:1px solid #3a2c1e}
+.hfhead .k{display:block;font-size:10px;letter-spacing:2.2px;color:#b9a077}
+.hfhead h3{font-family:Hahmlet,serif;font-size:19px;color:#f3dfb4;font-weight:600;margin-top:2px}
+.hfrem{margin-top:6px;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.hfrem b{font-family:Hahmlet,serif;font-size:22px;color:#f0c987;font-weight:600}
+.hfrem span{font-size:11px;color:#c9b79b}
+.hfrem em{margin-left:auto;font-style:normal;font-size:10.5px;color:#9db6c4}
+.hfsec{font-family:Hahmlet,serif;font-size:11px;letter-spacing:1.6px;color:#b59d72;margin-top:3px;padding-bottom:3px;border-bottom:1px solid rgba(70,54,36,.7)}
+.hfr{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:5px 8px;border-radius:9px;cursor:pointer;
+  border:1px solid rgba(120,98,64,.42);background:linear-gradient(180deg,#1d160e,#14100a);color:#e6d5b6}
+.hfr img{width:38px;height:38px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.hfr.sm img{width:30px;height:30px}
+.hfr .nm{flex:1;min-width:0;font-size:12.5px;color:#f1e3c6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hfr .nm i{display:block;font-style:normal;font-size:10px;color:#a2947e;margin-top:1px}
+.hfr .go{flex:none;font-size:10.5px;color:#d9b978;padding:3px 8px;border:1px solid #4a3a26;border-radius:6px;background:#120e0a}
+.hfr:active{filter:brightness(1.12)}
+.hfbars{display:grid;gap:5px}
+.hfb{display:flex;align-items:center;gap:7px;font-size:11px;color:#c9b79b}
+.hfb span{width:38px;flex:none}
+.hfb i{flex:1;height:5px;border-radius:3px;background:#241b13;overflow:hidden;border:1px solid #3a2b1e}
+.hfb i b{display:block;height:100%;border-radius:3px}
+.hfb i b.hp{background:#8fae7a}.hfb i b.mp{background:#7a92c4}.hfb i b.hg{background:#c0a05a}
+.hfb em{font-style:normal;color:#e6d6b8;min-width:30px;text-align:right}
+.hfempty{padding:10px 4px;font-size:11.5px;color:#8d8171;text-align:center}
+.hfbtns{margin-top:auto;padding-top:8px;border-top:1px solid #33261a}
+
+@media (max-width:900px){
+  .hfwrap{grid-template-columns:1fr;height:auto;overflow:visible}
+  .hfstage{height:min(64dvh,540px);min-height:340px}
+  .hfplate{left:10px;top:10px;max-width:66%;padding:5px 11px 6px}
+  .hfplate b{font-size:15px}
+  .hfplate .d{font-size:9.5px}
+  .hfhelp{left:10px;top:calc(10px + 62px);font-size:9.5px;max-width:66%;padding:3px 8px}
+  .hfmean{right:9px;top:9px;padding:3px}
+  .hfmean button{font-size:11px;padding:4px 9px}
+  .hft .hflbl{font-size:9.5px;padding:1px 5px}
+  .hft .hflbl i{font-size:8px}
+  .hfside{padding:10px 12px 96px;border-left:0;border-top:1px solid #3a2c1e;overflow:visible}
+}
+
+/* 코앞의 짐승: 사냥할지 묻는 판 */
+.hfengage{position:absolute;left:50%;bottom:34%;z-index:10;transform:translate(-50%,10px);display:flex;align-items:center;gap:10px;
+  padding:8px 10px 8px 9px;border:1px solid rgba(150,120,78,.7);border-radius:12px;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,rgba(24,17,11,.95),rgba(14,10,7,.95));box-shadow:0 12px 30px rgba(0,0,0,.6);
+  transition:opacity .25s ease,transform .25s ease;max-width:calc(100% - 28px)}
+.hfengage.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.hfengage img{width:44px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.7))}
+.hfengage .tx{display:flex;flex-direction:column;flex:none;margin-right:4px}
+.hfengage .tx b{font-family:Hahmlet,serif;font-size:14px;color:#f6e7c6;font-weight:600;white-space:nowrap}
+.hfengage .tx i{font-style:normal;font-size:10.5px;color:#b8a68a}
+.hfengage button{font-family:Hahmlet,serif;font-size:13px;border-radius:8px;padding:7px 12px;cursor:pointer;min-height:40px;white-space:nowrap;flex:none}
+.hfengage .go{border:1px solid #f0d79a;color:#231a0d;background:linear-gradient(180deg,#f3dcab,#d3a55d 58%,#b9873f);font-weight:600}
+.hfengage .back{border:1px solid rgba(140,120,90,.55);background:rgba(30,23,16,.9);color:#dcc9a6}
+@media (max-width:900px){
+  .hfengage{bottom:12px;gap:8px;padding:7px 8px}
+  .hfengage img{width:36px;height:36px}
+  .hfengage .tx b{font-size:12.5px}
+  .hfengage .tx i{display:none}
+  .hfengage button{font-size:12px;padding:7px 10px;min-height:38px}
+}
+
+/* 던전 도면: 넓은 화면에서 너무 커지지 않게 */
+.tmwrap.dmwrap{height:min(66dvh,620px);max-height:620px;background:#0a0806}
+.tmwrap.dmwrap #tmMap{height:100%}
+.tmwrap.dmwrap svg{width:100%;height:100%;display:block}
+@media (max-width:900px){.tmwrap.dmwrap{height:auto;max-height:none}.tmwrap.dmwrap #tmMap{height:auto}.tmwrap.dmwrap svg{height:auto}}

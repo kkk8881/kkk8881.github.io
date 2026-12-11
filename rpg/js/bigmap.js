@@ -1104,7 +1104,7 @@
       '<div class="small bmmeta">지역 ' + BIG.length + '곳 · 가 본 곳 ' + seen + ' · 지금 ' + es(me ? me.name : '') + ' · <span id="bmZoomTxt">' + r1(z) + '배</span></div>' +
       '</div>' +
       '<div class="pad bmfoot">' + (G.journey && !G.journey.done ? '<button class="btn gold wide mb6" onclick="go(\'journey\')">가던 길을 잇는다 · ' + Math.max(1, G.journey.day) + '일째 · 남은 ' + fmt(G.journey.left * RI) + '리</button>' : '') +
-      '<div class="grid2"><button class="btn" onclick="go(\'region\')">이 지역 걷기</button>' +
+      '<div class="grid2"><button class="btn" onclick="hfWalkTo()">이 지역 걷기</button>' +
       '<button class="btn ghost" onclick="go(\'world\')">세계 사정</button></div>' +
       '<button class="btn ghost wide mt6" onclick="go(\'maplist\')">지역 목록으로 본다</button>' +
       '<div class="small mt6">희미한 곳은 아직 가 보지 못한 땅이다. 마을을 짚으면 길과 날짜가 나온다. 손가락으로 밀고, 두 손가락이나 마우스 휠로 늘인다.</div></div>' +
@@ -1278,7 +1278,7 @@
     if (r.id === G.place) {
       modal('<div class="disc bmr"><div class="sechead"><span>지금 있는 곳</span></div><h3>' + es(r.name) + '</h3>' +
         '<p class="lead">' + (TERRAIN[r.terr] || TERRAIN.plains).n + ' · 위험 ' + r.lv + '단계 · ' + natName(r.nation) + '</p>' +
-        '<div class="grid2 mt10"><button class="btn" onclick="closeModal();go(\'region\')">이 지역 걷기</button>' +
+        '<div class="grid2 mt10"><button class="btn" onclick="closeModal();hfWalkTo()">이 지역 걷기</button>' +
         '<button class="btn ghost" onclick="closeModal()">닫기</button></div></div>');
       return;
     }

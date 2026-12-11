@@ -288,10 +288,10 @@
       b.onclick = function () { ACT.tmMapBtn(); };
       document.body.appendChild(b);
     }
-    var local = (UI.view === 'region' || UI.view === 'dun2' || UI.view === 'hunt');
+    var local = (UI.view === 'region' || UI.view === 'dun2');
     b.innerHTML = local ? (UI.mapOpen === 0 || UI.tmTab === '글 목록' ? '지도<br><i>펼치기</i>' : '지도<br><i>접기</i>') : '지도<br><i>크게</i>';
     var btl = UI.view === 'battle' || UI.view === 'seabattle' || UI.view === 'bandbattle';
-    b.style.display = (G && !btl && ['title','path','hero','bigmap'].indexOf(UI.view) < 0) ? 'flex' : 'none';
+    b.style.display = (G && !btl && UI.view !== 'hunt' && ['title','path','hero','bigmap'].indexOf(UI.view) < 0) ? 'flex' : 'none';
   }
   ACT.tmMapBtn = function () {
     if (UI.view === 'dun2') { UI.mapOpen = (UI.mapOpen === 0) ? 1 : 0; if (G.settings) G.settings.mapOn = UI.mapOpen; render(); return; }
@@ -300,7 +300,7 @@
       if (G.settings) G.settings.mapOn = (UI.tmTab === '그림 지도') ? 1 : 0;
       render(); return;
     }
-    if (UI.view === 'hunt') { UI.tmTab = (UI.tmTab === '그림 지도') ? '글 목록' : '그림 지도'; render(); return; }
+    if (UI.view === 'hunt') { UI.tmTab = (UI.tmTab === '글 목록') ? '들판' : '글 목록'; render(); return; }
     go('map');
   };
 

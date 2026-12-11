@@ -489,7 +489,7 @@
     var B = UI.battle; if (!B) return;
     var rows = (B.log || []).slice(-24).map(function (x) { return '<p class="' + x.c + '">' + x.t + '</p>'; }).join('');
     modal('<h3>전투 일지</h3><div class="logbox tall">' + (rows || '<p>아직 없다</p>') + '</div>' +
-      '<div class="small mt6">1~8 기술 · Enter 공격 · Esc 일지</div>' +
+      '<div class="small mt6">1~8 기술 · 엔터 공격 · 에스크로 일지</div>' +
       '<button class="btn ghost wide mt10" onclick="closeModal()">닫기</button>');
   };
 

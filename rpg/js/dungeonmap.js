@@ -226,42 +226,62 @@
     return null;
   }
 
-  /* ── 던전 그림 ─────────────────────────────── */
+  /* ── 던전 그림: 붓그림 위에 돌바닥 도면 ─────────────────
+     납작한 색면 대신 던전 풍경 그림을 깔고, 그 위에 돌바닥·벽을
+     음영과 결로 그린다. 사람과 짐승은 전신 그림으로 세운다. */
   var DC = { floor: '#3c3730', floor2: '#464037', wall: '#1b1815', wall2: '#241f1a', water: '#1d3a4a', lava: '#7a2a18', cave: '#0e0c0a', line: '#5a5045', trail: '#ffb072', trailOld: '#7a6650', player: '#ffd9a0' };
+  function monArt(id) {
+    var m = (window.MON && MON[id]) || {};
+    if (window.btl2 && window.btl2.monFig) return window.btl2.monFig(m.art);
+    return 'img/btl/raider.png';
+  }
   function drawDun(M, opt) {
     opt = opt || {};
-    var k = K(), s = '';
-    var W = MW, H = MH;
-    var vb = '0 0 ' + W + ' ' + H;
-    s += '<svg class="tmmap dmmap" viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">';
-    s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#0b0908"/>';
-    // 방과 복도
+    var s = '', W = MW, H = MH;
+    s += '<svg class="tmmap dmmap" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">';
+    s += '<defs>' +
+      '<radialGradient id="dunDeep" cx="50%" cy="44%" r="74%"><stop offset="0" stop-color="#2a2119"/><stop offset="62%" stop-color="#140f0b"/><stop offset="100%" stop-color="#070505"/></radialGradient>' +
+      '<linearGradient id="dunFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5f4e"/><stop offset="46%" stop-color="#544a3c"/><stop offset="100%" stop-color="#3e352b"/></linearGradient>' +
+      '<linearGradient id="dunWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39302a"/><stop offset="38%" stop-color="#241d18"/><stop offset="100%" stop-color="#141110"/></linearGradient>' +
+      '<linearGradient id="dunWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5265"/><stop offset="100%" stop-color="#142a35"/></linearGradient>' +
+      '<linearGradient id="dunLava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a4401f"/><stop offset="100%" stop-color="#5e2010"/></linearGradient>' +
+      '<linearGradient id="dunChest" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a67c3f"/><stop offset="55%" stop-color="#7d5a2b"/><stop offset="100%" stop-color="#4e381a"/></linearGradient>' +
+      '<radialGradient id="dunGlow"><stop offset="0" stop-color="#ffb072" stop-opacity=".55"/><stop offset="100%" stop-color="#ffb072" stop-opacity="0"/></radialGradient>' +
+      '</defs>';
+    /* 바탕: 던전 풍경 */
+    s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#dunDeep)"/>';
+    s += '<image href="img/bg/dungeon.jpg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice" opacity=".46"/>';
+    s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#0a0806" opacity=".34"/>';
+
+    /* 방과 복도 */
     for (var y = 0; y < DH; y++) for (var x = 0; x < DW; x++) {
       var key = x + ',' + y, seen = M.seen[key];
-      var px = OX + x * CS, py = OY + y * CS;
-      var c = M.cells[y][x];
+      var px = OX + x * CS, py = OY + y * CS, c = M.cells[y][x];
       if (!seen) {
-        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="#12100e"/>';
-        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="none" stroke="#1d1916" stroke-width="1"/>';
+        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="#0b0907" opacity=".58"/>';
+        s += '<rect x="' + (px + .5) + '" y="' + (py + .5) + '" width="' + (CS - 1) + '" height="' + (CS - 1) + '" fill="none" stroke="#191410" stroke-width=".8"/>';
         continue;
       }
       if (c === 1) {
-        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="#2a241d"/>';
-        s += '<rect x="' + (px + 2) + '" y="' + (py + 2) + '" width="' + (CS - 4) + '" height="' + (CS - 4) + '" fill="#201b15"/>';
-        s += '<rect x="' + (px + 4) + '" y="' + (py + 4) + '" width="' + (CS - 8) + '" height="' + (CS - 8) + '" fill="#2a241d" opacity=".85"/>';
+        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="url(#dunWall)" opacity=".97"/>';
+        s += '<rect x="' + (px + 1) + '" y="' + (py + 1) + '" width="' + (CS - 2) + '" height="' + (CS - 2) + '" fill="none" stroke="#3a3128" stroke-width=".8" opacity=".55"/>';
+        if ((x * 5 + y * 11) % 4 === 0) s += '<rect x="' + (px + 3) + '" y="' + (py + 6) + '" width="' + (CS * .5) + '" height="1" fill="#4a4034" opacity=".4"/>';
       } else if (c === 2) {
-        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="' + DC.water + '"/>';
-        s += '<path d="M' + (px + 6) + ',' + (py + CS * .4) + ' q8,-4 16,0 q8,4 16,0" fill="none" stroke="#6fa8c0" stroke-width="1.4" opacity=".5"/>';
+        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="url(#dunWater)" opacity=".96"/>';
+        s += '<path d="M' + (px + 5) + ',' + (py + CS * .38) + ' q7,-3.4 14,0 q7,3.4 14,0" fill="none" stroke="#8fc0d2" stroke-width="1.2" opacity=".45"/>';
+        s += '<path d="M' + (px + 9) + ',' + (py + CS * .66) + ' q7,-3 14,0 q7,3 14,0" fill="none" stroke="#8fc0d2" stroke-width="1" opacity=".28"/>';
       } else if (c === 3) {
-        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="' + DC.lava + '"/>';
-        s += '<circle cx="' + (px + CS / 2) + '" cy="' + (py + CS / 2) + '" r="7" fill="#e2712f" opacity=".55"/>';
+        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="url(#dunLava)" opacity=".96"/>';
+        s += '<ellipse cx="' + (px + CS / 2) + '" cy="' + (py + CS / 2) + '" rx="13" ry="9" fill="#f08a3c" opacity=".5"/>';
       } else {
-        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="' + DC.floor + '"/>';
-        s += '<rect x="' + (px + 1) + '" y="' + (py + 1) + '" width="' + (CS - 2) + '" height="' + (CS - 2) + '" fill="none" stroke="#241f19" stroke-width="1"/>';
-        if ((x * 7 + y * 13) % 5 === 0) s += '<circle cx="' + (px + CS * .32) + '" cy="' + (py + CS * .66) + '" r="1.6" fill="#2c2721"/>';
+        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="url(#dunFloor)" opacity=".97"/>';
+        s += '<rect x="' + (px + 1) + '" y="' + (py + 1) + '" width="' + (CS - 2) + '" height="' + (CS - 2) + '" fill="none" stroke="#5c5244" stroke-width=".7" opacity=".5"/>';
+        s += '<rect x="' + (px + 1) + '" y="' + (py + CS - 3) + '" width="' + (CS - 2) + '" height="1.4" fill="#1c1712" opacity=".55"/>';
+        if ((x * 7 + y * 13) % 5 === 0) s += '<circle cx="' + (px + CS * .32) + '" cy="' + (py + CS * .66) + '" r="1.5" fill="#2b251e" opacity=".8"/>';
+        if ((x * 3 + y * 7) % 6 === 0) s += '<path d="M' + (px + CS * .55) + ',' + (py + CS * .3) + ' l5,4 l-3,5" fill="none" stroke="#2a241d" stroke-width="1" opacity=".7"/>';
       }
     }
-    // 지나온 길
+    /* 지나온 길 */
     if (M.trail && M.trail.length > 1) {
       for (var i = 1; i < M.trail.length; i++) {
         var a = M.trail[i - 1], b = M.trail[i];
@@ -269,93 +289,70 @@
         var ax = OX + a[0] * CS + CS / 2, ay = OY + a[1] * CS + CS / 2;
         var bx = OX + b[0] * CS + CS / 2, by = OY + b[1] * CS + CS / 2;
         var old = (M.visits[b[0] + ',' + b[1]] || 0) > 1;
-        s += '<line x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '" stroke="' + (old ? DC.trailOld : DC.trail) + '" stroke-width="' + (old ? 3 : 4.4) + '" stroke-linecap="round" opacity="' + (old ? .55 : .9) + '"' + (old ? ' stroke-dasharray="4 4"' : '') + '/>';
-      }
-      // 처음 간 칸 발자국
-      for (var key3 in M.visits) {
-        if (M.visits[key3] !== 1 || !M.seen[key3]) continue;
-        var p3 = key3.split(','), vx = OX + (+p3[0]) * CS + CS / 2, vy = OY + (+p3[1]) * CS + CS / 2;
-        s += '<circle cx="' + vx + '" cy="' + vy + '" r="1.5" fill="#ffd2a0" opacity=".5"/>';
+        s += '<line x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '" stroke="' + (old ? DC.trailOld : DC.trail) + '" stroke-width="' + (old ? 2.6 : 3.8) + '" stroke-linecap="round" opacity="' + (old ? .45 : .78) + '"' + (old ? ' stroke-dasharray="4 4"' : '') + '/>';
       }
     }
-    // 뒤진 방
-    (M.rooms || []).forEach(function (r) {
-      var all = true;
-      for (var yy = r.y; yy < r.y + r.h; yy++) for (var xx = r.x; xx < r.x + r.w; xx++) if (!M.seen[xx + ',' + yy]) all = false;
-      if (!all) return;
-      s += '<rect x="' + (OX + r.x * CS + 3) + '" y="' + (OY + r.y * CS + 3) + '" width="' + (r.w * CS - 6) + '" height="' + (r.h * CS - 6) + '" fill="#000" opacity=".12" rx="3"/>';
-    });
-    // 물건
+    /* 물건 */
     for (var ok in M.objs) {
       var o = M.objs[ok], c2 = ok.split(','), ox = OX + (+c2[0]) * CS + CS / 2, oy = OY + (+c2[1]) * CS + CS / 2;
-      var vis = M.seen[ok];
-      if (!vis) continue;
+      if (!M.seen[ok]) continue;
       if (o.k === 'trap' && !o.found) continue;
       if (o.k === 'secret' && !o.found) continue;
       if (o.k === 'chest' && o.hidden && !o.open && !o.spotted) continue;
       s += objIcon(o, ox, oy);
     }
-    // 안 가 본 갈림길 표시
-    for (var key4 in M.seen) {
-      if (M.cells[+key4.split(',')[1]][+key4.split(',')[0]] !== 0) continue;
-      var p4 = key4.split(','), cx4 = +p4[0], cy4 = +p4[1];
-      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], exits = 0, open2 = 0;
-      for (var d4 = 0; d4 < 4; d4++) {
-        var nx4 = cx4 + dirs[d4][0], ny4 = cy4 + dirs[d4][1];
-        if (nx4 < 0 || ny4 < 0 || nx4 >= DW || ny4 >= DH) continue;
-        if (M.cells[ny4][nx4] === 1) continue;
-        exits++;
-        if (!M.visits[nx4 + ',' + ny4]) open2++;
-      }
-      if (open2 > 0 && M.visits[key4]) s += '<circle cx="' + (OX + cx4 * CS + CS / 2) + '" cy="' + (OY + cy4 * CS + CS / 2) + '" r="3" fill="#9ad0e6" opacity=".55"/>';
-      if (exits === 1 && M.visits[key4]) s += '<circle cx="' + (OX + cx4 * CS + CS - 6) + '" cy="' + (OY + cy4 * CS + CS - 6) + '" r="2.2" fill="#7a6650" opacity=".7"/>';
-    }
-    // 등불 빛
+    /* 등불 빛 */
     if (!opt.nome) {
-      s += '<circle cx="' + (OX + M.pos[0] * CS + CS / 2) + '" cy="' + (OY + M.pos[1] * CS + CS / 2) + '" r="52" fill="#ffb072" opacity=".07"/>';
+      var lx = OX + M.pos[0] * CS + CS / 2, ly = OY + M.pos[1] * CS + CS / 2;
+      s += '<circle cx="' + lx + '" cy="' + ly + '" r="58" fill="url(#dunGlow)" opacity=".55"/>';
     }
-    // 배회하는 것들: 시야 부채꼴
+    /* 배회하는 것들: 전신 그림 + 시야 부채꼴 */
     if (opt.patrol !== 0 && M.patrol && M.patrol.length) {
       M.patrol.forEach(function (p, i) {
         var px3 = OX + p.x * CS + CS / 2, py3 = OY + p.y * CS + CS / 2;
-        var len = p.len * CS;
-        if (window.SNK) s += SNK.cone(px3, py3, p.dir, p.half, len, '#d8764a', .2);
-        s += '<g class="dunpatrol" data-i="' + i + '" transform="translate(' + px3 + ',' + py3 + ')">' +
-          '<circle cx="0" cy="0" r="' + (CS * .34) + '" fill="#4a231c" stroke="#a85040" stroke-width="1"/>' +
-          '<circle cx="' + (-CS * .1) + '" cy="' + (-CS * .1) + '" r="1" fill="#ffcf6a"/>' +
-          '<circle cx="' + (CS * .1) + '" cy="' + (-CS * .1) + '" r="1" fill="#ffcf6a"/></g>';
+        if (window.SNK) s += SNK.cone(px3, py3, p.dir, p.half, p.len * CS, '#d8764a', .18);
+        s += '<g class="dunpatrol" data-i="' + i + '">' +
+          '<ellipse cx="' + px3 + '" cy="' + (py3 + CS * .30) + '" rx="' + (CS * .26) + '" ry="' + (CS * .10) + '" fill="#000" opacity=".45"/>' +
+          '<image href="' + monArt(p.id) + '" x="' + (px3 - CS * .32) + '" y="' + (py3 - CS * .52) + '" width="' + (CS * .64) + '" height="' + (CS * .82) + '" preserveAspectRatio="xMidYMax meet"/>' +
+          '</g>';
       });
     }
-    // 내 모습
+    /* 내 모습 */
     if (!opt.nome) {
-      var px2 = OX + M.pos[0] * CS + CS / 2, py2 = OY + M.pos[1] * CS + CS - 6;
-      s += figure(px2, py2, 0.92, opt.look || lookOf(), true);
+      var px2 = OX + M.pos[0] * CS + CS / 2, py2 = OY + M.pos[1] * CS + CS - 4;
+      s += '<ellipse cx="' + px2 + '" cy="' + (py2 - 2) + '" rx="' + (CS * .27) + '" ry="' + (CS * .10) + '" fill="#000" opacity=".5"/>';
+      s += '<image href="img/btl/hero.png" x="' + (px2 - CS * .34) + '" y="' + (py2 - CS * 1.02) + '" width="' + (CS * .68) + '" height="' + (CS * .98) + '" preserveAspectRatio="xMidYMax meet"/>';
+      s += '<circle cx="' + px2 + '" cy="' + (py2 - CS * .5) + '" r="' + (CS * .42) + '" fill="none" stroke="#ffb072" stroke-width="1" opacity=".4"/>';
     }
     s += '</svg>';
     return s;
   }
   function objIcon(o, x, y) {
     var s = '';
-    if (o.k === 'down') {
-      s += '<rect x="' + (x - 13) + '" y="' + (y - 11) + '" width="26" height="22" rx="3" fill="#241f19" stroke="#7a5b41"/>';
-      for (var i = 0; i < 3; i++) s += '<rect x="' + (x - 8 + i * 2) + '" y="' + (y - 6 + i * 4) + '" width="' + (16 - i * 4) + '" height="2.6" fill="#c9a45a"/>';
-    } else if (o.k === 'up') {
-      s += '<rect x="' + (x - 13) + '" y="' + (y - 11) + '" width="26" height="22" rx="3" fill="#241f19" stroke="#7a5b41"/>';
-      for (var j = 0; j < 3; j++) s += '<rect x="' + (x - 2 + j * 2) + '" y="' + (y + 2 - j * 4) + '" width="' + (6 + j * 4) + '" height="2.6" fill="#c9a45a"/>';
+    if (o.k === 'down' || o.k === 'up') {
+      s += '<rect x="' + (x - 14) + '" y="' + (y - 12) + '" width="28" height="24" rx="4" fill="#241c14" stroke="#8a6a44" stroke-width="1.2"/>';
+      s += '<rect x="' + (x - 14) + '" y="' + (y - 12) + '" width="28" height="7" rx="3" fill="#3a2c1c"/>';
+      for (var i = 0; i < 3; i++) {
+        var h = o.k === 'down' ? (16 - i * 4.6) : (5.4 + i * 4.6);
+        s += '<rect x="' + (x - h / 2) + '" y="' + (y - 4 + i * 4.2) + '" width="' + h + '" height="2.6" rx="1" fill="#d9b168" opacity="' + (.95 - i * .2) + '"/>';
+      }
     } else if (o.k === 'chest') {
-      s += '<rect x="' + (x - 9) + '" y="' + (y - 6) + '" width="18" height="12" rx="2" fill="' + (o.open ? '#4a3a28' : '#8a6a3a') + '" stroke="#d9b168"/>';
-      s += '<rect x="' + (x - 9) + '" y="' + (y - 6) + '" width="18" height="4" rx="1.5" fill="#b8892f"/>';
-      if (!o.open) s += '<circle cx="' + x + '" cy="' + (y + 1) + '" r="1.8" fill="#ffe6a8"/>';
+      s += '<rect x="' + (x - 11) + '" y="' + (y - 3) + '" width="22" height="13" rx="2" fill="url(#dunChest)" stroke="#c9a45a" stroke-width=".8"/>';
+      s += '<path d="M' + (x - 11) + ',' + (y - 3) + ' a11,7 0 0 1 22,0 z" fill="' + (o.open ? '#4a3a28' : '#8a6a3a') + '" stroke="#d9b168" stroke-width=".8"/>';
+      s += '<rect x="' + (x - 2.4) + '" y="' + (y - 3) + '" width="4.8" height="7" rx="1" fill="#e0c184" opacity=".9"/>';
+      if (!o.open) s += '<circle cx="' + x + '" cy="' + (y + 1) + '" r="1.6" fill="#fff2c8"/>';
     } else if (o.k === 'trap') {
-      s += '<path d="M' + (x - 7) + ',' + (y - 7) + ' L' + (x + 7) + ',' + (y + 7) + ' M' + (x + 7) + ',' + (y - 7) + ' L' + (x - 7) + ',' + (y + 7) + '" stroke="' + (o.found === 2 ? '#d1655a' : '#c9a45a') + '" stroke-width="2" stroke-linecap="round"/>';
+      s += '<path d="M' + (x - 8) + ',' + (y - 8) + ' L' + (x + 8) + ',' + (y + 8) + ' M' + (x + 8) + ',' + (y - 8) + ' L' + (x - 8) + ',' + (y + 8) + '" stroke="' + (o.found === 2 ? '#d1655a' : '#c9a45a') + '" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>';
     } else if (o.k === 'altar') {
-      s += '<circle cx="' + x + '" cy="' + y + '" r="10" fill="#2a2118" stroke="#d9b168"/>';
-      s += '<path d="M' + x + ',' + (y - 6) + ' q5,6 0,12 q-5,-6 0,-12z" fill="#e67a3c"/>';
+      s += '<ellipse cx="' + x + '" cy="' + (y + 6) + '" rx="12" ry="4.6" fill="#241c14" stroke="#8a6a44" stroke-width=".9"/>';
+      s += '<path d="M' + x + ',' + (y - 8) + ' q6,7 0,14 q-6,-7 0,-14z" fill="#e67a3c" opacity=".9"/>';
+      s += '<path d="M' + x + ',' + (y - 3) + ' q3,4 0,8 q-3,-4 0,-8z" fill="#ffe0a0" opacity=".85"/>';
     } else if (o.k === 'boss') {
-      s += '<circle cx="' + x + '" cy="' + y + '" r="12" fill="#2a1210" stroke="#c8564a" stroke-width="1.6" opacity="' + (o.done ? .4 : 1) + '"/>';
-      s += '<path d="M' + (x - 5) + ',' + (y - 4) + ' l3,8 l2,-5 l2,5 l3,-8" stroke="' + (o.done ? '#8a6a5a' : '#d1655a') + '" stroke-width="1.8" fill="none"/>';
+      s += '<circle cx="' + x + '" cy="' + y + '" r="15" fill="#3a1410" opacity="' + (o.done ? .25 : .5) + '"/>';
+      s += '<circle cx="' + x + '" cy="' + y + '" r="15" fill="none" stroke="#c8564a" stroke-width="1.2" opacity="' + (o.done ? .3 : .8) + '"/>';
+      s += '<image href="' + monArt(o.id) + '" x="' + (x - CS * .34) + '" y="' + (y - CS * .56) + '" width="' + (CS * .68) + '" height="' + (CS * .84) + '" preserveAspectRatio="xMidYMax meet" opacity="' + (o.done ? .45 : 1) + '"/>';
     } else if (o.k === 'secret') {
-      s += '<rect x="' + (x - 10) + '" y="' + (y - 12) + '" width="20" height="24" fill="none" stroke="#9ad0e6" stroke-width="1.6" stroke-dasharray="4 3"/>';
+      s += '<rect x="' + (x - 11) + '" y="' + (y - 13) + '" width="22" height="26" rx="3" fill="none" stroke="#9ad0e6" stroke-width="1.4" stroke-dasharray="4 3" opacity=".9"/>';
     }
     return s;
   }
@@ -379,7 +376,7 @@
       '<div class="small">' + es(fi.name) + ' · 지금 ' + es(hereName) + '</div></div>' +
       '<div class="small" style="text-align:right">등불 ' + G.dun.light + '<br>식량 ' + G.dun.food + '</div></div>' +
       '</div>' +
-      ((window.tmSceneBg) ? window.tmSceneBg('dungeon', d.name) : '<div style="height:6px"></div>') +
+      ((!open && window.tmSceneBg) ? window.tmSceneBg('dungeon', d.name) : '<div style="height:4px"></div>') +
       '<div class="pad" style="padding-top:4px"><div class="tmseg"><button class="pill ' + (open ? 'gold' : '') + '" onclick="A(\'tmMapOn\',1)">지도 펼침</button>' +
       '<button class="pill ' + (open ? '' : 'gold') + '" onclick="A(\'tmMapOn\',0)">지도 접기</button></div></div>' +
       (open ? '<div class="tmwrap dmwrap"><div id="tmMap">' + drawDun(M, { look: look }) + '</div></div>' +
