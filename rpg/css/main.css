@@ -464,3 +464,14 @@ html[data-wide] #app{max-width:560px}
 .tmbtn i{font-style:normal;font-size:9.5px;color:#c9a45a}
 .tmbtn:active{background:#2a1f16}
 @media (min-width:1000px){.tmbtn{left:calc(50% - 620px + 14px);bottom:110px}}
+
+/* ── 캐릭터 창 ─────────────────────────────── */
+.cvwrap{margin:8px 10px 0;border-radius:14px;border:1px solid #4a3a26;overflow:hidden;background:#0e0b09;padding-bottom:8px}
+.cvsvg{display:block;width:100%;height:auto}
+.cvbtns{display:flex;gap:6px;padding:6px 10px 0}
+.cvbtns button{flex:1;min-height:44px;border-radius:10px;border:1px solid #6b543a;background:#1b1510;color:#f3dfb4;font-size:13px;font-weight:700}
+.cvbtns button:active{background:#2a1f16}
+.cvrow{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #2c221a;font-size:14px}
+.cvslot{width:52px;color:#c9a45a;font-size:12px}
+.cvstat{background:#171210;border:1px solid #2c221a;border-radius:10px;padding:8px 10px;font-size:12px;color:#c9b49a}
+.cvstat b{display:block;font-size:17px;color:#f3dfb4;margin-top:2px}

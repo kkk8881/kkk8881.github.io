@@ -295,7 +295,7 @@
     }
     var local = (UI.view === 'region' || UI.view === 'dun2' || UI.view === 'hunt');
     b.innerHTML = local ? (UI.mapOpen === 0 || UI.tmTab === '글 목록' ? '지도<br><i>펼치기</i>' : '지도<br><i>접기</i>') : '지도<br><i>크게</i>';
-    b.style.display = (G && UI.view !== 'title' && UI.view !== 'path') ? 'flex' : 'none';
+    b.style.display = (G && UI.view !== 'title' && UI.view !== 'path' && UI.view !== 'hero') ? 'flex' : 'none';
   }
   ACT.tmMapBtn = function () {
     if (UI.view === 'dun2') { UI.mapOpen = (UI.mapOpen === 0) ? 1 : 0; if (G.settings) G.settings.mapOn = UI.mapOpen; render(); return; }
@@ -318,7 +318,7 @@
       if (!host) return;
       if (!G || UI.view === 'title' || UI.view === 'path') { host.innerHTML = ''; return; }
       if (G.settings && G.settings.mapOff) { host.innerHTML = ''; return; }
-      if (UI.view === 'map' || UI.view === 'mapfull' || UI.view === 'dun2' || UI.view === 'hunt' || UI.view === 'region') { host.innerHTML = ''; return; }
+      if (UI.view === 'map' || UI.view === 'mapfull' || UI.view === 'dun2' || UI.view === 'hunt' || UI.view === 'region' || UI.view === 'hero') { host.innerHTML = ''; return; }
       host.innerHTML = '<div class="mini wmmini"><button class="minitab" onclick="UI.wmList=0;go(\'map\')">세계 지도</button>' +
         '<div class="wmminibody" onclick="go(\'map\')">' + drawWorld({ mini: true }) + '</div>' +
         '<button class="minitab" onclick="G.settings.mapOff=1;render()">작게 접기</button></div>';
