@@ -127,6 +127,7 @@
       '<div class="hfplate"><span class="k">' + (night ? '밤' : '낮') + '의 들판 · ' + es(r.name) + '</span>' +
       '<b>' + es(place) + '</b>' +
       '<span class="d">' + G.day + '일째 · ' + hourWord() + ' · ' + es(G.weather || '맑음') + ' · 짐승 <i>' + scn.mobs.length + '</i>자리</span></div>' +
+      '<div class="hfedge l" id="hfEdgeL"></div><div class="hfedge r" id="hfEdgeR"></div>' +
       '<div class="hfhelp" id="hfHelp">땅을 짚으면 그리로 걸어간다 · 짐승에게 다가가면 사냥이 열린다</div>' +
       '<div class="hfmean" id="hfMean"><button class="' + (hfMean() === 'walk' ? 'on' : '') + '" onclick="A(\'hfSetMean\',\'walk\')">걸어서</button>' +
       '<button class="' + (hfMean() === 'horse' ? 'on' : '') + '" onclick="A(\'hfSetMean\',\'horse\')">말 타고</button></div>' +
@@ -247,6 +248,23 @@
     w.style.left = (-(UI.hfCam || 0) * k) + '%';
     var bg = document.getElementById('hfBg');
     if (bg) bg.style.transform = 'translateX(' + (-(UI.hfCam || 0) * 0.16).toFixed(2) + '%) scale(1.04)';
+    edgeMarks();
+  }
+  /* 화면 밖에 있는 짐승을 가장자리에 살짝 알려 준다 */
+  function edgeMarks() {
+    var L = document.getElementById('hfEdgeL'), R = document.getElementById('hfEdgeR');
+    if (!L || !R) return;
+    var vw = viewW(), cam = UI.hfCam || 0, pos = hfPos(G.place);
+    var lm = null, rm = null, ld = 1e9, rd = 1e9;
+    sceneOf(G.place).list.forEach(function (t) {
+      if (!(t.k === 'mob' || t.k === 'hunt' || t.k === 'wild')) return;
+      if (t.x < cam - 0.5 && pos.x - t.x < ld) { ld = pos.x - t.x; lm = t; }
+      if (t.x > cam + vw + 0.5 && t.x - pos.x < rd) { rd = t.x - pos.x; rm = t; }
+    });
+    L.innerHTML = lm ? '<i>‹</i>' + es(nameOf(lm.id)) : '';
+    R.innerHTML = rm ? es(nameOf(rm.id)) + '<i>›</i>' : '';
+    L.classList.toggle('on', !!lm);
+    R.classList.toggle('on', !!rm);
   }
   function placeParty(snap) {
     var el = document.getElementById('hfParty'); if (!el) return;
