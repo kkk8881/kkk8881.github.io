@@ -1105,6 +1105,7 @@
       '<div class="pad bmfoot">' + (G.journey && !G.journey.done ? '<button class="btn gold wide mb6" onclick="go(\'journey\')">가던 길을 잇는다 · ' + Math.max(1, G.journey.day) + '일째 · 남은 ' + fmt(G.journey.left * RI) + '리</button>' : '') +
       '<div class="grid2"><button class="btn" onclick="go(\'region\')">이 지역 걷기</button>' +
       '<button class="btn ghost" onclick="go(\'world\')">세계 사정</button></div>' +
+      '<button class="btn ghost wide mt6" onclick="go(\'map\')">옛 그림 지도로 본다</button>' +
       '<div class="small mt6">희미한 곳은 아직 가 보지 못한 땅이다. 마을을 짚으면 길과 날짜가 나온다. 손가락으로 밀고, 두 손가락이나 마우스 휠로 늘인다.</div></div>' +
       '</div>';
     mountMap('bm');
@@ -1775,6 +1776,19 @@
     var on = UI.view === 'bigmap' || UI.view === 'journey';
     document.documentElement.classList.toggle('mapmode', on);
     __bmRender();
+  };
+
+  /* 아래 '지도' 단추와 '지도 크게' 단추는 새 대륙 지도를 골라 연다.
+     옛 그림 지도는 대륙 지도 안의 '옛 그림 지도' 단추로 언제든 볼 수 있다. */
+  var __bmNav = ACT.nav;
+  ACT.nav = function (v) {
+    if (v === 'map') { go('bigmap'); return; }
+    return __bmNav(v);
+  };
+  var __bmMapBtn = ACT.tmMapBtn;
+  ACT.tmMapBtn = function () {
+    if (UI.view === 'dun2' || UI.view === 'hunt' || (UI.view === 'region' && window.tmIsTown && tmIsTown(G.place))) return __bmMapBtn();
+    go('bigmap');
   };
 
   /* ── 통계(검증용) ──────────────────────────── */
