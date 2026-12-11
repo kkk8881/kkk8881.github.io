@@ -184,8 +184,12 @@
       if (old && old.parentNode) old.parentNode.insertBefore(ex, old);
       else box.appendChild(ex);
       if (old) {
-        // 중복 단추를 줄인다: 판 안의 단추만 남긴다
-        old.style.display = 'none';
+        // 결과 단추(돌아간다)만 남기고 중복 단추는 감춘다
+        Array.prototype.forEach.call(old.querySelectorAll('button'), function (bt) {
+          var oc = bt.getAttribute('onclick') || '';
+          if (oc.indexOf('bEnd') < 0 && oc.indexOf('bFlee') < 0 && oc.indexOf('bEnslave') < 0) bt.style.display = 'none';
+        });
+        old.style.display = '';
       }
     } catch (e) { }
   };

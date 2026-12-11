@@ -2,6 +2,7 @@
 var BSTAT = { poison: ['중독', '독이 퍼진다'], burn: ['화상', '불티가 붙었다'], freeze: ['빙결', '얼어붙었다'], bleed: ['출혈', '피가 흐른다'] };
 
 function startBattle(monId, opt) {
+  UI.btlArmorSeed = 1;
   opt = opt || {};
   var base = MON[monId];
   if (!base) { toast('몬스터를 찾지 못했다'); return; }
@@ -173,8 +174,12 @@ function enemyTurn() {
       if (B.shield > 0) dmg = Math.round(dmg * .6);
       var dodge = clamp(0.05 + (eff().agi - B.foe.agi) * 0.015, 0.02, 0.3);
       if (chance(dodge)) { pushLog('간발의 차이로 피했다.', 'sys'); continue; }
+      if (B.armorMax === undefined) { B.armorMax = Math.max(6, Math.round(pDef() * 2 + 4)); B.armor = B.armorMax; }
+      var ab = Math.min(B.armor, dmg); B.armor -= ab; dmg -= ab;
+      if (ab > 0) pushLog('방어구가 ' + ab + '을 받아냈다.', 'sys');
       G.hp = Math.max(0, G.hp - dmg);
-      pushLog(B.foe.name + '의 ' + mv.n + '! ' + dmg + ' 피해를 입었다.', 'foe');
+      if (dmg > 0) pushLog(B.foe.name + '의 ' + mv.n + '! ' + dmg + ' 피해를 입었다.', 'foe');
+      else pushLog(B.foe.name + '의 ' + mv.n + '! 방어구가 막아냈다.', 'sys');
       if (mv.t === 'poison') B.status.poison = 3;
       if (mv.t === 'burn') B.status.burn = 3;
       if (mv.t === 'freeze') B.status.freeze = 1;
@@ -202,7 +207,12 @@ function pickTarget() {
 }
 function damagePlayerOrAlly(d) {
   var B = UI.battle, t = pickTarget();
-  if (t.kind === 'player') { G.hp = Math.max(0, G.hp - d); pushLog('피해 ' + d, 'foe'); if (G.hp <= 0) loseBattle(); }
+  if (t.kind === 'player') {
+    if (B.armorMax === undefined) { B.armorMax = Math.max(6, Math.round(pDef() * 2 + 4)); B.armor = B.armorMax; }
+    var ab2 = Math.min(B.armor, d); B.armor -= ab2; d -= ab2;
+    if (ab2 > 0) pushLog('방어구가 ' + ab2 + '을 받아냈다.', 'sys');
+    G.hp = Math.max(0, G.hp - d); if (d > 0) pushLog('피해 ' + d, 'foe'); if (G.hp <= 0) loseBattle();
+  }
   else { t.a.hp = Math.max(0, t.a.hp - d); pushLog(t.a.name + '이(가) ' + d + ' 피해를 입었다.', 'foe'); }
 }
 function endRound() {

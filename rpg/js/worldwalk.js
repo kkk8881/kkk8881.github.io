@@ -151,6 +151,7 @@
       var WM = W(), p = WM && WM.POS[G.place] ? WM.POS[G.place] : [16, 60];
       G.ww.place = G.place;
       G.ww.x = p[0] / 100 * WW; G.ww.y = p[1] / 100 * WH;
+      G.ww.seen[G.place] = 1;
     }
     return G.ww;
   }
@@ -224,7 +225,7 @@
     if (riskAcc < 1) return;
     riskAcc = 0;
     if (paused) return;
-    paused = true; stop();
+    paused = true;
     var roll = Math.random();
     if (roll < .42 && !onRoad) {
       // 마물
@@ -252,7 +253,7 @@
         '<button class="btn gold wide mt10" onclick="closeModal();gold(' + gold2 + ');toast(\'' + gold2 + '금화를 주웠다\');A(\'wwResume\')">줍는다</button>');
     }
   }
-  ACT.wwResume = function () { paused = false; if (!P) place(); render(); };
+  ACT.wwResume = function () { paused = false; place(); render(); };
   ACT.wwFight = function (id) {
     paused = false;
     var back = 'map';
@@ -269,7 +270,7 @@
   function nightPrompt() {
     if (st().campNight === G.day) return;
     st().campNight = G.day;
-    paused = true; stop();
+    paused = true;
     modal('<h3>밤이 왔다</h3><p class="lead">해가 지고 길이 어두워졌다. 여기서 진지를 펴는 것이 좋겠다.</p>' +
       '<div class="small">' + G.day + '일째 · ' + G.hour + '시 · 기백 ' + Math.round(100 - (G.fatigue || 0)) + ' · ' + G.weather + '</div>' +
       '<div class="grid2 mt10"><button class="btn gold" onclick="closeModal();A(\'wwCamp\')">진지를 편다</button>' +
@@ -296,7 +297,7 @@
     if (!G || UI.view !== 'map') return;
     var T = st(), m = landmarkAt(T.x, T.y);
     if (!m || T.seen[m.id]) return;
-    T.seen[m.id] = 1; paused = true; stop();
+    T.seen[m.id] = 1; paused = true;
     var nm = m.name, kind = m.kind === 'town' ? '마을' : '지명';
     modal('<div class="disc"><div class="sechead"><span>새로운 지명 발견</span></div>' +
       '<h3 style="font-size:22px;color:var(--gold3)">' + es(nm) + '</h3>' +

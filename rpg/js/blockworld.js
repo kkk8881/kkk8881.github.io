@@ -181,7 +181,7 @@
   }
 
   /* ── 그리기 ───────────────────────────────── */
-  var cv = null, ctx = null, TS = 26, viewW = 340, viewH = 300;
+  var cv = null, ctx = null, TS = 22, viewW = 340, viewH = 300;
   function ensureCanvas(host) {
     if (!host) return;
     host.innerHTML = '<canvas class="bwcanvas"></canvas>';
@@ -239,6 +239,14 @@
     ctx.fillRect(x, y + ts * .84, ts, ts * .16);
     ctx.fillStyle = 'rgba(0,0,0,.16)';
     ctx.fillRect(x + ts * .84, y, ts * .16, ts);
+    // 결
+    ctx.fillStyle = 'rgba(255,250,235,.05)';
+    ctx.fillRect(x + 1, y + ts * .2, ts - 2, 1);
+    if (k === 'stone' || k === 'iron' || k === 'silver' || k === 'gold') {
+      ctx.fillStyle = 'rgba(0,0,0,.12)';
+      ctx.fillRect(x + ts * .22, y + ts * .46, ts * .3, 1.4);
+      ctx.fillRect(x + ts * .52, y + ts * .66, ts * .26, 1.2);
+    }
     if (d.ore) {
       ctx.fillStyle = d.ore;
       var n = k === 'coal' ? 3 : 4;
@@ -366,9 +374,9 @@
     ctx.restore();
     // 횃불 빛
     try {
-      var lp = ctx.createRadialGradient(mpx, mpy, 8, mpx, mpy, TS * 4.4);
-      lp.addColorStop(0, 'rgba(255,206,130,.20)');
-      lp.addColorStop(.55, 'rgba(255,180,90,.08)');
+      var lp = ctx.createRadialGradient(mpx, mpy, 8, mpx, mpy, TS * 3.6);
+      lp.addColorStop(0, 'rgba(255,206,130,.11)');
+      lp.addColorStop(.55, 'rgba(255,180,90,.05)');
       lp.addColorStop(1, 'rgba(255,150,60,0)');
       ctx.fillStyle = lp; ctx.fillRect(0, 0, viewW, viewH);
     } catch (e) { }
@@ -600,6 +608,15 @@
       }
     });
   }
+  window.bwWorld = { mine: mineWorld, field: fieldWorld, cell: cellOf };
+  var oldR0 = render;
+  render = function () {
+    oldR0();
+    try {
+      var host = document.getElementById('minimapHost');
+      if (host) host.style.display = (['mine', 'field', 'inside', 'battle', 'dun2'].indexOf(UI.view) >= 0) ? 'none' : '';
+    } catch (e) { }
+  };
   VIEWS.mine = renderMine;
   VIEWS.field = renderField;
 
