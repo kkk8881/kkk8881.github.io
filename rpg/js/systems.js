@@ -478,16 +478,11 @@ ACT.closeModal = closeModal;
 ACT.newGame = function () { go('path'); };
 ACT.choosePath = function (p) {
   var path = PATHS[p]; if (!path) return;
-  G = freshState(G ? G.name : '한결', 1);
-  G.path = p;
-  applySettings();
-  if (p === 'lord') { G.flags.lordpath = 1; }
-  if (p === 'wander') { G.flags.wanderpath = 1; }
-  if (p === 'soldier') { G.flags.soldierpath = 1; G.rank = 0; G.merit = 0; G.trust = 0; }
-  G.hp = hpMax(); G.mp = mpMax();
-  if (window.peoplePrefetch) peoplePrefetch();
-  toast(path.name + '을(를) 골랐다');
-  enterStory(path.start);
+  /* 길을 고르면 곧바로 시작하지 않고 캐릭터 만들기로 넘어간다 */
+  UI.newPath = p;
+  if (!G) G = freshState('용', 1);
+  if (!G.look && window.lookDef) G.look = lookDef();
+  go('create');
 };
 
 /* ── 목표 표시 ─────────────────────────────── */

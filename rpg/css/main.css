@@ -1562,6 +1562,40 @@ html.mapmode #app{padding-bottom:0!important}
   html.mapmode .bmctl .tmseg{gap:4px}
 }
 
+/* ── 몬스터 고르기 · 붓그림 전신 칸 ────────────────── */
+.segrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.segrow .pill{min-height:38px;padding:4px 12px}
+.mngrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mngrid.sm{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mnc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 7px;border-radius:10px;
+  border:1px solid rgba(110,88,58,.5);background:linear-gradient(180deg,#1b1510,#120e0b);cursor:pointer;overflow:hidden}
+.mnc.on{border-color:#c9a05a;box-shadow:0 0 0 1px rgba(201,160,90,.5) inset;background:linear-gradient(180deg,#291f15,#171008)}
+.mnc .mnfig{display:block;width:100%;height:66px;display:flex;align-items:flex-end;justify-content:center}
+.mnc .mnfig img{max-height:100%;max-width:100%;object-fit:contain;object-position:50% 100%;
+  filter:drop-shadow(0 5px 4px rgba(0,0,0,.55));pointer-events:none}
+.mnc b{font-size:11.5px;line-height:1.2;color:#f4e6c8;font-weight:700;text-align:center;word-break:keep-all}
+.mnc i{font-style:normal;font-size:9px;color:#a4906f;text-align:center;line-height:1.15}
+.mngrid.sm .mnfig{height:44px}
+.mngrid.sm b{font-size:10px}
+.mngrid.sm i{font-size:8.5px}
+@media (min-width:700px){.mngrid{grid-template-columns:repeat(5,minmax(0,1fr))}.mngrid.sm{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media (max-width:360px){.mngrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mngrid.sm{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* 큰 붓그림 한 장 (몬스터 모습·캐릭터 창) */
+.mnbig{position:relative;width:100%;min-height:240px;max-height:44vh;display:flex;align-items:flex-end;justify-content:center;
+  background:radial-gradient(70% 60% at 50% 42%,#241c14 0%,#120e0b 62%,#0a0705 100%);border-radius:10px;overflow:hidden;padding:8px 0 4px}
+.mnbig img{display:block;max-height:42vh;max-width:96%;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(0,0,0,.6))}
+.heroart.mn{background:radial-gradient(70% 60% at 50% 42%,#241c14 0%,#120e0b 62%,#0a0705 100%)}
+.cvwear{margin:4px 10px 0;font-size:11.5px;color:#c9b795;text-align:center}
+
+/* 새 모험: 캐릭터 만들기 */
+.crprev{margin-top:2px}
+.crprev .heroart img{max-height:38vh}
+.crjobs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.crjob{min-height:38px;padding:4px 12px;border-radius:9px;border:1px solid rgba(110,88,58,.6);background:#17110c;
+  color:#e8d7b6;font-size:13.5px;cursor:pointer}
+.crjob.on{border-color:#c9a05a;background:#2a2015;color:#ffe6b4;font-weight:700}
+
 
 /* 지도 모드에서도 아래 단추줄이 화면에 남게 한다 */
 html.mapmode #nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:none!important;
@@ -2189,3 +2223,7 @@ html.scenemode #nav{position:fixed!important;left:0!important;right:0!important;
 .hfedge.l{left:10px}
 .hfedge.r{right:10px}
 .hfedge i{font-style:normal;color:#e8c384;font-size:14px;line-height:1}
+
+/* 몬스터·다른 종족으로 걸을 때: 넓은 그림이 화면을 덮지 않게 */
+.hfparty .pfig.hfhero{max-width:34vw;object-fit:contain;object-position:50% 100%}
+@media (min-width:900px){.hfparty .pfig.hfhero{max-width:16vw}}

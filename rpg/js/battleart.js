@@ -3,7 +3,7 @@
   'use strict';
   /* 몬스터 그림 갈래. 없는 갈래는 가까운 갈래 그림을 쓴다. */
   var MON = {
-    goblin: 'goblin', orc: 'goblin',
+    goblin: 'goblin', orc: 'goblin', bat: 'falcon',
     wolf: 'wolf', fox: 'wolf', cat: 'wolf', seal: 'wolf', goat: 'wolf',
     bear: 'bear', snowbear: 'bear',
     boar: 'boar', lizard: 'boar',
@@ -52,5 +52,79 @@
   window.npcArtImg = function (role, cls) {
     return '<img class="' + (cls || 'npcart') + '" src="' + npcArtUrl(role) + '" alt="" loading="lazy" decoding="async">';
   };
+
+  /* ── 종족(RACES) → 붓그림 ─────────────────────────────
+     사람처럼 생긴 종족은 사람 그림, 짐승·용·언데드는 그 계열 그림을 쓴다. */
+  var RACE_FIG = {
+    human: 'hero', forestelf: 'ally-archer', moonelf: 'ally-archer', snowelf: 'ally-archer',
+    darkelf: 'ally-archer', halfelf: 'ally-archer', sandelf: 'ally-archer',
+    hilldwarf: 'ally-guard', deepdwarf: 'ally-guard', firedwarf: 'ally-guard',
+    swamporc: 'goblin', snoworc: 'goblin', seaorc: 'goblin', halfork: 'goblin', iceorc: 'goblin',
+    goblin: 'goblin', hobgoblin: 'goblin', kobold: 'goblin',
+    beastwolf: 'wolf', beastbear: 'bear', beastfox: 'wolf', beastcat: 'wolf', beastrabbit: 'hare',
+    beastbird: 'falcon', beastsnake: 'dragon', beastturtle: 'boar',
+    dragonred: 'dragon', dragonblue: 'dragon', dragongreen: 'dragon', dragonwhite: 'dragon', dragonblack: 'dragon',
+    elementfire: 'ghost', elementwater: 'ghost', elementwind: 'ghost', elementearth: 'golem',
+    elementbolt: 'ghost', elementice: 'ghost',
+    hillgiant: 'golem', mountaingiant: 'golem', frostgiant2: 'golem', firegiant: 'golem',
+    halfling: 'raider', gnome: 'raider', merfolk: 'ghost', sandsfolk: 'raider', cavernfolk: 'raider',
+    shadowfolk: 'ghost', wraithfolk: 'ghost', stonefolk: 'golem', treefolk: 'treant', mushroomfolk: 'treant',
+    insectfolk: 'spider', snakefolk: 'dragon', halfblood: 'raider',
+    undead: 'skeleton', revenant: 'skeleton', spiritfolk: 'ghost',
+    catfolk2: 'wolf', dogfolk: 'wolf', ratfolk: 'hare', ravenfolk: 'falcon', boarfolk: 'boar',
+    deerfolk: 'deer', turtlefolk: 'boar', frogfolk: 'slime', crabfolk: 'spider', birdfolk: 'falcon'
+  };
+  window.raceFigUrl = function (id) {
+    var f = RACE_FIG[id] || 'hero';
+    return f === 'hero' ? 'img/btl/hero.png' : ('img/btl/' + f + '.png');
+  };
+  /* 큰 그림(캐릭터 창·만들기): 사람은 붓그림 초상, 나머지는 전신 그림 */
+  window.raceBigUrl = function (id) {
+    if (!id || id === 'human') return 'img/map/char-hero.jpg';
+    return window.raceFigUrl(id);
+  };
+  window.raceArtIsPlate = function (id) { return !!(id && id !== 'human'); };
   window.monSvgFallback = window.monSvg || null;
+
+  /* ── 전신 붓그림 한 곳에서 정하기 ─────────────────────────
+     전투·들판·던전·캐릭터 창이 모두 이 표를 쓴다. 조잡한 도형 그림은 쓰지 않는다. */
+  window.BTL_FIG = MON;
+  window.figUrl = function (art) { return 'img/btl/' + (MON[art] || 'goblin') + '.png'; };
+  window.monRaceById = function (id) {
+    var list = window.MONSTER_RACES || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  };
+  /* 몬스터로 살 때 내 몬스터의 그림 */
+  window.heroMonArt = function () {
+    if (!window.G || !G || !G.monster) return null;
+    return G.monster.art || 'goblin';
+  };
+  window.heroFigUrl = function () {
+    var a = window.heroMonArt();
+    if (a) return window.figUrl(a);
+    var rid = (G && G.race) || '';
+    if (rid && rid !== 'human' && window.raceFigUrl) return window.raceFigUrl(rid);
+    return 'img/btl/hero.png';
+  };
+  window.heroFigImg = function (cls, style) {
+    return '<img class="' + (cls || '') + '" src="' + window.heroFigUrl() + '" alt=""' + (style ? ' style="' + style + '"' : '') + ' decoding="async">';
+  };
+  /* 빛깔 이름: 화면에 영문·번호가 새지 않게 우리말로 적는다 */
+  var HUE = [[15, '붉은'], [40, '주황'], [65, '노란'], [95, '연두'], [150, '초록'], [190, '푸른'], [230, '남색'], [280, '보라'], [320, '자주'], [345, '분홍'], [361, '붉은']];
+  var TONE = [[.18, '검은'], [.34, '어두운'], [.46, '짙은'], [.66, ''], [.82, '옅은'], [1.01, '밝은']];
+  window.colorName = function (hex) {
+    var h = String(hex || '').replace('#', '');
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return '빛깔 모름';
+    var r = parseInt(h.substr(0, 2), 16) / 255, g = parseInt(h.substr(2, 2), 16) / 255, b = parseInt(h.substr(4, 2), 16) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, lum = (mx + mn) / 2, hue = 0;
+    if (d < .06) return lum > .72 ? '흰빛' : lum < .24 ? '검은빛' : '잿빛';
+    if (mx === r) hue = 60 * (((g - b) / d) % 6); else if (mx === g) hue = 60 * ((b - r) / d + 2); else hue = 60 * ((r - g) / d + 4);
+    if (hue < 0) hue += 360;
+    var hn = '붉은';
+    for (var i = 0; i < HUE.length; i++) if (hue < HUE[i][0]) { hn = HUE[i][1]; break; }
+    var tn = '';
+    for (var j = 0; j < TONE.length; j++) if (lum < TONE[j][0]) { tn = TONE[j][1]; break; }
+    return tn ? (tn + ' ' + hn) : hn;
+  };
 })();

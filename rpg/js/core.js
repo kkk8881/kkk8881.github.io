@@ -132,6 +132,7 @@ function eff() {
   if (G.hunger < 25) { o.atk = Math.round(o.atk * .8); o.def = Math.round(o.def * .8); }
   if (G.fatigue > 70) { o.atk = Math.round(o.atk * .85); o.agi = Math.round(o.agi * .85); }
   if (G.relicBonus) for (var r in G.relicBonus) o[r] = (o[r] || 0) + G.relicBonus[r];
+  if (G.raceStat) for (var rs in G.raceStat) o[rs] = (o[rs] || 0) + G.raceStat[rs];
   if (G.orc && G.orc.curse) o.atk = Math.max(1, o.atk - 3);
   if (G.magic && G.magic.curse) o.atk = Math.max(1, o.atk + (G.magic.curse.atk || -3));
   if (G.magic && G.magic.madness) o.agi = Math.max(1, o.agi - Math.min(3, G.magic.madness));

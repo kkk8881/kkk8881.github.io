@@ -2,6 +2,15 @@
    고블린·오크·늑대인간·거인·드레이크·슬라임·언데드·정령까지 60종.
    몸과 생활이 사람과 다르고, 세상은 같은 행동도 다르게 받아들인다. */
 (function () {
+  /* 몬스터 종족마다 어울리는 전신 붓그림 (img/btl/*.png). 순서는 아래 R 목록과 같다. */
+  var RACE_ART = [
+    'goblin', 'goblin', 'wolf', 'dragon', 'bear', 'dragon', 'slime', 'skeleton', 'golem', 'ghost',
+    'ghost', 'ghost', 'golem', 'ghost', 'ghost', 'falcon', 'deer', 'boar', 'raider', 'dragon',
+    'dragon', 'dragon', 'dragon', 'dragon', 'goblin', 'goblin', 'goblin', 'dragon', 'raider', 'skeleton',
+    'ghost', 'skeleton', 'skeleton', 'skeleton', 'skeleton', 'spider', 'dragon', 'boar', 'spider', 'spider',
+    'spider', 'spider', 'treant', 'treant', 'ghost', 'ghost', 'goblin', 'raider', 'raider', 'raider',
+    'wolf', 'bear', 'wolf', 'wolf', 'hare', 'dragon', 'falcon', 'dragon', 'ghost', 'spider'
+  ];
   var R = [
     ['고블린', '작고 초록', '잡식', '굴', '무리', '조금', '습함', '사냥·함정', ['고블린', '고블린 두목', '함정꾼']],
     ['오크', '크고 근육질', '고기', '동굴', '부족', '조금', '건조', '전사·사냥', ['오크 전사', '주술사', '전쟁두목']],
@@ -64,7 +73,7 @@
     ['정령인', '원소 몸', '없음', '원소계', '홀로', '많음', '원소', '원소·마법', ['정령인', '원소 군주', '정령 왕']],
     ['심연의 것', '형체 없음', '없음', '해구', '홀로', '없음', '추위', '공포·촉수', ['심연의 것', '깊은 눈', '끝의 존재']]
   ].map(function (x, i) {
-    return { id: 'mn' + i, n: x[0], body: x[1], diet: x[2], home: x[3], pack: x[4], speech: x[5], climate: x[6], life: x[7], jobs: x[8] };
+    return { id: 'mn' + i, n: x[0], body: x[1], diet: x[2], home: x[3], pack: x[4], speech: x[5], climate: x[6], life: x[7], jobs: x[8], art: RACE_ART[i] || 'goblin' };
   });
   window.MONSTER_RACES = R;
   var FIELDS = [
@@ -99,17 +108,6 @@
     return G.monster;
   }
   window.monsterInit = function () { return M(); };
-  window.monsterPick = function (id) {
-    var r = R.filter(function (x) { return x.id === id; })[0]; if (!r) return { ok: false, msg: '그런 종족이 없다' };
-    G.monster = {
-      id: r.id, n: r.n, body: r.body, diet: r.diet, home: r.home, pack: r.pack, speech: r.speech, climate: r.climate,
-      stage: 2, hunger: 70, sleep: 70, territory: 1, evolution: 0,
-      look: { face: pick(FIELDS[0][2]), body: r.body, skin: pick(FIELDS[2][2]), eye: pick(FIELDS[3][2]), horn: pick(FIELDS[4][2]), wing: pick(FIELDS[5][2]), tail: pick(FIELDS[6][2]), claw: pick(FIELDS[7][2]), fur: pick(FIELDS[8][2]), pattern: pick(FIELDS[9][2]), age: '성체', gender: '밝히지 않음', voice: pick(FIELDS[12][2]), breath: pick(FIELDS[13][2]), teeth: pick(FIELDS[14][2]), ear: pick(FIELDS[15][2]), hand: pick(FIELDS[16][2]), posture: pick(FIELDS[17][2]) }
-    };
-    G.flags.monster = 1;
-    G.race = r.id;
-    return { ok: true, msg: r.n + '으로 살아간다 · 먹이 ' + r.diet + ' · 사는 곳 ' + r.home + ' · ' + r.pack + ' · 말 ' + r.speech, race: r };
-  };
   window.monsterEdit = function (field, value) {
     var m = M(); if (!m) return { ok: false, msg: '몬스터가 아니다' };
     var f = FIELDS.filter(function (x) { return x[0] === field; })[0];
@@ -134,40 +132,124 @@
   };
   window.monsterPlayFacts = function () {
     var m = M(); if (!m) return { isMonster: 0, races: R.length, fields: FIELDS.length, editor: 12 + FIELDS.length };
-    return { isMonster: 1, race: m.n, stage: ['', '유충', '성체', '장로'][m.stage], hunger: m.hunger, sleep: m.sleep, look: m.look, races: R.length, fields: FIELDS.length, editor: 12 + FIELDS.length, jobs: R.filter(function (x) { return x.id === m.id; })[0].jobs };
+    var rr = R.filter(function (x) { return x.id === m.id; })[0];
+    return { isMonster: 1, race: m.n, stage: ['', '유충', '성체', '장로'][m.stage] || '성체', hunger: m.hunger, sleep: m.sleep, look: m.look, races: R.length, fields: FIELDS.length, editor: 12 + FIELDS.length, jobs: rr ? rr.jobs : null };
   };
 
-  function head(t) { return '<div class="pad"><div class="sechead"><span>' + t + '</span></div>'; }
+  /* ── 몬스터 고르기: 종족 60 + 이 세계의 몬스터 160 ─────── */
+  function raceArt(r) { return (window.figUrl ? window.figUrl(r.art) : 'img/btl/goblin.png'); }
+  function monList() {
+    if (!window.MON) return [];
+    return Object.keys(MON).map(function (k) { return MON[k]; }).filter(function (m) { return m && !m.hidden && m.name; });
+  }
+  function blankLook(body) {
+    return {
+      face: pick(FIELDS[0][2]), body: body || '보통', skin: pick(FIELDS[2][2]), eye: pick(FIELDS[3][2]),
+      horn: pick(FIELDS[4][2]), wing: pick(FIELDS[5][2]), tail: pick(FIELDS[6][2]), claw: pick(FIELDS[7][2]),
+      fur: pick(FIELDS[8][2]), pattern: pick(FIELDS[9][2]), age: '성체', gender: '밝히지 않음',
+      voice: pick(FIELDS[12][2]), breath: pick(FIELDS[13][2]), teeth: pick(FIELDS[14][2]),
+      ear: pick(FIELDS[15][2]), hand: pick(FIELDS[16][2]), posture: pick(FIELDS[17][2])
+    };
+  }
+  window.monsterPick = function (id) {
+    var r = R.filter(function (x) { return x.id === id; })[0]; if (!r) return { ok: false, msg: '그런 종족이 없다' };
+    G.monster = {
+      id: r.id, n: r.n, art: r.art, body: r.body, diet: r.diet, home: r.home, pack: r.pack, speech: r.speech, climate: r.climate,
+      stage: 2, hunger: 70, sleep: 70, territory: 1, evolution: 0, look: blankLook(r.body)
+    };
+    G.flags.monster = 1;
+    G.race = r.id;
+    return { ok: true, msg: r.n + '으로 살아간다 · 먹이 ' + r.diet + ' · 사는 곳 ' + r.home + ' · ' + r.pack + ' · 말 ' + r.speech, race: r };
+  };
+  /* 이 세계에 실제로 나오는 몬스터로 시작한다 (전투·들판과 같은 붓그림) */
+  window.monsterPickMon = function (id) {
+    var b = window.MON && MON[id]; if (!b) return { ok: false, msg: '그런 몬스터가 없다' };
+    var fam = b.family || '';
+    var diet = /언데드|골렘/.test(fam) ? '없음' : /용|마수/.test(fam) ? '고기' : /야수/.test(fam) ? '고기' : '잡식';
+    var home = ({ '야수': '숲', '언데드': '무덤', '용': '산', '거인': '산', '고블린': '굴', '마수': '폐허', '오크': '들', '인간': '마을' })[fam] || '들';
+    G.monster = {
+      id: 'w:' + id, n: b.name, art: b.art || 'goblin', body: b.desc ? String(b.desc).slice(0, 26) : '몸집을 가늠하기 어렵다',
+      diet: diet, home: home, pack: /무리/.test(b.group || '') ? '무리' : '홀로',
+      speech: fam === '인간' || fam === '오크' || fam === '고블린' ? '조금' : '없음',
+      climate: '제 나름', stage: 2, hunger: 70, sleep: 70, territory: 1, evolution: 0, look: blankLook('보통')
+    };
+    G.flags.monster = 1;
+    G.race = 'w:' + id;
+    return { ok: true, msg: b.name + '으로 살아간다 · ' + (b.family || '짐승') + ' · ' + b.lv + '단계', mon: b };
+  };
+
+  /* 몬스터 모습 한 칸 (그림 + 이름) */
+  function pickCard(o, on) {
+    return '<button class="mnc' + (on ? ' on' : '') + '" onclick="' + o.act + '">' +
+      '<span class="mnfig"><img src="' + o.art + '" alt="" loading="lazy" decoding="async"></span>' +
+      '<b>' + esc2(o.name) + '</b><i>' + esc2(o.sub || '') + '</i></button>';
+  }
+  function esc2(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
   VIEWS.monster = function (sc) {
     var m = M();
-    if (!window.G || !G) G = freshState('김용', 1);
+    if (!window.G || !G) G = freshState('용', 1);
     if (!m) {
-      sc.innerHTML = head('몬스터로 시작한다 · ' + R.length + '종') +
-        '<div class="small">사람과 같은 선택지다. 해금 없이 처음부터 고를 수 있다. 몸과 생활이 다르고, 세상은 같은 행동도 다르게 받아들인다.</div>' +
-        '<div class="grid2 mt6">' + R.map(function (r) { return '<button class="btn sm" onclick="A(\'monsterPickNow\',\'' + r.id + '\')">' + r.n + '<br><span class="small">' + r.diet + ' · ' + r.home + ' · ' + r.pack + '</span></button>'; }).join('') + '</div>' +
-        '<button class="btn ghost wide mt10" onclick="go(\'path\')">사람으로 돌아간다</button>';
+      var tab = UI.mnTab || '종족', q = (UI.mnQ || '').trim();
+      var races = R.filter(function (r) { return !q || r.n.indexOf(q) >= 0 || r.home.indexOf(q) >= 0; });
+      var mons = monList().filter(function (b) { return !q || b.name.indexOf(q) >= 0 || (b.family || '').indexOf(q) >= 0; });
+      var h = '<div class="pad" style="padding-bottom:2px"><div class="actline">몬스터로 시작한다</div>' +
+        '<h2 style="font-size:20px;color:var(--gold3);margin-top:2px">무엇으로 살아갈까</h2>' +
+        '<div class="small">사람과 같은 선택지다. 처음부터 다 고를 수 있고, 고른 몬스터의 붓그림이 들판·전투·캐릭터 창에 그대로 나온다.</div>' +
+        '<div class="row mt8" style="gap:6px"><input id="mnq" value="' + esc2(q) + '" placeholder="이름이나 사는 곳으로 찾기" ' +
+        'style="flex:1;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #5c4433;background:#14100d;color:#f7eddf;font-size:15px" ' +
+        'oninput="clearTimeout(window.__mnT);window.__mnT=setTimeout(function(){UI.mnQ=document.getElementById(\'mnq\').value;render()},260)"></div>' +
+        '<div class="segrow mt6">' +
+        '<button class="pill ' + (tab === '종족' ? 'gold' : '') + '" onclick="UI.mnTab=\'종족\';render()">몬스터 종족 ' + R.length + '</button>' +
+        '<button class="pill ' + (tab === '세계' ? 'gold' : '') + '" onclick="UI.mnTab=\'세계\';render()">이 세계의 몬스터 ' + monList().length + '</button>' +
+        '</div></div>';
+      if (tab === '종족') {
+        h += '<div class="pad" style="padding-top:6px"><div class="mngrid">' + races.map(function (r) {
+          return pickCard({ art: raceArt(r), name: r.n, sub: r.body + ' · ' + r.home, act: 'A(\'monsterPickNow\',\'' + r.id + '\')' }, false);
+        }).join('') + '</div></div>';
+      } else {
+        h += '<div class="pad" style="padding-top:6px"><div class="small">전투와 들판에 나오는 몬스터 ' + monList().length + '종이다. 이름을 눌러 고른다.</div>' +
+          '<div class="mngrid">' + mons.map(function (b) {
+            return pickCard({ art: (window.figUrl ? window.figUrl(b.art) : 'img/btl/goblin.png'), name: b.name, sub: (b.family || '짐승') + ' · ' + b.lv + '단계', act: 'A(\'monsterPickMonNow\',\'' + b.id + '\')' }, false);
+          }).join('') + '</div></div>';
+      }
+      if (!races.length && tab === '종족') h += '<div class="pad"><div class="empty">그런 종족이 없다.</div></div>';
+      if (!mons.length && tab === '세계') h += '<div class="pad"><div class="empty">그런 몬스터가 없다.</div></div>';
+      h += '<div class="pad"><button class="btn ghost wide" onclick="go(\'path\')">사람으로 돌아간다</button></div>';
+      sc.innerHTML = h;
       return;
     }
     var F = monsterPlayFacts(), react = monsterReaction();
-    sc.innerHTML = head('몬스터 · ' + m.n) +
-      '<div class="small">' + m.body + ' · 먹이 ' + m.diet + ' · 사는 곳 ' + m.home + ' · ' + m.pack + ' · 말 ' + m.speech + ' · ' + m.climate + '</div>' +
-      '<div class="card"><div class="row between"><h3>' + m.n + ' · ' + F.stage + '</h3><span class="pill">' + F.race + '</span></div>' +
+    var art = window.figUrl ? window.figUrl(m.art) : 'img/btl/goblin.png';
+    sc.innerHTML = '<div class="pad" style="padding-bottom:4px"><div class="actline">몬스터로 시작한다</div>' +
+      '<h2 style="font-size:20px;color:var(--gold3);margin-top:2px">' + esc2(m.n) + ' · ' + F.stage + '</h2>' +
+      '<div class="small">' + esc2(m.body) + '</div></div>' +
+      '<div class="mnbig"><img src="' + art + '" alt="" decoding="async"></div>' +
+      '<div class="pad"><div class="sechead"><span>이름</span></div>' +
+      '<input id="mnname" maxlength="8" value="' + esc2(G.name) + '" style="width:100%;padding:12px;border-radius:10px;border:1px solid #5c4433;background:#120e0b;color:#f7eddf;font-size:18px" ' +
+      'onchange="ACT.mnName(this.value)">' +
+      '<div class="card mt8"><div class="row between"><b>' + esc2(m.n) + '</b><span class="pill">' + (F.jobs ? F.jobs.length + '가지 일' : '제 몸으로 산다') + '</span></div>' +
+      '<div class="small">먹이 ' + esc2(m.diet) + ' · 사는 곳 ' + esc2(m.home) + ' · ' + esc2(m.pack) + ' · 말 ' + esc2(m.speech) + '</div>' +
       '<div class="small">배고픔 ' + Math.round(m.hunger) + ' · 잠 ' + Math.round(m.sleep) + ' · 영역 ' + m.territory + '</div>' +
-      '<div class="small">직업 · ' + (F.jobs || []).join(' · ') + '</div>' +
-      '<div class="small">세상의 반응 · ' + react.kind + ' · ' + react.text + '</div></div>' +
-      '<div class="card"><h3>몸 고치기 (' + (12 + FIELDS.length) + '항목)</h3>' +
-      FIELDS.map(function (f) {
-        return '<div class="row between mt6"><span>' + f[1] + ' · ' + (m.look[f[0]] || '정해지지 않음') + '</span><button class="btn sm" onclick="A(\'monsterEditNow\',\'' + f[0] + '\')">바꾼다</button></div>';
-      }).join('') + '</div>' +
-      '<button class="btn wide mt10" onclick="A(\'monsterEnterWorld\')">세상으로 나간다</button>' +
-      '<button class="btn ghost wide mt10" onclick="go(\'village\')">마을로</button>';
+      '<div class="small">세상의 반응 · ' + react.kind + ' · ' + esc2(react.text) + '</div></div>' +
+      '<div class="grid2 mt8"><button class="btn" onclick="go(\'monsterlook\')">몸 고치기</button><button class="btn ghost" onclick="ACT.mnAgain()">다른 몬스터</button></div>' +
+      '<button class="btn gold wide mt10" onclick="A(\'monsterEnterWorld\')">이 몬스터로 세상에 나간다</button>' +
+      '<button class="btn ghost wide mt6" onclick="go(\'path\')">사람으로 돌아간다</button></div>';
   };
+  ACT.mnName = function (v) { var s = String(v || '').trim(); if (s) { G.name = s; toast('이름을 ' + s + '(으)로 정했다'); } };
   ACT.monsterPickNow = function (id) { var r = monsterPick(id); toast(r.msg); render(); };
+  ACT.monsterPickMonNow = function (id) { var r = monsterPickMon(id); toast(r.msg); render(); };
+  ACT.mnAgain = function () { if (G) G.monster = null; UI.mnTab = '종족'; render(); };
   ACT.monsterEditNow = function (f) {
     var m = M(); if (!m) { toast('몬스터가 아니다'); return; }
     var x = FIELDS.filter(function (y) { return y[0] === f; })[0];
     var cur = x[2].indexOf(m.look[f]); var next = x[2][(cur + 1) % x[2].length];
     var r = monsterEdit(f, next); toast(r.msg); render();
   };
-  ACT.monsterEnterWorld = function () { G.flags.monster = 1; enterStory('a1_01'); };
+  ACT.monsterEnterWorld = function () {
+    G.flags.monster = 1;
+    if (window.peoplePrefetch) peoplePrefetch();
+    G.hp = hpMax(); G.mp = mpMax();
+    enterStory('a1_01');
+  };
 })();

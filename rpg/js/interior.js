@@ -16,21 +16,18 @@
   function LN(x1, y1, x2, y2, st, sw, o) { return '<line x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) + '" stroke="' + st + '" stroke-width="' + sw + '" stroke-linecap="round"' + (o ? ' ' + o : '') + '/>'; }
   function TX(x, y, t, fs, fill, o) { return '<text x="' + r1(x) + '" y="' + r1(y) + '" text-anchor="middle" font-size="' + (fs || 10) + '" font-weight="700" fill="' + (fill || '#f6e8cc') + '" stroke="#160f0a" stroke-width="2.6" paint-order="stroke"' + (o ? ' ' + o : '') + '>' + esc(t) + '</text>'; }
 
-  /* 손님·주인 그림 */
+  /* 손님·주인 그림: 지도·전투와 같은 붓그림 전신 */
+  var FIGSET = ['img/btl/raider.png', 'img/btl/ally-guard.png', 'img/btl/ally-archer.png', 'img/btl/ally-priest.png'];
   function figureAt(x, y, s, col, face) {
-    var skin = '#e6c49a', hair = '#33251c';
-    var s2 = E(x, y + 1.2, 6.4 * s, 2.4 * s, 'rgba(0,0,0,.4)');
-    s2 += '<path d="M' + r1(x - 5 * s) + ',' + r1(y - .6 * s) + ' q0,' + r1(-10.5 * s) + ' ' + r1(5 * s) + ',' + r1(-11.4 * s) + ' q' + r1(5 * s) + ',' + r1(.9 * s) + ' ' + r1(5 * s) + ',' + r1(11.4 * s) + ' z" fill="' + col + '"/>';
-    s2 += '<path d="M' + r1(x - 5 * s) + ',' + r1(y - 6 * s) + ' q' + r1(5 * s) + ',' + r1(2.2 * s) + ' ' + r1(10 * s) + ',0" fill="none" stroke="' + sh(col, .75) + '" stroke-width="' + r1(1 * s) + '"/>';
-    s2 += C(x, y - 14.4 * s, 4.3 * s, skin);
-    s2 += '<path d="M' + r1(x - 4.4 * s) + ',' + r1(y - 15.6 * s) + ' q' + r1(-1 * s) + ',' + r1(5 * s) + ' ' + r1(1.4 * s) + ',' + r1(7.6 * s) + ' q' + r1(-4 * s) + ',' + r1(-3.4 * s) + ' ' + r1(-2.6 * s) + ',' + r1(-6.6 * s) + ' z" fill="' + hair + '"/>';
-    s2 += '<path d="M' + r1(x - 4 * s) + ',' + r1(y - 17 * s) + ' q' + r1(4 * s) + ',' + r1(-3.2 * s) + ' ' + r1(8 * s) + ',0" fill="' + hair + '"/>';
-    if (face !== false) {
-      s2 += '<circle cx="' + r1(x - 1.5 * s) + '" cy="' + r1(y - 14.6 * s) + '" r="' + r1(.7 * s) + '" fill="#33251c"/>';
-      s2 += '<circle cx="' + r1(x + 1.5 * s) + '" cy="' + r1(y - 14.6 * s) + '" r="' + r1(.7 * s) + '" fill="#33251c"/>';
-      s2 += '<path d="M' + r1(x - 1.2 * s) + ',' + r1(y - 12.4 * s) + ' q' + r1(1.2 * s) + ',' + r1(.9 * s) + ' ' + r1(2.4 * s) + ',0" fill="none" stroke="#a4695a" stroke-width="' + r1(.8 * s) + '"/>';
-    }
-    return s2;
+    var h = 19 * s, w = h * .52;
+    var idx = 0;
+    var key = String(col || '');
+    for (var i = 0; i < key.length; i++) idx = (idx * 31 + key.charCodeAt(i)) % FIGSET.length;
+    var src = FIGSET[idx] || FIGSET[0];
+    if (face === 'mon') src = window.figUrl ? window.figUrl('goblin') : 'img/btl/goblin.png';
+    var out = '<ellipse cx="' + r1(x) + '" cy="' + r1(y) + '" rx="' + r1(5.6 * s) + '" ry="' + r1(1.8 * s) + '" fill="rgba(0,0,0,.4)"/>';
+    out += '<image href="' + src + '" x="' + r1(x - w / 2) + '" y="' + r1(y - h) + '" width="' + r1(w) + '" height="' + r1(h) + '" preserveAspectRatio="xMidYMax meet"/>';
+    return out;
   }
 
   function kindInfo(fac, k) {

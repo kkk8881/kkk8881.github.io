@@ -641,16 +641,14 @@
     ctx.translate(0, bob);
     var sc = TS / 22;
     ctx.scale(sc, sc);
-    if (L && window.lookMini) {
-      // lookMini는 SVG 문자열이므로 캔버스에는 간단한 형태로 그린다
-      var body = L.clothColor || '#3f5070';
-      if (L.cape !== '없음') { ctx.fillStyle = L.capeColor || '#7a3a32'; ctx.beginPath(); ctx.ellipse(0, -6, 7, 10, 0, 0, 7); ctx.fill(); }
-      ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, -8, 5, 8, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = L.skin || '#e8c9a0'; ctx.beginPath(); ctx.arc(0, -19, 4.2, 0, 7); ctx.fill();
-      ctx.fillStyle = L.hair || '#3a2a20'; ctx.beginPath(); ctx.arc(0, -21, 4.2, Math.PI, 0); ctx.fill();
-      if (L.helm === '투구') { ctx.fillStyle = '#8a94a2'; ctx.beginPath(); ctx.arc(0, -20, 4.6, Math.PI, 0); ctx.fill(); }
-      if (L.weapon && L.weapon !== '없음') { ctx.strokeStyle = L.weapon === '지팡이' ? '#7a5aa8' : '#cfd6dc'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(6, -4); ctx.lineTo(8, -18); ctx.stroke(); }
+    /* 전투·들판과 같은 붓그림 전신을 캔버스에 그린다 */
+    var figSrc = window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png';
+    if (!window.__hfImg || window.__hfSrc !== figSrc) {
+      window.__hfImg = new Image(); window.__hfImg.src = figSrc; window.__hfSrc = figSrc;
     }
+    var him = window.__hfImg;
+    if (him && him.complete && him.naturalWidth) ctx.drawImage(him, -6, -22, 12, 22);
+    else { ctx.fillStyle = '#8a6a4a'; ctx.beginPath(); ctx.ellipse(0, -8, 5, 8, 0, 0, 7); ctx.fill(); }
     ctx.restore();
     // 광산 전체에 바위 빛을 살짝 덮어 칸 경계를 눅인다
     if (isMine) {

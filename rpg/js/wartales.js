@@ -81,6 +81,12 @@
     } catch (e) { }
     return out;
   }
+  function raceLabel() {
+    if (!G) return '사람';
+    if (G.monster) return '몬스터';
+    if (G.race && G.race !== 'human' && window.raceById && window.RACES) { var r = raceById(G.race); if (r) return r.name; }
+    return '사람';
+  }
   function renderParty(sc) {
     var list = companions();
     var cap = 40 + (G.level || 1) * 4;
@@ -92,7 +98,7 @@
     list.forEach(function (c) {
       h += '<div class="ptcard"><div class="ptface">' + (c.me ? '<img src="img/map/char-hero.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 16%">' : (c.look ? faceSvg(c.look) : '')) + '</div>' +
         '<div class="ptmain"><div class="ptname">' + esc(c.name) + ' · ' + esc(c.job) + '</div>' +
-        '<div class="ptsub">' + c.lv + '단계 · ' + (c.beast ? '짐승' : '사람') + (c.me ? ' · 나' : '') + '</div>' +
+        '<div class="ptsub">' + c.lv + '단계 · ' + (c.beast ? '짐승' : raceLabel()) + (c.me ? ' · 나' : '') + '</div>' +
         '<div class="ptbars"><div class="ptbar ar"><i style="width:' + r1(cl(c.ar * 5, 0, 100)) + '%"></i></div>' +
         '<div class="ptbar"><i style="width:' + r1(cl(c.hp / c.hpm * 100, 0, 100)) + '%"></i></div></div>' +
         '<div class="ptsub">방어구 ' + Math.round(c.ar) + ' · 체력 ' + Math.max(0, Math.round(c.hp)) + '/' + Math.round(c.hpm) + '</div></div></div>';
@@ -132,7 +138,7 @@
       '<button class="btn" onclick="go(\'codex\')">도감</button><button class="btn" onclick="go(\'quest\')">의뢰</button>' +
       '<button class="btn" onclick="go(\'ach\')">업적</button><button class="btn" onclick="go(\'tales\')">이야기 서고</button>' +
       '<button class="btn" onclick="go(\'world\')">도시·던전</button><button class="btn" onclick="go(\'mapfull\')">큰 지도</button>' +
-      '<button class="btn" onclick="go(\'hero\')">내 모습</button><button class="btn" onclick="go(\'monster\')">몬스터 모습</button>' +
+      '<button class="btn" onclick="go(\'hero\')">내 모습</button><button class="btn" onclick="go(\'monsterlook\')">몬스터 모습</button>' +
       '</div><div class="sechead"><span>지금</span></div>' +
       '<div class="card"><h3>' + esc(REG[G.place] ? REG[G.place].name : '') + '</h3><div class="small">' + G.day + '일째 ' + G.season + ' · ' + G.hour + '시 · ' + G.weather + '</div>' +
       '<div class="small">발견한 지명 ' + Object.keys((G.ww && G.ww.seen) || {}).length + '곳</div></div></div>';

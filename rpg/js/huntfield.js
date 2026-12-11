@@ -121,7 +121,7 @@
       '<div class="hfbeasts" id="hfBeasts">' + beasts + '</div>' +
       '<div class="hfmark" id="hfMark"></div>' +
       '<div class="hfengage" id="hfEngage"></div>' +
-      '<div class="hfparty" id="hfParty"><img class="pfig hfhero" src="img/btl/hero.png" alt=""><img class="pfig hfmate a" src="img/btl/ally-archer.png" alt=""><img class="pfig hfmate g" src="img/btl/ally-guard.png" alt=""><img class="pfig hfride" src="img/art/mount-horse.png" alt=""></div>' +
+      '<div class="hfparty" id="hfParty"><img class="pfig hfhero" src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" alt=""><img class="pfig hfmate a" src="img/btl/ally-archer.png" alt=""><img class="pfig hfmate g" src="img/btl/ally-guard.png" alt=""><img class="pfig hfride" src="img/art/mount-horse.png" alt=""></div>' +
       '</div>' +
       '<div class="hfwx" id="hfWx"></div><div class="hfvig"></div>' +
       '<div class="hfplate"><span class="k">' + (night ? '밤' : '낮') + '의 들판 · ' + es(r.name) + '</span>' +
@@ -465,7 +465,9 @@
       t.x = cl(t.x + Math.sin(t.ph) * 1.5 * dt, 5, 95);
       n.style.left = t.x + '%';
       n.classList.add('walk');
-      n.style.transform = 'translateX(-50%) scaleX(' + (Math.cos(t.ph) < 0 ? -1 : 1) + ')';
+      n.style.transform = 'translateX(-50%)';
+      var im = n.querySelector('img');
+      if (im) im.style.transform = 'scaleX(' + (Math.cos(t.ph) < 0 ? -1 : 1) + ')';
       n.setAttribute('data-x', t.x);
     }
   }

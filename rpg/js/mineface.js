@@ -99,7 +99,7 @@
         '<div class="mfveil" id="mfVeil"></div>' +
         '<div class="mfcrush" id="mfCrush"></div>' +
         '<div class="mfminer" id="mfMiner">' +
-          '<img class="mfhero" src="img/btl/hero.png" alt="">' +
+          '<img class="mfhero" src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" alt="">' +
           '<svg class="mfpick" id="mfPick" viewBox="0 0 100 100" aria-hidden="true">' +
             '<path d="M31,92 L63,34" stroke="#4a3120" stroke-width="7.4" stroke-linecap="round" fill="none"/>' +
             '<path d="M31,92 L63,34" stroke="#7d5731" stroke-width="5.2" stroke-linecap="round" fill="none"/>' +

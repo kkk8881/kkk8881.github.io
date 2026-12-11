@@ -36,11 +36,8 @@
   function figure(x, y, s, look, ring) {
     var o = '';
     if (ring) o += '<circle cx="' + rr(x) + '" cy="' + rr(y - 8) + '" r="' + rr(15 * s) + '" fill="none" stroke="#ffb072" stroke-width="2" opacity=".85"/>';
-    if (look.cape) o += '<path d="M' + rr(x - 5 * s) + ',' + rr(y - 13 * s) + ' L' + rr(x + 5 * s) + ',' + rr(y - 13 * s) + ' L' + rr(x + 7 * s) + ',' + rr(y - 2 * s) + ' L' + rr(x - 7 * s) + ',' + rr(y - 2 * s) + ' Z" fill="' + look.cape + '" opacity=".9"/>';
-    o += '<rect x="' + rr(x - 3.6 * s) + '" y="' + rr(y - 13 * s) + '" width="' + rr(7.2 * s) + '" height="' + rr(13 * s) + '" rx="2.4" fill="' + look.cloak + '"/>';
-    o += '<rect x="' + rr(x - 5.4 * s) + '" y="' + rr(y - 11.4 * s) + '" width="' + rr(10.8 * s) + '" height="' + rr(2.6 * s) + '" rx="1.2" fill="' + (window.TMK ? window.TMK.shade(look.cloak, .78) : look.cloak) + '"/>';
-    o += '<circle cx="' + rr(x) + '" cy="' + rr(y - 16 * s) + '" r="' + rr(3.4 * s) + '" fill="' + look.head + '"/>';
-    if (look.weapon) o += '<line x1="' + rr(x + 5 * s) + '" y1="' + rr(y - 4 * s) + '" x2="' + rr(x + 8 * s) + '" y2="' + rr(y - 18 * s) + '" stroke="' + look.weapon + '" stroke-width="' + rr(1.8 * s) + '" stroke-linecap="round"/>';
+    o += '<ellipse cx="' + rr(x) + '" cy="' + rr(y) + '" rx="' + rr(6 * s) + '" ry="' + rr(2 * s) + '" fill="#000" opacity=".4"/>';
+    o += '<image href="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" x="' + rr(x - 6 * s) + '" y="' + rr(y - 20 * s) + '" width="' + rr(12 * s) + '" height="' + rr(20 * s) + '" preserveAspectRatio="xMidYMax meet"/>';
     return o;
   }
   window.tmFigure = figure;
@@ -321,7 +318,7 @@
     if (!opt.nome) {
       var px2 = OX + M.pos[0] * CS + CS / 2, py2 = OY + M.pos[1] * CS + CS - 4;
       s += '<ellipse cx="' + px2 + '" cy="' + (py2 - 2) + '" rx="' + (CS * .27) + '" ry="' + (CS * .10) + '" fill="#000" opacity=".5"/>';
-      s += '<image href="img/btl/hero.png" x="' + (px2 - CS * .34) + '" y="' + (py2 - CS * 1.02) + '" width="' + (CS * .68) + '" height="' + (CS * .98) + '" preserveAspectRatio="xMidYMax meet"/>';
+      s += '<image href="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" x="' + (px2 - CS * .34) + '" y="' + (py2 - CS * 1.02) + '" width="' + (CS * .68) + '" height="' + (CS * .98) + '" preserveAspectRatio="xMidYMax meet"/>';
       s += '<circle cx="' + px2 + '" cy="' + (py2 - CS * .5) + '" r="' + (CS * .42) + '" fill="none" stroke="#ffb072" stroke-width="1" opacity=".4"/>';
     }
     s += '</svg>';

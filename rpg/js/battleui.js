@@ -160,7 +160,7 @@
   /* ── 차례 줄 ──────────────────────────────────────── */
   function strip(B) {
     var chips = [];
-    chips.push('<span class="chip me on" title="내 차례"><i class="mini"><img src="img/btl/hero.png" alt=""></i><b>나</b></span>');
+    chips.push('<span class="chip me on" title="내 차례"><i class="mini"><img src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" alt=""></i><b>나</b></span>');
     (B.allies || []).forEach(function (a, i) {
       var canAct = B.waiting && !B.done && a.hp > 0 && !a.acted;
       chips.push('<span class="chip ally' + (a.hp <= 0 ? ' dead' : (a.acted ? ' done' : '')) + (canAct ? ' todo' : '') + '"' +
@@ -182,7 +182,7 @@
     var pn = Math.max(0, Math.min(5, Math.round(spirit / 20)));
     for (var i = 0; i < 5; i++) pips += '<i class="pip' + (i < pn ? ' on' : '') + '"></i>';
     return '<div class="ucard">' +
-      '<div class="uport"><img src="img/btl/hero.png" alt=""></div>' +
+      '<div class="uport"><img src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" alt=""></div>' +
       '<div class="uinfo"><div class="urow"><b>' + esc(G.name) + '</b><span class="usub">' + G.level + '단계 · ' + esc(REG[G.place] ? REG[G.place].name : '') + '</span></div>' +
       '<div class="btlbar small"><i style="width:' + pct(B.armor / armorMax * 100) + '%"></i><span>방어구 ' + Math.max(0, Math.round(B.armor)) + ' / ' + Math.round(armorMax) + '</span></div>' +
       '<div class="btlbar small hp"><i style="width:' + pct(G.hp / hpMax1 * 100) + '%"></i><span>체력 ' + Math.max(0, Math.ceil(G.hp)) + ' / ' + hpMax1 + '</span></div></div>' +
@@ -294,7 +294,7 @@
     });
 
     var heroUnit = unitHtml({
-      fig: 'img/btl/hero.png', name: esc(G.name), me: 1, hp: G.hp, maxHp: hpMax(),
+      fig: (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png'), name: esc(G.name), me: 1, hp: G.hp, maxHp: hpMax(),
       armor: B.armor, armorMax: B.armorMax, fxWho: 'hero',
       pos: 'left:' + heroLeft + '%;bottom:12%;--h:calc(var(--hA)*1.08)', swing: heroSwing
     });

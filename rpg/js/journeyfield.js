@@ -239,7 +239,7 @@
       '<i class="jvstep" style="left:' + pct(x - 3) + ';bottom:' + pct(by - 1.6) + ';width:10%"></i>' +
       '<img class="jvf a" alt="" src="img/btl/ally-archer.png" style="left:' + pct(x + 12.4) + ';bottom:' + pct(by + 6.4) + ';animation-delay:-.55s">' +
       '<img class="jvf g" alt="" src="img/btl/ally-guard.png" style="left:' + pct(x + 5.6) + ';bottom:' + pct(by + 3.6) + ';animation-delay:-.25s">' +
-      '<img class="jvf front" alt="" src="img/btl/hero.png" style="left:' + pct(x - 3) + ';bottom:' + pct(by) + '">';
+      '<img class="jvf front" alt="" src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" style="left:' + pct(x - 3) + ';bottom:' + pct(by) + '">';
   }
   function mountHtml(mean, x, by, hh) {
     if (mean === 'horse') {
@@ -252,7 +252,7 @@
     if (mean === 'cart') {
       return '<i class="jvmshadow" style="left:' + pct(x + 12) + ';bottom:' + pct(by - 2) + ';width:32%"></i>' +
         '<img class="jvm cart" alt="" src="img/art/mount-cart.png" style="left:' + pct(x - 2) + ';bottom:' + pct(by) + ';height:' + pct(hh * 1.02) + '">' +
-        '<img class="jvf front" alt="" src="img/btl/hero.png" style="left:' + pct(x + 15) + ';bottom:' + pct(by - .8) + ';height:' + pct(hh * 1.02) + '">' +
+        '<img class="jvf front" alt="" src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" style="left:' + pct(x + 15) + ';bottom:' + pct(by - .8) + ';height:' + pct(hh * 1.02) + '">' +
         '<i class="jvhoof h1" style="left:' + pct(x + 4) + ';bottom:' + pct(by - 1) + '"></i>';
     }
     if (mean === 'boat') {
