@@ -1,39 +1,25 @@
-/* ── 여정 화면: 필드를 걷는 큰 화면 + 곁지도 ──────────────────
-   MMORPG 필드처럼 일행이 화면 가운데에 있고, 배경과 길가의 것들
-   (나무·바위·이정표)이 흘러가며 카메라가 일행을 따라간다.
-   한쪽 구석의 작은 지도에 지금 자리 화살표·지나온 길·앞길 점선이 뜬다.
-   걷기·말·수레·배·날개로 갈아탈 수 있고, 속도는 bigmap의 MEANS 값과 맞춘다. */
+/* ── 여정 화면: 비스듬히 내려다보는 길 위 ──────────────────────
+   일행이 짐수레를 끌며 길 위를 걷고, 탈것(걸음·말·수레·배·날개)에 따라
+   걷는 모습과 빠르기가 달라진다. 길가의 행상인·경비병·여행자·강도·
+   짐승도 제 갈 길을 간다. 오른쪽 위 곁지도에 지나온 길과 앞길이 뜬다. */
 (function () {
   'use strict';
 
-  /* 지형 → 그림 */
   var ART = {
-    forest: 'img/bg/forest.jpg', plains: 'img/bg/plains.jpg', steppe: 'img/art/steppe.jpg',
-    snow: 'img/bg/snow.jpg', desert: 'img/art/desert.jpg', swamp: 'img/art/swamp.jpg',
-    mount: 'img/art/mount.jpg', coast: 'img/art/coast.jpg', ash: 'img/art/ash.jpg',
-    ruin: 'img/art/ruin.jpg', lake: 'img/art/lake.jpg'
+    forest: 'forest', plains: 'plains', steppe: 'steppe', snow: 'snow', desert: 'sand',
+    swamp: 'swamp', mount: 'canyon', coast: 'coast', ash: 'ash', ruin: 'ruin', lake: 'lake'
   };
-  /* 지형별로 일행이 서는 자리: [가로 %, 바닥에서 %, 사람 키 %] */
-  var SPOT = {
-    forest: [50, 14, 27], plains: [45, 14, 27], steppe: [35, 14, 27], snow: [49, 13, 26],
-    desert: [38, 14, 27], swamp: [45, 14, 27], mount: [61, 13, 26], coast: [61, 14, 26],
-    ash: [41, 14, 27], ruin: [50, 14, 27], lake: [26, 14, 26]
-  };
-  var WXN = { '맑음': '맑음', '비': '비', '눈': '눈', '안개': '안개', '바람': '바람' };
   var MEANN = { walk: '걷기', horse: '말', cart: '수레', boat: '배', fly: '날개' };
-  /* 탈것 속도: bigmap의 MEANS와 같은 값 (날개만 이 화면에서 더한다) */
   var SPD = { walk: 1, horse: 1.58, cart: .82, boat: 1.18, fly: 2.15 };
 
   function el(id) { return document.getElementById(id); }
   function region(id) { return (window.BIGMAP && BIGMAP.byId) ? BIGMAP.byId[id] : null; }
-  function pct(v) { return (Math.round(v * 10) / 10) + '%'; }
-  /* 받침에 맞춰 '으로/로' */
   function ro(word) {
     var w = String(word || ''), c = w.charCodeAt(w.length - 1);
     if (c < 0xac00 || c > 0xd7a3) return '로';
     return ((c - 0xac00) % 28) === 0 || ((c - 0xac00) % 28) === 8 ? '로' : '으로';
   }
-  function artsOf(terr) { return ART[terr] || ART.plains; }
+  function num(n) { return Math.round(n || 0).toLocaleString('ko-KR'); }
   function terrainAt(x, y) {
     var best = 'plains', bd = 1e9, L = (window.BIGMAP && BIGMAP.list) || [];
     for (var i = 0; i < L.length; i++) {
@@ -59,97 +45,7 @@
     return { x: lp[0], y: lp[1], seg: pts.length - 1 };
   }
 
-  /* ── 길가에 흘러가는 것들 ─────────────────────── */
-  var PROPS = [
-    { src: 'img/art/prop-tree.png', h: 40, b: 2, dur: 30, delay: -4, o: .96 },
-    { src: 'img/art/prop-rock.png', h: 13, b: 1, dur: 17, delay: -11, o: .95 },
-    { src: 'img/art/prop-post.png', h: 17, b: 2, dur: 22, delay: -18, o: .95 },
-    { src: 'img/art/prop-tree.png', h: 26, b: 5, dur: 21, delay: -14, o: .9 },
-    { src: 'img/art/prop-rock.png', h: 8, b: 3, dur: 13, delay: -6, o: .9 },
-    { src: 'img/art/prop-tree.png', h: 18, b: 8, dur: 16, delay: -2, o: .82 }
-  ];
-  var NEAR = [
-    { src: 'img/art/prop-rock.png', h: 26, b: -6, dur: 11, delay: -3, o: .55 },
-    { src: 'img/art/prop-tree.png', h: 62, b: -8, dur: 15, delay: -9, o: .42 }
-  ];
-  function propHtml(list, cls) {
-    return list.map(function (p) {
-      return '<img class="' + cls + '" src="' + p.src + '" alt="" style="height:' + p.h + '%;bottom:' + p.b + '%;' +
-        'opacity:' + p.o + ';animation-duration:calc(' + p.dur + 's / var(--pace,1));animation-delay:' + p.delay + 's">';
-    }).join('');
-  }
-
-  /* 발밑 흙먼지·풀 실루엣 */
-  function groundSvg(terr) {
-    var pal = { forest: '#141b10', plains: '#1a160e', steppe: '#1e1a10', snow: '#20242a', desert: '#241d12', swamp: '#12170f', mount: '#191713', coast: '#141811', ash: '#171310', ruin: '#171712', lake: '#101511' }[terr] || '#16130e';
-    var s = 20260911, rand = function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-    var g1 = '', g2 = '';
-    for (var i = 0; i < 130; i++) {
-      var x = rand() * 1600, h = 8 + rand() * 34, w = 2 + rand() * 3.4;
-      var lean = (rand() - .5) * 12;
-      g1 += 'M' + (x).toFixed(0) + ',150 Q' + (x + lean * .5).toFixed(0) + ',' + (150 - h * .6).toFixed(0) + ' ' + (x + lean).toFixed(0) + ',' + (150 - h).toFixed(0) +
-        ' Q' + (x + lean * .4 + w).toFixed(0) + ',' + (150 - h * .5).toFixed(0) + ' ' + (x + w).toFixed(0) + ',150';
-    }
-    for (var k = 0; k < 24; k++) {
-      var bx = rand() * 1600, by = 132 + rand() * 16, rx = 6 + rand() * 20, ry = 2 + rand() * 5;
-      g2 += '<ellipse cx="' + bx.toFixed(0) + '" cy="' + by.toFixed(0) + '" rx="' + rx.toFixed(0) + '" ry="' + ry.toFixed(0) + '"/>';
-    }
-    var grass = '<path d="' + g1 + '" fill="' + pal + '"/>';
-    var rocks = '<g fill="' + pal + '">' + g2 + '</g>';
-    return '<svg viewBox="0 0 1600 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
-      '<g opacity=".92">' + grass + '</g>' +
-      '<g transform="translate(1600,0)" opacity=".92">' + grass + '</g>' +
-      rocks + '<g transform="translate(1600,0)">' + rocks + '</g></svg>';
-  }
-
-  function wxIcon(w) {
-    if (w === '비') return '<svg class="wxi" viewBox="0 0 16 16" fill="none" stroke="#bcd3e0" stroke-width="1.2"><path d="M3.4 9.6a2.6 2.6 0 0 1 .3-5.1A3.4 3.4 0 0 1 9.9 5a2.3 2.3 0 0 1 .4 4.6"/><path d="M5 12.2l-.7 2M8 12.2l-.7 2M11 12.2l-.7 2"/></svg>';
-    if (w === '눈') return '<svg class="wxi" viewBox="0 0 16 16" fill="none" stroke="#cfe4ef" stroke-width="1.1"><path d="M8 2v12M2.8 5l10.4 6M13.2 5L2.8 11"/><path d="M8 4.4l1.4-1.2M8 4.4L6.6 3.2M8 11.6l1.4 1.2M8 11.6l-1.4 1.2"/></svg>';
-    if (w === '안개') return '<svg class="wxi" viewBox="0 0 16 16" fill="none" stroke="#c3cbc9" stroke-width="1.2"><path d="M2.4 5.4h11.2M3.6 8.2h8.8M2.8 11h10.4"/></svg>';
-    if (w === '바람') return '<svg class="wxi" viewBox="0 0 16 16" fill="none" stroke="#cfd8d2" stroke-width="1.2"><path d="M2 6h7.2a2 2 0 1 0-2-2"/><path d="M2.6 9.6h5.6a1.9 1.9 0 1 1-1.9 1.9"/></svg>';
-    return '<svg class="wxi" viewBox="0 0 16 16" fill="none" stroke="#f0d79a" stroke-width="1.2"><circle cx="8" cy="8" r="3"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M12.5 3.5l-1.1 1.1M4.6 11.4l-1.1 1.1"/></svg>';
-  }
-
-  function tpl() {
-    return '<div class="jv3">' +
-      '<section class="jvstage" id="jvStage">' +
-        '<div class="jvworld" id="jvWorld"><div class="jvpic" id="jvPicA"></div><div class="jvpic" id="jvPicB"></div></div>' +
-        '<div class="jvhaze"></div>' +
-        '<div class="jvprops" id="jvProps">' + propHtml(PROPS, 'jvp') + '</div>' +
-        '<div class="jvground" id="jvGround"></div>' +
-        '<div class="jvwalk" id="jvWalk"></div>' +
-        '<div class="jvnear" id="jvNear">' + propHtml(NEAR, 'jvn') + '</div>' +
-        '<div class="jvclouds" id="jvClouds"><i style="top:6%;animation-duration:34s;animation-delay:-4s"></i><i style="top:22%;height:18%;animation-duration:46s;animation-delay:-22s"></i><i style="top:40%;height:13%;width:42%;animation-duration:28s;animation-delay:-12s"></i></div>' +
-        '<div class="jvlight"></div><div class="jvwarm"></div><div class="jvsun"></div><div class="jvstars"></div>' +
-        '<div class="jvwx" id="jvWx"></div>' +
-        '<div class="jvplate"><span class="k" id="jvK">길 위 · 걷기</span><b id="jvTitle">…로</b><span class="d" id="jvSub"></span></div>' +
-        '<div class="jvwxc" id="jvWxc">' + wxIcon('맑음') + '<b id="jvWxN">맑음</b><i>·</i><span id="jvHour">저녁</span><i>·</i><span id="jvTerr">들판</span></div>' +
-        '<div class="jvprog"><div class="jvprogline"><i id="jvBar"></i><b id="jvMark"></b></div>' +
-          '<div class="jvprogtxt"><span><b id="jvKm">0</b> / <span id="jvKmAll">0</span>킬로미터</span><em id="jvPace">오늘 0킬로미터</em></div></div>' +
-        '<div class="jvact" id="jvAct"></div>' +
-        '<div class="jvmini"><div class="jvminitop"><span>가던 길</span><em id="jvMiniKm"></em></div>' +
-          '<div class="jvminibox"><div id="jvMap"></div>' +
-            '<svg class="jvroute" id="jvRoute" xmlns="http://www.w3.org/2000/svg"></svg>' +
-            '<div class="jvcompass">북</div>' +
-            '<div class="bmscale"><i id="bmScaleBar"></i><span id="bmScaleTxt"></span></div>' +
-          '</div></div>' +
-      '</section>' +
-      '<aside class="jvside">' +
-        '<div class="jvhead"><span class="k">길 위</span><h3 id="jvHeadT">…로</h3><div class="jvrem" id="jvRem"></div></div>' +
-        '<div class="jvmounts" id="jvMounts"></div>' +
-        '<div class="jvstats" id="jvStats"></div>' +
-        '<div class="jvbtns"><div class="grid2"><button class="btn gold" id="jvStep" onclick="A(\'bmStep\')">하루 걷기</button>' +
-        '<button class="btn" id="jvRun" onclick="A(\'bmRun\')">자동으로 간다</button></div>' +
-        '<div class="grid3 mt6"><button class="btn ghost sm" onclick="A(\'jvTrot\')" id="jvTrot">빠르게</button>' +
-        '<button class="btn ghost sm" onclick="A(\'bmNight\')">밤길</button>' +
-        '<button class="btn ghost sm" onclick="A(\'bmRest\')">하루 묵기</button></div>' +
-        '<div class="grid2 mt6"><button class="btn ghost sm" onclick="A(\'bmBuy\')">보급 5일</button>' +
-        '<button class="btn ghost sm" onclick="A(\'bmStop\')">길에서 멈춘다</button></div></div>' +
-        '<div class="jvlog" id="jvLog"></div>' +
-      '</aside></div>';
-  }
-
-  /* ── 곁지도: 길 전체가 들어오게 맞춘다 ─────────────── */
+  /* ── 곁지도 ───────────────────────────────── */
   function fitMini() {
     var j = G.journey, pts = j && j.pts; if (!pts || pts.length < 2) return;
     if (!window.BIGMAP || !BIGMAP.BW) return;
@@ -167,8 +63,6 @@
     var svg = document.querySelector('#jvMap svg.bmmap');
     if (svg && BIGMAP.viewBox) svg.setAttribute('viewBox', BIGMAP.viewBox().map(function (v) { return Math.round(v * 100) / 100; }).join(' '));
   }
-
-  /* 내 자리 화살표가 있는 곁지도 길 */
   function drawMiniRoute() {
     var svg = el('jvRoute'), j = G.journey;
     if (!svg || !j || !window.BIGMAP || !BIGMAP.viewBox) return;
@@ -201,7 +95,6 @@
       out += '<circle cx="' + to.x + '" cy="' + to.y + '" r="' + s * 6 + '" fill="none" stroke="#f3dfb4" stroke-width="' + s * 1.2 + '" opacity=".8"/>';
       out += '<circle cx="' + to.x + '" cy="' + to.y + '" r="' + s * 2 + '" fill="#f3dfb4"/>';
     }
-    /* 지금 자리 화살표: 가는 쪽을 본다 */
     var nxt = pts[Math.min(pts.length - 1, (pos.seg || 0) + 1)] || pts[pts.length - 1] || pos;
     var ang = Math.atan2(nxt[1] - pos.y, nxt[0] - pos.x) * 180 / Math.PI + 90;
     out += '<g transform="translate(' + pos.x + ',' + pos.y + ') rotate(' + ang.toFixed(1) + ')">' +
@@ -210,193 +103,182 @@
     svg.innerHTML = out;
   }
 
-  /* ── 그림·사람·탈것 ─────────────────────────────── */
-  var curArt = null;
-  function paintArt(terr) {
-    if (terr === curArt) return;
-    var src = artsOf(terr);
-    var A = el('jvPicA'), B = el('jvPicB');
-    if (!A || !B) return;
-    curArt = terr;
-    if (!A.classList.contains('on')) {
-      A.style.backgroundImage = 'url("' + src + '")'; A.classList.add('on');
-      B.style.backgroundImage = 'url("' + src + '")';
-    } else {
-      B.style.backgroundImage = 'url("' + src + '")';
-      B.classList.add('on');
-      setTimeout(function () {
-        A.style.backgroundImage = 'url("' + src + '")';
-        B.classList.remove('on');
-      }, 1200);
+  /* ── 장면 ─────────────────────────────────── */
+  function sceneFor(j) {
+    var W = 56, H = 130;
+    var terr = terrainAt((posAt(Math.max(0, j.km - j.left)) || {}).x || 0, (posAt(Math.max(0, j.km - j.left)) || {}).y || 0);
+    var reg = ART[terr] || 'plains';
+    var R = rng('jv|' + reg + '|' + (j.mean || 'walk'));
+    var actors = [];
+    /* 길가 나무·풀 */
+    for (var i = 0; i < 46; i++) {
+      var side = R() < 0.5 ? -1 : 1;
+      var x = W / 2 + side * (7 + R() * 18);
+      if (x < 2 || x > W - 2) continue;
+      var pine = reg === 'forest' || reg === 'snow' || reg === 'canyon';
+      actors.push({ kind: 'tree', src: pine ? 'img/iso/tree-pine.png' : 'img/iso/tree-oak.png', x: x, y: R() * H, h: 4.2 + R() * 3, dir: 1, a: 0.95 });
     }
-    var gr = el('jvGround');
-    if (gr) gr.innerHTML = groundSvg(terr);
+    for (var b = 0; b < 26; b++) {
+      actors.push({ kind: 'bush', src: 'img/iso/bush.png', x: 3 + R() * (W - 6), y: R() * H, h: 0.7 + R() * 0.6, dir: 1, a: 0.9 });
+    }
+    for (var r2 = 0; r2 < 9; r2++) {
+      actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: 3 + R() * (W - 6), y: R() * H, h: 0.6 + R() * 0.7, dir: 1, a: 0.92 });
+    }
+    /* 길 위의 사람들 */
+    var walkers = [
+      { src: 'img/npc/sp-pilgrim.png', n: '여행자', h: 1.7, speed: 0.7 },
+      { src: 'img/npc/npc-merchant.png', n: '행상인', h: 1.72, speed: 0.62 },
+      { src: 'img/npc/npc-guard.png', n: '경비병', h: 1.78, speed: 0.8 }
+    ];
+    for (var w = 0; w < 6; w++) {
+      var wk = walkers[Math.floor(R() * walkers.length)];
+      actors.push({
+        kind: 'npc', src: wk.src, x: W / 2 + (R() - 0.5) * 5, y: R() * H, h: wk.h,
+        wander: 1.6, speed: wk.speed, dir: R() < 0.5 ? -1 : 1, moving: 1, phase: R() * 6
+      });
+    }
+    if (reg === 'forest' || reg === 'steppe' || reg === 'plains') {
+      for (var a2 = 0; a2 < 3; a2++) {
+        actors.push({ kind: 'npc', src: 'img/btl/deer.png', x: W / 2 + (R() < 0.5 ? -1 : 1) * (9 + R() * 12), y: R() * H, h: 1.5, wander: 3, speed: 0.4, dir: 1, moving: 0, phase: R() * 6 });
+      }
+    }
+    return { W: W, H: H, actors: actors, region: reg };
   }
+  function rng(s) { var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 2147483647; if (!x) x = 13; return function () { x = x * 16807 % 2147483647; return (x - 1) / 2147483646; }; }
 
-  function walkersHtml(x, by, hh) {
-    return '<i class="jvstep" style="left:' + pct(x + 12.6) + ';bottom:' + pct(by + 5.0) + ';width:7%"></i>' +
-      '<i class="jvstep" style="left:' + pct(x + 6.2) + ';bottom:' + pct(by + 2.4) + ';width:8.4%"></i>' +
-      '<i class="jvstep" style="left:' + pct(x - 3) + ';bottom:' + pct(by - 1.6) + ';width:10%"></i>' +
-      '<img class="jvf a" alt="" src="img/btl/ally-archer.png" style="left:' + pct(x + 12.4) + ';bottom:' + pct(by + 6.4) + ';animation-delay:-.55s">' +
-      '<img class="jvf g" alt="" src="img/btl/ally-guard.png" style="left:' + pct(x + 5.6) + ';bottom:' + pct(by + 3.6) + ';animation-delay:-.25s">' +
-      '<img class="jvf front" alt="" src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" style="left:' + pct(x - 3) + ';bottom:' + pct(by) + '">';
-  }
-  function mountHtml(mean, x, by, hh) {
-    if (mean === 'horse') {
-      return '<i class="jvmshadow" style="left:' + pct(x + 9) + ';bottom:' + pct(by - 2) + ';width:26%"></i>' +
-        '<img class="jvm horse2" alt="" src="img/art/mount-horse.png" style="left:' + pct(x + 21) + ';bottom:' + pct(by + 2.2) + ';height:' + pct(hh * .8) + '">' +
-        '<img class="jvm horse1" alt="" src="img/art/mount-horse.png" style="left:' + pct(x - 6) + ';bottom:' + pct(by) + ';height:' + pct(hh * 1.18) + '">' +
-        '<i class="jvhoof h1" style="left:' + pct(x + 2) + ';bottom:' + pct(by - 1) + '"></i>' +
-        '<i class="jvhoof h2" style="left:' + pct(x + 9) + ';bottom:' + pct(by - 1) + '"></i>';
-    }
-    if (mean === 'cart') {
-      return '<i class="jvmshadow" style="left:' + pct(x + 12) + ';bottom:' + pct(by - 2) + ';width:32%"></i>' +
-        '<img class="jvm cart" alt="" src="img/art/mount-cart.png" style="left:' + pct(x - 2) + ';bottom:' + pct(by) + ';height:' + pct(hh * 1.02) + '">' +
-        '<img class="jvf front" alt="" src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" style="left:' + pct(x + 15) + ';bottom:' + pct(by - .8) + ';height:' + pct(hh * 1.02) + '">' +
-        '<i class="jvhoof h1" style="left:' + pct(x + 4) + ';bottom:' + pct(by - 1) + '"></i>';
-    }
-    if (mean === 'boat') {
-      var bx = 22, bby = 6;
-      return '<img class="jvm boat flip" alt="" src="img/art/mount-boat.png" style="left:' + pct(bx) + ';bottom:' + pct(bby) + ';height:' + pct(hh * 1.12) + '">' +
-        '<i class="jvwake a" style="left:' + pct(bx - 6) + ';bottom:' + pct(bby + 1) + '"></i>' +
-        '<i class="jvwake b" style="left:' + pct(bx + 22) + ';bottom:' + pct(bby + 1) + '"></i>';
-    }
-    if (mean === 'fly') {
-      return '<i class="jvflyshadow" style="left:' + pct(x + 6) + ';bottom:6%"></i>' +
-        '<img class="jvm fly flip" alt="" src="img/art/mount-griffin.png" style="left:' + pct(x - 4) + ';bottom:46%;height:' + pct(hh * .95) + '">';
-    }
-    return walkersHtml(x, by, hh);
-  }
-
-  function paintParty(mean, terr) {
-    var w = el('jvWalk'); if (!w) return;
-    var key = mean + '|' + terr;
-    if (w.dataset.k === key) return;
-    w.dataset.k = key;
-    var spot = SPOT[terr] || SPOT.plains;
-    w.innerHTML = mountHtml(mean, spot[0], spot[1], spot[2]);
-    var st = el('jvStage');
-    if (st) st.setAttribute('data-mean', mean);
-  }
-
-  function paintWx(w) {
-    var host = el('jvWx'); if (!host) return;
-    var key = (w || '맑음') + '|' + (curArt || '');
-    if (host.dataset.k === key) return;
-    host.dataset.k = key;
-    var h = '';
-    if (w === '비') h = '<div class="rain"></div><div class="rain b"></div>';
-    else if (w === '눈') h = '<div class="snow a"></div><div class="snow b"></div>';
-    else if (w === '안개') h = '<div class="fog"></div><div class="fog b"></div>';
-    else if (w === '바람') h = '<div class="wind"></div><div class="dust"></div>';
-    else h = '<div class="dust"></div>';
-    host.innerHTML = h;
-    var st = el('jvStage'); if (st) st.setAttribute('data-wx', w || '맑음');
-  }
-
-  function lightOf() {
+  function tpl() {
     var j = G.journey;
-    if (UI.jvCamp) return 'night';
-    if (j.night) return 'night';
-    var f = Math.min(1, Math.max(0, (Date.now() - (UI.jvT || Date.now())) / 21000));
-    if (f < .14) return 'dawn';
-    if (f < .52) return 'day';
-    if (f < .84) return 'dusk';
-    return 'evening';
-  }
-  function hourName() {
-    if (UI.jvCamp) return '밤 · 야영';
-    if (G.journey && G.journey.night) return '밤길';
-    var L = lightOf();
-    return ({ dawn: '새벽', day: '낮', dusk: '해질녘', evening: '저녁', night: '밤' })[L] || '낮';
+    return '<div class="isowrap jvw">' +
+      '<section class="isostage" id="jvStage">' +
+      '<div class="isoplate" style="max-width:58%"><span class="k" id="jvK">길 위 · 걷기</span>' +
+      '<b id="jvTitle">…</b><span class="d" id="jvSub"></span></div>' +
+      (j.night ? '<div class="jvnighttag">밤길</div>' : '') +
+      '<div class="jvmini"><div class="jvminitop"><span>가던 길</span><em id="jvMiniKm"></em></div>' +
+      '<div class="jvminibox"><div id="jvMap"></div><svg class="jvroute" id="jvRoute" xmlns="http://www.w3.org/2000/svg"></svg>' +
+      '<div class="jvcompass">북</div></div></div>' +
+      '<div class="jvwxc" id="jvWxc"><b id="jvWxN">맑음</b><i>·</i><span id="jvHour">낮</span><i>·</i><span id="jvTerr">들판</span></div>' +
+      '<div class="jvprog2"><div class="jvbar2"><i id="jvBar"></i><b id="jvMark"></b></div>' +
+      '<div class="jvtxt2"><span><b id="jvKm">0</b> / <span id="jvKmAll">0</span>킬로미터</span><em id="jvPace">아직 걷기 전</em></div></div>' +
+      '<div class="isoctl isoui" id="jvMounts"></div>' +
+      '</section>' +
+      '<aside class="isoside">' +
+      '<div class="isosh"><span class="k">길 위</span><h3 id="jvHeadT">…</h3>' +
+      '<div class="isorem"><b id="jvLeft"></b><span>킬로미터 남음</span><em id="jvDayTxt"></em></div></div>' +
+      '<div class="isosec">탈것</div><div class="jvmounts2" id="jvMountList"></div>' +
+      '<div class="isosec">길과 몸</div><div class="jvstat2" id="jvStats"></div>' +
+      '<div class="isobtns2">' +
+      '<div class="grid2"><button class="btn gold" id="jvStep" onclick="A(\'bmStep\')">하루 걷기</button>' +
+      '<button class="btn" id="jvRun" onclick="A(\'bmRun\')">자동으로 간다</button></div>' +
+      '<div class="grid3 mt6"><button class="btn ghost sm" onclick="A(\'jvTrot\')">빠르게</button>' +
+      '<button class="btn ghost sm" onclick="A(\'bmNight\')">밤길</button>' +
+      '<button class="btn ghost sm" onclick="A(\'bmRest\')">하루 묵기</button></div>' +
+      '<div class="grid2 mt6"><button class="btn ghost sm" onclick="A(\'bmBuy\')">보급 5일</button>' +
+      '<button class="btn ghost sm" onclick="A(\'bmStop\')">길에서 멈춘다</button></div></div>' +
+      '<div class="isosec">기록</div><div class="jvlog2" id="jvLog"></div>' +
+      '</aside></div>';
   }
 
   function mountBar() {
     var j = G.journey, host = el('jvMounts'); if (!host || !j) return;
     var atPort = /port/.test((region(G.place) || {}).kind || '');
     var list = [['walk', '걷기'], ['horse', '말'], ['cart', '수레'], ['fly', '날개']];
-    if ((atPort || j.mean === 'boat' || j.path && (region(j.to) || {}).kind === 'port') && j.mean !== 'boat') list.push(['boat', '배']);
-    else if (j.mean === 'boat') list.push(['boat', '배']);
-    host.innerHTML = '<span class="k">탈것</span>' + list.map(function (m) {
-      return '<button class="jvmbtn' + (j.mean === m[0] ? ' on' : '') + '" onclick="A(\'jvMount\',\'' + m[0] + '\')">' + m[1] + '</button>';
-    }).join('') + '<em>' + (j.mean === 'walk' ? '걸어서 가는 중' : MEANN[j.mean] + ro(MEANN[j.mean]) + ' 가는 중') + '</em>';
+    if (atPort || j.mean === 'boat') list.push(['boat', '배']);
+    host.innerHTML = list.map(function (m) {
+      return '<button class="' + (j.mean === m[0] ? 'on' : '') + '" onclick="A(\'jvMount\',\'' + m[0] + '\')">' + m[1] + '</button>';
+    }).join('');
+    var lst = el('jvMountList');
+    if (lst) lst.innerHTML = list.map(function (m) {
+      return '<button class="jvm2' + (j.mean === m[0] ? ' on' : '') + '" onclick="A(\'jvMount\',\'' + m[0] + '\')">' + m[1] + '</button>';
+    }).join('');
+  }
+  function statsHtml() {
+    var j = G.journey;
+    function bar(label, v, max, cls) {
+      var pc = Math.max(0, Math.min(100, Math.round((v || 0) / Math.max(1, max) * 100)));
+      return '<div class="isob"><span>' + label + '</span><i><b class="' + (cls || '') + '" style="width:' + pc + '%"></b></i><em>' + Math.round(v || 0) + '</em></div>';
+    }
+    return bar('식량', j.food, 10) + bar('물', j.water, 10, 'mp') + bar('기력', j.fatigue, 100, 'hg') +
+      bar('체력', G.hp, (window.eff ? eff().hp : 100)) + bar('배부름', G.hunger, 100, 'hg');
+  }
+  function hourName() {
+    if (UI.jvCamp) return '밤 · 야영';
+    if (G.journey && G.journey.night) return '밤길';
+    var f = Math.min(1, Math.max(0, (Date.now() - (UI.jvT || Date.now())) / 21000));
+    return f < .14 ? '새벽' : f < .52 ? '낮' : f < .84 ? '해질녘' : '저녁';
   }
 
   function sync() {
     var j = G.journey; if (!j) return;
-    var st = el('jvStage'); if (!st) return;
+    var sc = ISO.scene();
     var walked = Math.max(0, j.km - j.left);
-    var fr = region(j.from) || { x: 0, y: 0 };
-    var p = posAt(walked) || { x: fr.x, y: fr.y };
-    var terr = terrainAt(p.x, p.y);
-    paintArt(terr);
-    paintParty(j.mean || 'walk', terr);
-    paintWx(G.weather);
-    st.setAttribute('data-light', lightOf());
-    st.classList.toggle('fast', !!UI.jRun);
-    st.classList.toggle('run', !!j.run);
-    st.style.setProperty('--pace', ({ walk: 1, horse: 1.7, cart: .82, boat: .95, fly: 2.2 }[j.mean] || 1) * (j.run ? 1.3 : 1));
-
     var to = region(j.to);
     var tname = to ? to.name : '…';
     var known = !!(G.ww && G.ww.seen && G.ww.seen[j.to]);
     var dest = known ? tname : '안개 너머';
-    var tt = el('jvTitle'), ht = el('jvHeadT');
-    if (tt) tt.textContent = dest + ro(dest);
-    if (ht) ht.textContent = dest + ro(dest);
-    var k = el('jvK');
-    if (k) k.textContent = '길 위 · ' + (MEANN[j.mean] || '걷기') + (j.run ? ' · 빠르게' : '') + (j.off ? ' · 길 밖' : '');
-    var tEl = el('jvTerr'); if (tEl) tEl.textContent = (BIGMAP.terrain[terr] || { n: '들판' }).n;
-    var wn = el('jvWxN'); if (wn) wn.textContent = WXN[G.weather] || G.weather || '맑음';
-    var wxc = el('jvWxc');
-    if (wxc && wxc.dataset.w !== G.weather) {
-      wxc.dataset.w = G.weather;
-      wxc.innerHTML = wxIcon(G.weather) + '<b id="jvWxN">' + (WXN[G.weather] || G.weather) + '</b><i>·</i><span id="jvHour">' + hourName() + '</span><i>·</i><span id="jvTerr">' + (BIGMAP.terrain[terr] || { n: '들판' }).n + '</span>';
-    }
-    var hEl = el('jvHour'); if (hEl) hEl.textContent = hourName();
-
-    var pctv = j.km ? Math.min(100, walked / j.km * 100) : 0;
+    var t1 = el('jvTitle'), h1 = el('jvHeadT'), k1 = el('jvK');
+    if (t1) t1.textContent = dest + ro(dest);
+    if (h1) h1.textContent = dest + ro(dest);
+    if (k1) k1.textContent = '길 위 · ' + (MEANN[j.mean] || '걷기') + (j.run ? ' · 빠르게' : '') + (j.night ? ' · 밤길' : '');
+    var sub = el('jvSub');
+    if (sub) sub.textContent = G.day + '일째 · ' + hourName() + ' · ' + (G.weather || '맑음');
+    var kma = el('jvKmAll'); if (kma) kma.textContent = num(j.km);
+    var km = el('jvKm'); if (km) km.textContent = num(walked);
     var bar = el('jvBar'), mark = el('jvMark');
-    if (bar) bar.style.width = pctv.toFixed(1) + '%';
-    if (mark) mark.style.left = pctv.toFixed(1) + '%';
-    var km = el('jvKm'); if (km) km.textContent = Math.round(walked);
-    var kma = el('jvKmAll'); if (kma) kma.textContent = Math.round(j.km);
+    var pc = j.km ? Math.min(100, walked / j.km * 100) : 0;
+    if (bar) bar.style.width = pc.toFixed(1) + '%';
+    if (mark) mark.style.left = pc.toFixed(1) + '%';
     var pace = el('jvPace');
-    if (pace) pace.innerHTML = j.day > 0 ? ('오늘 <i>' + Math.round(j.today || 0) + '</i>킬로미터 · ' + j.day + '일째') : '아직 걷기 전';
-    var mkm = el('jvMiniKm'); if (mkm) mkm.textContent = Math.round(j.left) + '킬로미터 남음';
-    var act = el('jvAct');
-    if (act) {
-      act.classList.toggle('on', !!UI.jRun);
-      if (UI.jRun) act.innerHTML = (MEANN[j.mean] || '걷기') + '으로 간다 · <i>' + Math.round(walked) + '</i>킬로미터';
-    }
-    drawMiniRoute();
-    mountBar();
+    if (pace) pace.innerHTML = j.day > 0 ? ('오늘 <i>' + num(j.today || 0) + '</i>킬로미터 · ' + j.day + '일째') : '아직 걷기 전';
+    var lf = el('jvLeft'); if (lf) lf.textContent = num(j.left);
+    var dt = el('jvDayTxt'); if (dt) dt.textContent = j.day + '일째';
+    var mk = el('jvMiniKm'); if (mk) mk.textContent = num(j.left) + '킬로미터 남음';
+    var wn = el('jvWxN'); if (wn) wn.textContent = G.weather || '맑음';
+    var hr = el('jvHour'); if (hr) hr.textContent = hourName();
+    var st = el('jvStats'); if (st) st.innerHTML = statsHtml();
     var lg = el('jvLog');
     if (lg && !lg.querySelector('.jvrow')) {
-      lg.innerHTML = '<div class="jvempty">아직 길에서 남길 말이 없다.<br>하루를 걸으면 여기에 기록이 쌓인다.</div>';
+      lg.innerHTML = '<div class="isoempty">아직 길에서 남길 말이 없다.<br>하루를 걸으면 여기에 기록이 쌓인다.</div>';
     }
+    mountBar();
+    if (sc) {
+      ISO.setNight(!!j.night || !!UI.jvCamp);
+      sc.dusk = !j.night && hourName() === '해질녘';
+      ISO.setWeather(G.weather);
+      ISO.setMount(j.mean || 'walk');
+      ISO.setWalk(!!j.run || !!UI.jRun, ({ walk: 2.2, horse: 3.4, cart: 1.7, boat: 2.4, fly: 4.4 }[j.mean] || 2.2));
+    }
+    drawMiniRoute();
   }
 
-  function tick() {
-    if (UI.view !== 'journey' || !G || !G.journey) { if (UI.jvTimer) { clearInterval(UI.jvTimer); UI.jvTimer = null; } return; }
-    try { sync(); } catch (e) { }
-  }
-
-  /* ── 화면 ─────────────────────────────────────────── */
+  /* ── 화면 붙이기 ───────────────────────────── */
   VIEWS.journey = function (sc) {
     var j = G.journey;
     if (!j) { go('bigmap'); return; }
-    curArt = null;
     UI.jvCamp = 0;
     if (!UI.jvT) UI.jvT = Date.now();
     sc.innerHTML = tpl();
+    var d = sceneFor(j);
+    var S = ISO.mount({
+      stage: el('jvStage'), mode: 'journey', region: d.region, w: d.W, h: d.H,
+      start: { x: d.W / 2, y: 24 }, actors: d.actors, noMini: true,
+      night: !!j.night, weather: G.weather, speed: 2.6,
+      party: { mount: j.mean || 'walk', members: [{ src: 'img/btl/ally-archer.png', h: 1.72, gap: 1.1, dir: 1 }, { src: 'img/npc/sp-handcart.png', h: 0.85, gap: 2.3, dir: 1 }] },
+      road: (function () {
+        var pts = [], R = rng('road|' + d.region);
+        var x = d.W / 2;
+        for (var y = -10; y <= d.H + 10; y += 5) { x += (R() - 0.5) * 3.2; x = Math.max(d.W * 0.3, Math.min(d.W * 0.7, x)); pts.push({ k: 'road', x: x, y: y }); }
+        return pts;
+      })()
+    });
+    ISO.setMount(j.mean || 'walk');
+    ISO.setWalk(!!j.run || !!UI.jRun, 2.2);
     if (window.BIGMAP && BIGMAP.mountMap) BIGMAP.mountMap('jv');
     fitMini();
     if (window.BIGMAP && BIGMAP.refreshJourney) BIGMAP.refreshJourney(true);
     sync();
     setTimeout(function () { if (UI.view === 'journey') { fitMini(); try { BIGMAP.refreshJourney(true); } catch (e) { } sync(); } }, 260);
     if (UI.jvTimer) clearInterval(UI.jvTimer);
-    UI.jvTimer = setInterval(tick, 320);
+    UI.jvTimer = setInterval(function () { if (UI.view !== 'journey') { clearInterval(UI.jvTimer); UI.jvTimer = null; return; } try { sync(); } catch (e) { } }, 420);
   };
 
   function spdOf(mean) {
@@ -417,6 +299,7 @@
     j.log.push({ d: j.day, t: names[mean], k: 'place' });
     toast(names[mean]);
     try { refreshJourney(); } catch (e) { }
+    if (ISO.scene()) ISO.setMount(mean);
     sync();
   };
   ACT.jvTrot = function () {
@@ -428,7 +311,6 @@
     sync();
   };
 
-  /* 하루가 바뀌면 빛을 새로 시작한다(아침 → 낮 → 해질녘) */
   var __bmStep = ACT.bmStep;
   if (__bmStep) ACT.bmStep = function () {
     var before = G.journey ? G.journey.day : 0;

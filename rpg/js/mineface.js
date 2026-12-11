@@ -1,66 +1,33 @@
-/* ── 광산: 광맥 앞에서 캐는 장면 ───────────────────────────────
-   칸(타일)로 된 바둑판 대신, 갱의 벽 앞에 선 일행이 곡괭이를 휘두르고
-   바위가 갈라지며 광물이 드러나는 장면으로 보여 준다.
-   캐는 규칙(층·곡괭이·잔량·사고)은 data-mining2.js의 mineStrike를 그대로 쓴다. */
+/* ── 광산: 걸어 다니며 원하는 바위를 캐는 갱 ────────────────────
+   갱 안을 비스듬히 내려다보는 화면에서 직접 걸어 다니고, 원하는
+   암벽·광맥을 짚으면 그 앞까지 걸어가 곡괭이를 휘두른다. 바위가
+   부서지면 그 자리가 뚫려 한 칸 더 안쪽으로 걸어 들어갈 수 있고,
+   깊숙한 곳일수록 희귀한 광맥·비밀 공간·돌발 만남이 나온다.
+   캐는 규칙(채굴권·곡괭이·잔량·사고)은 data-mining2.js 의 mineStrike 를 쓴다. */
 (function () {
   'use strict';
 
-  var FACES = {
-    warm: { src: 'img/art/face-warm.jpg', pts: [[38, 58], [45, 50], [51, 43]] },
-    cool: { src: 'img/art/face-cool.jpg', pts: [[37, 60], [44, 52], [50, 45]] },
-    crystal: { src: 'img/art/face-crystal.jpg', pts: [[40, 60], [47, 53], [53, 58]] }
-  };
   var ORE = {
-    ore: { n: '철광석', a: '#8f9aa6', b: '#d2dbe3', c: '#4e565f' },
-    copper: { n: '구리광', a: '#c07a45', b: '#e5a771', c: '#7b4726' },
-    silver: { n: '은광석', a: '#c9d6de', b: '#f0f8fc', c: '#8b98a1' },
-    coal: { n: '석탄', a: '#2f2f36', b: '#4c4c55', c: '#141418' },
-    crystal: { n: '수정', a: '#8f7ad8', b: '#c6b8f4', c: '#5b4d9d' },
-    jade: { n: '옥', a: '#6fae86', b: '#a6dcb8', c: '#3d6c50' },
-    heartstone: { n: '심장돌', a: '#d0574f', b: '#f28e7d', c: '#7c2a26' },
-    starmetal: { n: '별철', a: '#7a86c8', b: '#bcc6f2', c: '#454e86' },
-    stone: { n: '석재', a: '#8c877a', b: '#c2bba8', c: '#524d44' },
-    salt: { n: '소금', a: '#d6d6cd', b: '#f4f4ec', c: '#a4a49a' },
-    goldstone: { n: '금광석', a: '#c9a44a', b: '#f2d885', c: '#7d6526' },
-    moontear: { n: '월루', a: '#9fc6d8', b: '#dff2fa', c: '#5d7f92' }
+    ore: { n: '철광석', c: '#8f9aa6' }, copper: { n: '구리광', c: '#c07a45' },
+    silver: { n: '은광석', c: '#d7e2ea' }, coal: { n: '석탄', c: '#3a3a42' },
+    crystal: { n: '수정', c: '#9b86e0' }, jade: { n: '옥', c: '#6fae86' },
+    heartstone: { n: '심장돌', c: '#d0574f' }, starmetal: { n: '별철', c: '#7a86c8' },
+    stone: { n: '석재', c: '#9a9488' }, salt: { n: '소금', c: '#d6d6cd' },
+    goldstone: { n: '금광석', c: '#d8b558' }, moontear: { n: '월루', c: '#9fc6d8' },
+    obsidian: { n: '흑요석', c: '#3a3348' }, ironbar: { n: '무쇠괴', c: '#98a0a8' }
   };
-  function oreOf(k) { return ORE[k] || { n: (window.ITEMS && ITEMS[k] ? ITEMS[k].name : k), a: '#9a9a92', b: '#c8c8c0', c: '#5f5f58' }; }
-  function oreName(k) { return (window.ITEMS && ITEMS[k] && ITEMS[k].name) || oreOf(k).n; }
+  function oreName(k) { return (window.ITEMS && ITEMS[k] && ITEMS[k].name) || (ORE[k] ? ORE[k].n : k); }
+  function oreCol(k) { return (ORE[k] && ORE[k].c) || '#c9c2b2'; }
+  function es(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function num(n) { return Math.round(n || 0).toLocaleString('ko-KR'); }
+  function rngOf(seed) { var x = (seed || 1) % 2147483647; if (x <= 0) x += 2147483646; return function () { x = x * 16807 % 2147483647; return (x - 1) / 2147483646; }; }
+  function hash(s) { var x = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = (x * 16777619) >>> 0; } return x >>> 0; }
 
-  function el(id) { return document.getElementById(id); }
-  function pct(v) { return (Math.round(v * 10) / 10) + '%'; }
-
-  /* 광물 덩이 그림 */
-  function oreSvg(k, cls) {
-    var c = oreOf(k);
-    return '<svg class="oreic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<polygon points="12,2.4 20.6,7.3 20.6,16.7 12,21.6 3.4,16.7 3.4,7.3" fill="' + c.a + '"/>' +
-      '<polygon points="12,2.4 20.6,7.3 12,12.2 3.4,7.3" fill="' + c.b + '"/>' +
-      '<polygon points="3.4,7.3 12,12.2 12,21.6 3.4,16.7" fill="' + c.c + '" opacity=".92"/>' +
-      '<polygon points="12,12.2 20.6,7.3 20.6,16.7 12,21.6" fill="' + c.c + '" opacity=".62"/>' +
-      '<polygon points="12,2.4 15.2,4.2 12,6.4 8.8,4.2" fill="#fff" opacity=".55"/>' +
-      '<polyline points="12,2.4 12,12.2 12,21.6" stroke="#000" stroke-opacity=".18" stroke-width=".5" fill="none"/>' +
-      '</svg>';
-  }
-
-  /* 부서진 광물 조각(덩이가 아니라 깨진 파편) */
-  function debrisSvg(k) {
-    var c = oreOf(k);
-    return '<svg viewBox="0 0 40 40" class="mfdeb" aria-hidden="true">' +
-      '<polygon points="8,18 15,7 23,10 20,20" fill="' + c.b + '"/>' +
-      '<polygon points="8,18 20,20 17,31 7,27" fill="' + c.a + '"/>' +
-      '<polygon points="24,14 34,12 36,22 27,25" fill="' + c.a + '"/>' +
-      '<polygon points="24,14 27,25 22,29 20,20" fill="' + c.c + '"/>' +
-      '<polygon points="17,31 26,27 30,34 20,36" fill="' + c.c + '"/>' +
-      '<polygon points="9,17 14,9 17,19" fill="#fff" opacity=".5"/>' +
-      '</svg>';
-  }
-
-  /* ── 상태 ─────────────────────────────────────── */
   function MF() {
     if (!G.mf) G.mf = { site: null, gains: {}, log: [], day: 0, hits: 0 };
     if (!G.mf.gains) G.mf.gains = {};
     if (!G.mf.log) G.mf.log = [];
+    if (!G.mf.grids) G.mf.grids = {};
     return G.mf;
   }
   function siteId() {
@@ -71,361 +38,366 @@
     var own = Object.keys((G.mine && G.mine.rights) || {});
     return own[0] || (L[0] && L[0].id) || 'm1';
   }
-  function faceOf(depth) { return depth <= 2 ? 'warm' : (depth <= 4 ? 'cool' : 'crystal'); }
+  function haveRight(id) { return !!(G.mine && G.mine.rights && G.mine.rights[id]); }
+  function sel() { return (window.mine2Init ? (mine2Init().pick || 1) : 1); }
+  function pickInfo() {
+    var p = sel();
+    return (window.MINE_PICKS || [{ n: '낡은 곡괭이', power: 1 }])[p - 1] || { n: '곡괭이', power: 1 };
+  }
 
-  /* ── 화면 ─────────────────────────────────────── */
+  /* ── 갱의 칸 ──────────────────────────────── */
+  var COLS = 13, ROWS = 17, CELL = 2.35;
+  function gridOf(id) {
+    var M = MF();
+    var g = M.grids[id];
+    if (g && g.v === 2) return g;
+    var R = rngOf(hash('mine|' + id + '|' + G.ng));
+    g = { v: 2, cols: COLS, rows: ROWS, open: {}, rock: {}, maxRow: 2, secret: {}, seen: {} };
+    /* 들어가는 길: 남쪽 가운데 세 칸 */
+    for (var j = 0; j <= 6; j++) for (var i = 4; i <= 8; i++) g.open[i + ',' + j] = 1;
+    for (var jj = 0; jj < ROWS; jj++) {
+      for (var ii = 0; ii < COLS; ii++) {
+        if (g.open[ii + ',' + jj]) continue;
+        var layer = Math.floor(jj / 3) + 1;
+        var hp = 2 + Math.min(5, Math.floor(layer * .9)) + (R() < .3 ? 1 : 0);
+        var deep = jj / (ROWS - 1);
+        var vein = deep < .18 ? (R() < .6 ? 'stone' : 'copper')
+          : deep < .38 ? (R() < .5 ? 'ore' : 'coal')
+            : deep < .58 ? (R() < .45 ? 'ore' : R() < .7 ? 'silver' : 'copper')
+              : deep < .78 ? (R() < .4 ? 'silver' : R() < .7 ? 'crystal' : 'goldstone')
+                : (R() < .3 ? 'crystal' : R() < .55 ? 'jade' : R() < .78 ? 'heartstone' : 'starmetal');
+        g.rock[ii + ',' + jj] = { hp: hp, hp0: hp, vein: vein, seed: R() * 6.28 };
+        if (jj > 3 && R() < 0.045 + deep * 0.05) g.secret[ii + ',' + jj] = 1;
+        else if (jj > 2 && R() < 0.05 + deep * 0.045) g.secret[ii + ',' + jj] = 2;
+      }
+    }
+    M.grids[id] = g;
+    return g;
+  }
+  function rockHp(id, key) {
+    var g = gridOf(id);
+    var r = g.rock[key];
+    return r ? r.hp : 0;
+  }
+  function depthRow(id) { return gridOf(id).maxRow; }
+  function layerOf(row) { return Math.min(6, Math.floor(row / 3) + 1); }
+
+  /* ── 화면 ──────────────────────────────────── */
+  var SCN = null, CUR = null, BUSY = 0;
   function tpl() {
-    var id = siteId(), M = MF();
+    var id = siteId();
     if (window.miningInit) miningInit();
     var b = window.mineById ? mineById(id) : null;
-    var st = window.mineState ? mineState(id) : { reserve: 0 };
-    var depth = window.mineDepth ? mineDepth(id) : 1;
-    var lay = window.mineLayerInfo ? mineLayerInfo(id) : { hard: 1, risk: 2 };
-    var pick = (window.mine2Init ? mine2Init().pick : 1) || 1;
-    var pk = (window.MINE_PICKS || [{ n: '낡은 곡괭이', power: 1 }])[pick - 1] || { n: '곡괭이', power: 1 };
-    var face = faceOf(depth);
-    var have = !!(G.mine && G.mine.rights && G.mine.rights[id]);
-    var needHits = Math.ceil(lay.hard * 6 / Math.max(1, pk.power));
-    var prog = (mine2Init() && mine2Init().progress) || 0;
-
-    return '<div class="mfx">' +
-      '<section class="mfstage" id="mfStage" data-face="' + face + '">' +
-        '<div class="mfbg" id="mfBgA"></div><div class="mfbg" id="mfBgB"></div>' +
-        '<div class="mflight"></div><div class="mfvig"></div>' +
-        '<div class="mfmotes"></div>' +
-        '<svg class="mfrock" id="mfRock" viewBox="0 0 100 100" preserveAspectRatio="none">' +
-          '<defs><filter id="mfsoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation=".7"/></filter>' +
-          '<filter id="mfsoft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation=".22"/></filter></defs></svg>' +
-        '<div class="mfveil" id="mfVeil"></div>' +
-        '<div class="mfcrush" id="mfCrush"></div>' +
-        '<div class="mfminer" id="mfMiner">' +
-          '<img class="mfhero" src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" alt="">' +
-          '<svg class="mfpick" id="mfPick" viewBox="0 0 100 100" aria-hidden="true">' +
-            '<path d="M31,92 L63,34" stroke="#4a3120" stroke-width="7.4" stroke-linecap="round" fill="none"/>' +
-            '<path d="M31,92 L63,34" stroke="#7d5731" stroke-width="5.2" stroke-linecap="round" fill="none"/>' +
-            '<path d="M33,88 L62,37" stroke="#a3784a" stroke-width="1.5" opacity=".6" stroke-linecap="round" fill="none"/>' +
-            '<path d="M47,46 Q66,26 90,21 L93,27 Q70,36 53,55 Z" fill="#8f99a2"/>' +
-            '<path d="M47,46 Q66,26 90,21 L91,23.5 Q68,30 50,49 Z" fill="#c8d2da"/>' +
-            '<path d="M50,52 Q68,37 92,31 L94,36 Q70,45 55,60 Z" fill="#6d767e"/>' +
-            '<circle cx="66" cy="34" r="3.1" fill="#3b4147"/>' +
-          '</svg>' +
-        '</div>' +
-        '<div class="mfplate"><span class="k" id="mfK">광산 · ' + depth + '층</span><b id="mfName">' + (b ? b.name : '광산') + '</b>' +
-          '<span class="d" id="mfSub">잔량 ' + Math.round(st.reserve) + ' · ' + lay.hard + '단 굳기 · 위험 ' + lay.risk + '%</span></div>' +
-        '<div class="mfhud"><span>곡괭이 <b>' + pk.n + '</b></span><i>·</i><span>한 번에 <b>' + pk.power + '</b></span><i>·</i><span id="mfHp">체력 ' + Math.round(G.hp) + '</span></div>' +
-        '<div class="mfgain" id="mfGain"></div>' +
-        '<div class="mfctl">' +
-          '<button class="mfhit" id="mfHit" onclick="A(\'mfStrike\')">' + (have ? '곡괭이질' : '채굴권이 필요하다') + '</button>' +
-          '<button class="mfagain" onclick="A(\'mfStrike3\')">세 번 캔다</button>' +
-        '</div>' +
-        '<div class="mfdep"><div class="mfdepl"><i style="width:' + Math.min(100, prog / needHits * 100).toFixed(1) + '%"></i></div>' +
-          '<span>' + depth + '층 · 이 층을 뚫으려면 ' + Math.max(0, needHits - prog) + '번 더</span>' +
-          '<em>' + [1, 2, 3, 4, 5, 6].map(function (n) { return '<b class="' + (n === depth ? 'on' : '') + '">' + n + '</b>'; }).join('') + '</em></div>' +
+    var st = window.mineState ? mineState(id) : { reserve: 1 };
+    var g = gridOf(id);
+    var lay = layerOf(g.maxRow);
+    var pk = pickInfo();
+    var have = haveRight(id);
+    var layerName = ['1층 · 무너진 입구', '2층 · 좁은 굽이', '3층 · 젖은 바닥', '4층 · 푸른 광맥', '5층 · 수정 동굴', '6층 · 심장의 방'][lay - 1] || (lay + '층');
+    return '<div class="isowrap">' +
+      '<section class="isostage" id="mfStage" data-mine="1">' +
+      '<div class="isoplate" style="max-width:60%"><span class="k">광산 · ' + layerName + '</span>' +
+      '<b>' + es(b ? b.name : '광산') + '</b>' +
+      '<span class="d">깊이 <i>' + g.maxRow + '</i>칸 · 잔량 ' + num(st ? st.reserve : 0) + ' · 곡괭이 ' + es(pk.n) + '</span></div>' +
+      '<div class="isohud" id="mfHud"><span>체력 <b>' + Math.round(G.hp) + '</b></span><i>·</i><span>기력 <b>' + Math.round(G.fatigue || 0) + '</b></span>' +
+      '<i>·</i><span>오늘 <b>' + Object.keys(MF().gains).reduce(function (s, k) { return s + MF().gains[k]; }, 0) + '</b>덩이</span></div>' +
+      '<div class="isohelp isoui" id="mfHelp">바위를 짚으면 그 앞까지 걸어가 캔다 · 뚫린 자리로 한 칸 더 들어간다</div>' +
+      '<div class="isoengage isoui" id="mfAct"></div>' +
+      '<div class="isoctl isoui" id="mfQuick"><button onclick="A(\'mfNear\')">가까운 바위 캔다</button>' +
+      '<button onclick="A(\'mfGoExit\')">입구로</button></div>' +
       '</section>' +
-      '<aside class="mfside">' +
-        '<div class="mfhead"><span class="k">' + (b ? (REG[b.region] ? REG[b.region].name : '') : '') + ' · 갱 안</span>' +
-          '<h3>' + (b ? b.name : '광산') + '</h3>' +
-          '<div class="mfrem"><b>' + Math.round(st.reserve) + '</b><span>남은 광맥</span><em>' + (have ? '내 채굴권' : '채굴권 없음') + '</em></div></div>' +
-        (have ? '' : '<button class="btn gold wide" onclick="A(\'mineBuy\',\'' + id + '\')">채굴권을 산다 · ' + (window.mineMinePrice ? num(mineMinePrice(id)) : '') + '전</button>') +
-        '<div class="mfsec">오늘 캔 것</div>' +
-        '<div class="mfgains" id="mfGains">' + gainsHtml() + '</div>' +
-        '<div class="mfsec">몸과 장비</div>' +
-        '<div class="mfbars" id="mfBars">' + barsHtml(pk) + '</div>' +
-        '<div class="mfsec">이 갱</div>' +
-        '<div class="mfsite">' + (b ? '<p>' + (b.desc || '') + '</p>' : '') +
-          '<div class="mfsitef"><span>깊이 <b>' + (b ? b.depth : '') + '층</b></span><span>물 <b>' + (b ? b.water : '') + '</b></span>' +
-          '<span>독가스 <b>' + (b ? b.gas : '') + '</b></span><span>경비 <b>' + (b ? b.guard : '') + '</b></span></div>' +
-          (have ? '<div class="mfsiter">내 채굴권 · ' + G.mine.rights[id].day + '일째에 샀다 · ' + num(G.mine.rights[id].price) + '전</div>' : '') +
-        '</div>' +
-        '<div class="mfsec">장부</div>' +
-        '<div class="mflog" id="mfLog">' + logHtml() + '</div>' +
-        '<div class="mfbtns"><div class="grid3"><button class="btn ghost sm" onclick="A(\'mineGearA\',\'pick\')">곡괭이 바꾸기</button>' +
-          '<button class="btn ghost sm" onclick="go(\'mines\')">광산 관리</button>' +
-          '<button class="btn ghost sm" onclick="go(\'region\')">광산에서 나온다</button></div></div>' +
+      '<aside class="isoside">' +
+      '<div class="isosh"><span class="k">' + (b ? (REG[b.region] ? es(REG[b.region].name) : '') : '') + ' · 갱 안</span>' +
+      '<h3>' + es(b ? b.name : '광산') + '</h3>' +
+      '<div class="isorem"><b id="mfReserve">' + num(st ? st.reserve : 0) + '</b><span>남은 광맥</span><em>' + (have ? '내 채굴권' : '채굴권 없음') + '</em></div></div>' +
+      (have ? '' : '<button class="btn gold wide" onclick="A(\'mineBuy\',\'' + id + '\')">채굴권을 산다 · ' + (window.mineMinePrice ? num(mineMinePrice(id)) : '') + '전</button>') +
+      '<div class="isosec">오늘 캔 것</div><div class="mfgets" id="mfGets">' + gainsHtml() + '</div>' +
+      '<div class="isosec">몸과 장비</div><div class="isobars" id="mfBars">' + barsHtml() + '</div>' +
+      '<div class="isosec">이 갱</div>' +
+      '<div class="mfsite2">' + (b ? '<p>' + es(b.desc || '') + '</p>' : '') +
+      '<div class="mfrow2"><span>깊이 <b id="mfDepthTxt">' + g.maxRow + '칸</b></span><span>층 <b id="mfLayerTxt">' + lay + '층</b></span>' +
+      '<span>물 <b>' + (b ? b.water : '-') + '</b></span><span>독가스 <b>' + (b ? b.gas : '-') + '</b></span></div>' +
+      (have ? '<div class="mfsiter2">내 채굴권 · ' + G.mine.rights[id].day + '일째에 샀다 · ' + num(G.mine.rights[id].price) + '전</div>' : '') + '</div>' +
+      '<div class="isosec">장부</div><div class="mflog2" id="mfLog">' + logHtml() + '</div>' +
+      '<div class="isobtns"><div class="grid3"><button class="btn ghost sm" onclick="A(\'mineGearA\',\'pick\')">곡괭이 바꾸기</button>' +
+      '<button class="btn ghost sm" onclick="go(\'mines\')">광산 관리</button>' +
+      '<button class="btn ghost sm" onclick="go(\'region\')">광산에서 나온다</button></div></div>' +
       '</aside></div>';
   }
-
   function gainsHtml() {
     var M = MF(), keys = Object.keys(M.gains).filter(function (k) { return M.gains[k] > 0; });
-    if (!keys.length) return '<div class="mfempty">아직 캔 것이 없다. 곡괭이를 들어라.</div>';
+    if (!keys.length) return '<div class="isoempty">아직 캔 것이 없다. 바위를 짚어라.</div>';
     return keys.map(function (k) {
-      return '<div class="mfg" data-k="' + k + '">' + oreSvg(k) + '<span>' + oreName(k) + '</span><b>' + M.gains[k] + '</b></div>';
+      return '<div class="mfg2"><i style="background:' + oreCol(k) + '"></i><span>' + oreName(k) + '</span><b>' + M.gains[k] + '</b></div>';
     }).join('');
   }
-  function barsHtml(pk) {
-    var M = MF(), id = siteId();
+  function barsHtml() {
+    var id = siteId(), M = MF();
     var st = window.mineState ? mineState(id) : { reserve: 0 };
     var b = window.mineById ? mineById(id) : { reserve: 1 };
     var maxHp = window.levelBase ? levelBase(G.level || 1).hp : 100;
-    return '<div class="mfb"><span>기력</span><i><b class="fat" style="width:' + Math.round(G.fatigue || 0) + '%"></b></i><em>' + Math.round(G.fatigue || 0) + '</em></div>' +
-      '<div class="mfb"><span>체력</span><i><b class="hp" style="width:' + Math.round(clamp((G.hp || 0) / maxHp * 100, 0, 100)) + '%"></b></i><em>' + Math.round(G.hp) + '</em></div>' +
-      '<div class="mfb"><span>광맥</span><i><b class="res" style="width:' + Math.round(clamp(st.reserve / (b.reserve || 1) * 100, 0, 100)) + '%"></b></i><em>' + Math.round(st.reserve) + '</em></div>' +
-      '<div class="mfbnote">' + (pk ? pk.n + ' · 한 번에 ' + pk.power : '') + ' · 곡괭이질 한 번에 기력 4</div>';
+    var pk = pickInfo();
+    function bar(label, cur, max, cls) {
+      var pc = Math.max(0, Math.min(100, Math.round(cur / Math.max(1, max) * 100)));
+      return '<div class="isob"><span>' + label + '</span><i><b class="' + (cls || '') + '" style="width:' + pc + '%"></b></i><em>' + Math.round(cur) + '</em></div>';
+    }
+    return bar('체력', G.hp || 0, maxHp) + bar('기력', G.fatigue || 0, 100, 'hg') +
+      bar('광맥', st ? st.reserve : 0, (b && b.reserve) || 1, 'mp') +
+      '<div class="mfnote2">' + es(pk.n) + ' · 한 번에 ' + pk.power + ' · 곡괭이질 한 번에 기력 4</div>';
   }
   function logHtml() {
     var M = MF();
-    if (!M.log.length) return '<div class="mfempty">아직 장부가 비어 있다.</div>';
+    if (!M.log.length) return '<div class="isoempty">아직 장부가 비어 있다.</div>';
     return M.log.slice(-8).reverse().map(function (e) {
-      return '<div class="mfl"><b>' + e.d + '일째</b><span>' + e.t + '</span></div>';
+      return '<div class="mfl2"><b>' + e.d + '일째</b><span>' + e.t + '</span></div>';
     }).join('');
   }
-
-  function paintFace(face) {
-    var st = el('mfStage'); if (!st) return;
-    var A = el('mfBgA'), B = el('mfBgB');
-    if (!A) return;
-    if (st.dataset.face === face && A.classList.contains('on')) return;
-    st.dataset.face = face;
-    var src = 'url("' + FACES[face].src + '")';
-    if (!A.classList.contains('on')) { A.style.backgroundImage = src; A.classList.add('on'); B.style.backgroundImage = src; return; }
-    B.style.backgroundImage = src; B.classList.add('on');
-    setTimeout(function () { A.style.backgroundImage = src; B.classList.remove('on'); }, 1100);
-  }
-
-  /* 곡괭이를 광부의 손에 맞춘다(크기가 바뀌어도 손 위치를 따라간다) */
-  function placePick() {
-    var m = document.querySelector('.mfminer'), hero = document.querySelector('.mfhero'), pick = el('mfPick');
-    if (!m || !hero || !pick) return;
-    var mw = m.offsetWidth; if (!mw) return;
-    var pw = mw * 1.12;
-    pick.style.width = pw + 'px';
-    pick.style.height = pw + 'px';
-    var handX = hero.offsetLeft + hero.offsetWidth * .56;
-    var handY = hero.offsetTop + hero.offsetHeight * .5;
-    pick.style.left = (handX - pw * .31) + 'px';
-    pick.style.top = (handY - pw * .92) + 'px';
-  }
-  window.addEventListener('resize', function () { try { placePick(); } catch (e) { } });
-
   function refresh() {
-    var id = siteId(), M = MF();
-    if (window.miningInit) miningInit();
+    var id = siteId(), g = gridOf(id);
     var st = window.mineState ? mineState(id) : null;
-    var depth = window.mineDepth ? mineDepth(id) : 1;
-    var lay = window.mineLayerInfo ? mineLayerInfo(id) : { hard: 1, risk: 0 };
-    var pick = (window.mine2Init ? mine2Init().pick : 1) || 1;
-    var pk = (window.MINE_PICKS || [{ n: '곡괭이', power: 1 }])[pick - 1] || { n: '곡괭이', power: 1 };
-    var needHits = Math.ceil(lay.hard * 6 / Math.max(1, pk.power));
-    var prog = (window.mine2Init ? (mine2Init().progress || 0) : 0);
-    paintFace(faceOf(depth));
-    var k = el('mfK'); if (k) k.textContent = '광산 · ' + depth + '층';
-    var s = el('mfSub');
-    if (s) s.textContent = '잔량 ' + Math.round(st ? st.reserve : 0) + ' · ' + lay.hard + '단 굳기 · 위험 ' + (lay.risk || 0) + '%';
-    var rem = document.querySelector('.mfrem b'); if (rem && st) rem.textContent = Math.round(st.reserve);
-    var hp = el('mfHp'); if (hp) hp.textContent = '체력 ' + Math.round(G.hp);
-    var g = el('mfGains'); if (g) g.innerHTML = gainsHtml();
-    var bars = el('mfBars'); if (bars) bars.innerHTML = barsHtml(pk);
-    var lg = el('mfLog'); if (lg) lg.innerHTML = logHtml();
-    var dep = document.querySelector('.mfdepl i'); if (dep) dep.style.width = Math.min(100, prog / needHits * 100).toFixed(1) + '%';
-    var dt = document.querySelector('.mfdep span'); if (dt) dt.textContent = depth + '층 · 이 층을 뚫으려면 ' + Math.max(0, needHits - prog) + '번 더';
-    var dn = document.querySelectorAll('.mfdep em b');
-    for (var i = 0; i < dn.length; i++) dn[i].classList.toggle('on', i + 1 === depth);
-    var veil = el('mfVeil');
-    if (veil) {
-      var left = st ? clamp(st.reserve / Math.max(1, (window.mineById ? mineById(id).reserve : 1)), 0, 1) : 1;
-      veil.style.opacity = (0.10 + left * 0.32).toFixed(2);
-    }
-    var bt = el('mfHit');
-    if (bt) bt.textContent = (G.mine && G.mine.rights && G.mine.rights[id]) ? '곡괭이질' : '채굴권이 필요하다';
+    var rv = document.getElementById('mfReserve'); if (rv) rv.textContent = num(st ? st.reserve : 0);
+    var dt = document.getElementById('mfDepthTxt'); if (dt) dt.textContent = g.maxRow + '칸';
+    var lt = document.getElementById('mfLayerTxt'); if (lt) lt.textContent = layerOf(g.maxRow) + '층';
+    var gs = document.getElementById('mfGets'); if (gs) gs.innerHTML = gainsHtml();
+    var br = document.getElementById('mfBars'); if (br) br.innerHTML = barsHtml();
+    var lg = document.getElementById('mfLog'); if (lg) lg.innerHTML = logHtml();
+    var hd = document.getElementById('mfHud');
+    if (hd) hd.innerHTML = '<span>체력 <b>' + Math.round(G.hp) + '</b></span><i>·</i><span>기력 <b>' + Math.round(G.fatigue || 0) + '</b></span>' +
+      '<i>·</i><span>오늘 <b>' + Object.keys(MF().gains).reduce(function (s, k) { return s + MF().gains[k]; }, 0) + '</b>덩이</span>';
+    var pl = document.querySelector('.isoplate .d');
+    if (pl) pl.innerHTML = '깊이 <i>' + g.maxRow + '</i>칸 · 잔량 ' + num(st ? st.reserve : 0) + ' · 곡괭이 ' + es(pickInfo().n);
   }
 
-  /* ── 캐기 ─────────────────────────────────────── */
-  function crackColor(k) { return oreOf(k); }
-  var crackN = 0;
-  function drawCracks(pt, color) {
-    var svg = el('mfRock'); if (!svg) return;
-    crackN++;
-    var ns = 'http://www.w3.org/2000/svg';
-    var g = document.createElementNS(ns, 'g');
-    g.setAttribute('class', 'mfcrk');
-
-    /* 1) 부드러운 그늘: 파낸 자리 */
-    var shade = document.createElementNS(ns, 'g');
-    shade.setAttribute('filter', 'url(#mfsoft)');
-    for (var q = 0; q < 3; q++) {
-      var e = document.createElementNS(ns, 'ellipse');
-      var rx = 2.6 + Math.random() * 1.6, ry = 1.9 + Math.random() * 1.1;
-      e.setAttribute('cx', (pt[0] + (Math.random() - .5) * 2.2).toFixed(2));
-      e.setAttribute('cy', (pt[1] + (Math.random() - .5) * 1.8).toFixed(2));
-      e.setAttribute('rx', rx.toFixed(2)); e.setAttribute('ry', ry.toFixed(2));
-      e.setAttribute('fill', q === 0 ? '#080503' : '#0d0805');
-      e.setAttribute('opacity', q === 0 ? '.62' : '.45');
-      shade.appendChild(e);
-    }
-    /* 파인 자리 위쪽에 빛이 걸린 테 */
-    var lip = document.createElementNS(ns, 'path');
-    lip.setAttribute('d', 'M' + (pt[0] - 2.6) + ',' + (pt[1] - 1.5) + ' Q' + pt[0] + ',' + (pt[1] - 2.6) + ' ' + (pt[0] + 2.6) + ',' + (pt[1] - 1.3));
-    lip.setAttribute('fill', 'none'); lip.setAttribute('stroke', 'rgba(255,222,178,.22)');
-    lip.setAttribute('stroke-width', '.5'); lip.setAttribute('stroke-linecap', 'round');
-    lip.setAttribute('filter', 'url(#mfsoft)');
-    g.appendChild(shade); g.appendChild(lip);
-
-    /* 2) 잔금 */
-    for (var i = 0; i < 3; i++) {
-      var a = (Math.random() - .5) * 2.6 + (i - 1) * .7;
-      var len = 2.4 + Math.random() * 3.6;
-      var x = pt[0], y = pt[1], d = 'M' + x + ',' + y;
-      var steps = 2 + Math.floor(Math.random() * 3);
-      for (var st = 0; st < steps; st++) {
-        x += Math.cos(a) * len / steps * (1 + Math.random() * .5);
-        y += Math.sin(a) * len / steps * (1 + Math.random() * .5);
-        d += ' L' + x.toFixed(2) + ',' + y.toFixed(2);
+  /* ── 장면 ──────────────────────────────────── */
+  function mountMine() {
+    var id = siteId(), g = gridOf(id);
+    var stage = document.getElementById('mfStage');
+    var b = window.mineById ? mineById(id) : null;
+    var items = [], actors = [];
+    /* 뚫린 곳에 남은 것: 비밀 공간·돌발 만남 */
+    Object.keys(g.secret).forEach(function (key) {
+      var s = g.secret[key];
+      if (!g.seen[key] || !g.open[key]) return;
+      var ij = key.split(',').map(Number);
+      var cx = (ij[0] + 0.5) * CELL, cy = (ij[1] + 0.5) * CELL;
+      if (s === 1) {
+        items.push({ key: 'secret|' + key, kind: 'secret', x: cx, y: cy, src: 'img/field/ore.webp', h: 0.75, stand: 1.2, label: '비밀 공간', sub: '열어 본다', tone: '#f0d79a', glow: 1 });
+      } else {
+        items.push({ key: 'foe|' + key, kind: 'foe', id: 'goblin2', x: cx, y: cy, src: 'img/btl/goblin.png', h: 1.15, stand: 1.7, label: '돌발 만남', sub: '싸운다', mob: 1, tone: '#f0b49a' });
       }
-      var p1 = document.createElementNS(ns, 'path');
-      p1.setAttribute('d', d); p1.setAttribute('fill', 'none');
-      p1.setAttribute('stroke', 'rgba(10,6,4,.7)'); p1.setAttribute('stroke-width', '.42');
-      p1.setAttribute('stroke-linecap', 'round'); p1.setAttribute('filter', 'url(#mfsoft2)');
-      var p2 = document.createElementNS(ns, 'path');
-      p2.setAttribute('d', d); p2.setAttribute('fill', 'none');
-      p2.setAttribute('stroke', 'rgba(255,236,206,.2)'); p2.setAttribute('stroke-width', '.16');
-      p2.setAttribute('stroke-linecap', 'round');
-      g.appendChild(p1); g.appendChild(p2);
+    });
+    /* 버려진 곡괭이·수레 같은 것 */
+    actors.push({ kind: 'static', src: 'img/iso/cavewall.png', x: -10, y: -10, h: 1, a: 0 });
+    SCN = ISO.mount({
+      stage: stage, mode: 'mine', region: (b && b.region) || G.place, w: COLS * CELL, h: ROWS * CELL,
+      start: { x: 6.5 * CELL, y: 1.2 * CELL }, zoom: 1.12, anchor: 0.56,
+      items: items, actors: actors, dark: true, weights: 1,
+      ground: null, groundTex: 'cave', groundTex2: 'rock', noMini: false, speed: 2.3,
+      party: { members: [{ src: 'img/btl/ally-guard.png', h: 1.7, gap: 1.1, dir: 1 }] },
+      onItem: function (it) { mineItem(it); }
+    });
+    ISO.mineGrid({
+      cell: CELL, cols: COLS, rows: ROWS, wallH: 1.7,
+      src: 'img/iso/cavewall.png', vein: null,
+      open: function (i, j) { return !!g.open[i + ',' + j]; },
+      hp: 3
+    });
+    /* 칸마다 실제 단단함·광맥을 옮긴다 */
+    var sc = ISO.scene();
+    if (sc) {
+      sc.rocks.forEach(function (rk) {
+        var key = rk.i + ',' + rk.j;
+        var src = g.rock[key];
+        if (!src) { rk.open = 1; return; }
+        rk.hp = src.hp; rk.hp0 = src.hp0; rk.vein = oreCol(src.vein); rk.seed = src.seed; rk.key = key;
+      });
+      sc.onMine = function (rk) { strike(rk); };
     }
-
-    /* 3) 드러난 광물의 빛: 작고 밝게 */
-    var gl = document.createElementNS(ns, 'g');
-    gl.setAttribute('class', 'mfshard');
-    for (var j = 0; j < 5; j++) {
-      var cx = pt[0] + (Math.random() - .5) * 3.4, cy = pt[1] + (Math.random() - .5) * 2.2;
-      var r = .18 + Math.random() * .26;
-      var poly = document.createElementNS(ns, 'polygon');
-      poly.setAttribute('points', (cx - r) + ',' + cy + ' ' + cx + ',' + (cy - r * 1.4) + ' ' + (cx + r) + ',' + cy + ' ' + cx + ',' + (cy + r * .9));
-      poly.setAttribute('fill', color.a);
-      poly.setAttribute('opacity', '.55');
-      gl.appendChild(poly);
-    }
-    g.appendChild(gl);
-    svg.appendChild(g);
-    if (svg.childNodes.length > 11) svg.removeChild(svg.firstChild);
+    CUR = null;
+    showActSoon();
   }
+  function showActSoon() { setTimeout(function () { var a = document.getElementById('mfAct'); if (a) a.classList.remove('on'); }, 60); }
 
-  /* 바위에서 떨어져 나오는 광물 덩이 */
-  function popChunk(pt, k) {
-    var host = el('mfCrush'); if (!host) return;
+  /* ── 캐기 ──────────────────────────────────── */
+  function floatGain(x, y, txt, col) {
+    var sc = ISO.scene(); if (!sc) return;
+    var p = ISO.toScreen(x, y);
+    var host = document.getElementById('mfStage'); if (!host) return;
     var d = document.createElement('div');
-    d.className = 'mfchunk';
-    d.style.left = pt[0] + '%'; d.style.top = pt[1] + '%';
-    var dx = (18 + Math.random() * 10).toFixed(1) + '%'; d.style.setProperty('--fx', dx);
-    d.innerHTML = debrisSvg(k);
+    d.className = 'mffloat2';
+    d.textContent = txt;
+    d.style.color = col || '#ffe3ae';
+    d.style.left = p.x + 'px'; d.style.top = (p.y - 30) + 'px';
     host.appendChild(d);
-    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1500);
-    var p = document.createElement('i');
-    p.className = 'mfdust';
-    p.style.left = pt[0] + '%'; p.style.top = pt[1] + '%';
-    host.appendChild(p);
-    setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 1100);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1400);
   }
-  function flashAt(pt, color) {
-    var host = el('mfCrush'); if (!host) return;
-    var d = document.createElement('i');
-    d.className = 'mfflash';
-    d.style.left = pt[0] + '%'; d.style.top = pt[1] + '%';
-    d.style.background = 'radial-gradient(circle,' + color.b + 'cc,' + color.a + '55 38%,transparent 68%)';
-    host.appendChild(d);
-    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 620);
-  }
-  function sparkBurst(pt, color) {
-    var host = el('mfCrush'); if (!host) return;
-    for (var i = 0; i < 12; i++) {
-      var d = document.createElement('i');
-      var a = Math.random() * Math.PI * 2, r = 6 + Math.random() * 26;
-      d.className = 'mfspark';
-      d.style.left = pt[0] + '%'; d.style.top = pt[1] + '%';
-      d.style.setProperty('--dx', (Math.cos(a) * r).toFixed(1) + 'px');
-      d.style.setProperty('--dy', (Math.sin(a) * r * .7 + 10).toFixed(1) + 'px');
-      d.style.setProperty('--s', (2 + Math.random() * 4).toFixed(1) + 'px');
-      d.style.background = Math.random() > .5 ? color.b : color.a;
-      d.style.animationDelay = (Math.random() * .06).toFixed(2) + 's';
-      host.appendChild(d);
-      (function (n) { setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 900); })(d);
-    }
-  }
-
-  function floatGain(txt, color) {
-    var host = el('mfGain'); if (!host) return;
-    var d = document.createElement('div');
-    d.className = 'mffloat';
-    d.innerHTML = txt;
-    d.style.color = color || '#f3dfb4';
-    host.appendChild(d);
-    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1500);
-  }
-
-  var busy = 0;
-  function strikeOnce(cb) {
-    var id = siteId(), M = MF();
-    if (window.miningInit) miningInit();
-    if (!(G.mine && G.mine.rights && G.mine.rights[id])) { toast('채굴권이 있어야 캔다'); if (cb) cb(); return; }
+  function strike(rk) {
+    if (BUSY || !rk || rk.open) return;
+    var id = siteId();
+    if (!haveRight(id)) { toast('채굴권이 있어야 캔다'); return; }
     var st = window.mineState ? mineState(id) : null;
-    if (st && st.reserve <= 0) { toast('광맥이 다했다'); if (cb) cb(); return; }
+    if (st && st.reserve <= 0) { toast('광맥이 다했다'); return; }
+    BUSY = 1;
     var r = null;
     UI.mfQuiet = 1;
     try { r = window.mineStrike ? mineStrike(id) : null; } catch (e) { r = null; }
     UI.mfQuiet = 0;
-    if (!r || !r.ok) { toast((r && r.msg) || '캐지 못했다'); if (cb) cb(); return; }
+    if (!r || !r.ok) { toast((r && r.msg) || '캐지 못했다'); BUSY = 0; return; }
+    var M = MF();
     M.hits = (M.hits || 0) + 1;
+    var pk = pickInfo();
+    rk.hp = Math.max(0, rk.hp - (pk.power || 1));
+    ISO.shake(0.8);
+    ISO.burst(rk.x + CELL / 2, rk.y + CELL / 2, oreCol(gridOf(id).rock[rk.key] && gridOf(id).rock[rk.key].vein), 12);
     var keys = Object.keys(r.got || {});
-    var col = keys.length ? oreOf(keys[0]) : { a: '#9a9a92', b: '#cfcfc8' };
-    var depth = window.mineDepth ? mineDepth(id) : 1;
-    var face = FACES[faceOf(depth)];
-    var pts = face.pts, pt = pts[M.hits % pts.length];
-
-    /* 동작 */
-    var stage = el('mfStage');
-    if (stage) {
-      stage.classList.remove('hit'); void stage.offsetWidth; stage.classList.add('hit');
-      setTimeout(function () { stage.classList.remove('hit'); }, 460);
-    }
-    drawCracks(pt, col);
-    setTimeout(function () { sparkBurst(pt, col); }, 90);
-    flashAt(pt, col);
-    if (keys.length) popChunk(pt, keys[0]);
-
-    /* 얻은 것 */
-    var gained = [];
-    keys.forEach(function (k) {
-      var n = r.got[k] || 0; if (!n) return;
-      M.gains[k] = (M.gains[k] || 0) + n;
-      gained.push(oreName(k) + ' ' + n);
-    });
-    if (gained.length) {
-      M.log.push({ d: G.day, t: '<b>' + gained.join(' · ') + '</b> 캐냈다.' });
+    var got = [];
+    keys.forEach(function (k) { var n = r.got[k] || 0; if (!n) return; M.gains[k] = (M.gains[k] || 0) + n; got.push(oreName(k) + ' ' + n); });
+    if (got.length) {
+      M.log.push({ d: G.day, t: '<b>' + got.join(' · ') + '</b> 캐냈다.' });
       if (M.log.length > 60) M.log.shift();
-      setTimeout(function () {
-        floatGain(oreSvg(keys[0]) + '<span>+' + gained.join(' + ') + '</span>', '#ffe3ae');
-        var tray = el('mfGains');
-        if (tray) {
-          tray.innerHTML = gainsHtml();
-          var first = tray.querySelector('.mfg');
-          if (first) { first.classList.add('pop'); setTimeout(function () { first.classList.remove('pop'); }, 700); }
-        }
-      }, 210);
+      floatGain(rk.x + CELL / 2, rk.y + CELL / 2, '+' + got.join(' + '), '#ffe3ae');
     } else {
       M.log.push({ d: G.day, t: '바위만 조금 떨어졌다.' });
     }
     if (r.accident) {
       M.log.push({ d: G.day, t: '<b>' + r.accident + '</b> 사고 · 몸을 다쳤다.' });
-      setTimeout(function () { floatGain(r.accident + ' 사고', '#e88f7a'); }, 320);
+      floatGain(rk.x + CELL / 2, rk.y + CELL / 2, r.accident + ' 사고', '#e88f7a');
     }
-    setTimeout(function () { refresh(); if (cb) cb(); }, 240);
+    refresh();
+    if (rk.hp <= 0) {
+      setTimeout(function () { breakRock(rk); BUSY = 0; }, 340);
+    } else {
+      setTimeout(function () { BUSY = 0; if (CUR === rk) openAct(rk); }, 380);
+    }
+  }
+  function breakRock(rk) {
+    var id = siteId(), g = gridOf(id), M = MF();
+    rk.open = 1;
+    var key = rk.key;
+    g.open[key] = 1;
+    var ij = key.split(',').map(Number);
+    g.maxRow = Math.max(g.maxRow, ij[1]);
+    /* 뚫린 자리에서 한 번 더 캔 것 같은 보너스 */
+    var vein = g.rock[key] ? g.rock[key].vein : 'stone';
+    var deep = ij[1] / (ROWS - 1);
+    var bonus = 1 + (Math.random() < .35 + deep * .3 ? 1 : 0);
+    if (!M.gains[vein]) M.gains[vein] = 0;
+    M.gains[vein] += bonus;
+    try { if (window.addItem) addItem(vein, bonus); } catch (e) { }
+    ISO.burst(rk.x + CELL / 2, rk.y + CELL / 2, oreCol(vein), 18);
+    ISO.shake(1.4);
+    floatGain(rk.x + CELL / 2, rk.y + CELL / 2, oreName(vein) + ' +' + bonus, '#ffd98a');
+    M.log.push({ d: G.day, t: '바위가 뚫렸다 · 한 칸 더 들어갈 수 있다.' });
+    var sec = g.secret[key];
+    if (sec) {
+      g.seen[key] = 1;
+      if (sec === 1) {
+        var goldN = 40 + Math.floor(Math.random() * 90) + Math.floor(deep * 120);
+        try { gold(goldN); } catch (e) { }
+        M.log.push({ d: G.day, t: '<b>비밀 공간</b>을 찾았다 · 금화 ' + goldN });
+        toast('비밀 공간을 찾았다 · 금화 ' + goldN);
+      } else {
+        toast('바위 뒤에서 무언가 움직인다');
+      }
+    }
+    refresh();
+    /* 칸이 열렸으니 화면을 다시 세운다 */
+    var raf = 0;
+    setTimeout(function () { remountKeep(); }, 420);
+  }
+  function remountKeep() {
+    var sc = ISO.scene(); if (!sc) return;
+    var id = siteId(), g = gridOf(id);
+    /* 열린 칸을 화면에 반영 */
+    sc.rocks.forEach(function (rk) {
+      var key = rk.i + ',' + rk.j;
+      if (g.open[key]) rk.open = 1;
+    });
+    /* 새로 드러난 것 넣기 */
+    Object.keys(g.secret).forEach(function (key) {
+      if (!g.open[key] || !g.seen[key]) return;
+      if (sc.items.some(function (it) { return it.key === 'secret|' + key || it.key === 'foe|' + key; })) return;
+      var ij = key.split(',').map(Number);
+      var cx = (ij[0] + 0.5) * CELL, cy = (ij[1] + 0.5) * CELL;
+      if (g.secret[key] === 1) sc.items.push({ key: 'secret|' + key, kind: 'secret', x: cx, y: cy, src: 'img/field/ore.webp', h: 0.75, stand: 1.2, label: '비밀 공간', sub: '열어 본다', glow: 1 });
+      else sc.items.push({ key: 'foe|' + key, kind: 'foe', id: 'goblin2', x: cx, y: cy, src: 'img/btl/goblin.png', h: 1.15, stand: 1.7, label: '돌발 만남', sub: '싸운다', mob: 1 });
+    });
   }
 
-  ACT.mfStrike = function () {
-    if (busy) return;
-    busy = 1;
-    strikeOnce(function () { setTimeout(function () { busy = 0; }, 260); });
-  };
-  ACT.mfStrike3 = function () {
-    if (busy) return;
-    busy = 1;
+  function openAct(rk) {
+    var host = document.getElementById('mfAct'); if (!host) return;
+    CUR = rk;
+    var id = siteId(), g = gridOf(id);
+    var src = g.rock[rk.key] || {};
+    var p = ISO.toScreen(rk.x + CELL / 2, rk.y + CELL / 2);
+    host.innerHTML = '<span class="tx"><b>' + oreName(src.vein) + ' 광맥</b><i>' + layerOf(rk.j) + '층 · ' + rk.hp + '번 더</i></span>' +
+      '<button class="go" onclick="A(\'mfHit\')">캔다</button>' +
+      '<button class="go2" onclick="A(\'mfHit3\')">세 번</button>' +
+      '<button class="back" onclick="A(\'mfClose\')">그만</button>';
+    var w = host.offsetWidth || 260;
+    host.style.left = Math.max(w / 2 + 8, Math.min((ISO.scene() ? ISO.scene().w : 360) - w / 2 - 8, p.x)) + 'px';
+    host.style.top = Math.max(60, p.y - 6) + 'px';
+    host.classList.add('on');
+  }
+  function closeAct() { var h = document.getElementById('mfAct'); if (h) h.classList.remove('on'); }
+  ACT.mfClose = function () { closeAct(); CUR = null; };
+  ACT.mfHit = function () { if (CUR && !CUR.open) strike(CUR); };
+  ACT.mfHit3 = function () {
     var n = 0;
-    function go2() {
-      if (n >= 3) { busy = 0; return; }
+    (function again() {
+      if (!CUR || n >= 3 || CUR.open) return;
       n++;
-      strikeOnce(function () { setTimeout(go2, 220); });
-    }
-    go2();
+      strike(CUR);
+      setTimeout(function () { if (CUR && !CUR.open) again(); }, 900);
+    })();
   };
+  ACT.mfNear = function () {
+    var sc = ISO.scene(); if (!sc) return;
+    var near = null, bd = 1e9;
+    sc.rocks.forEach(function (rk) {
+      if (rk.open) return;
+      var d = Math.hypot(rk.x + CELL / 2 - sc.party.x, rk.y + CELL / 2 - sc.party.y);
+      if (d < bd) { bd = d; near = rk; }
+    });
+    if (!near) { toast('주위에 캘 바위가 없다'); return; }
+    ISO.hfGoRock ? ISO.hfGoRock(near) : null;
+    walkToRock(near);
+  };
+  function walkToRock(rk) {
+    var sc = ISO.scene(); if (!sc) return;
+    var opts = [[rk.i, jp(rk) - 1], [rk.i, jp(rk) + 1], [rk.i - 1, jp(rk)], [rk.i + 1, jp(rk)]];
+    function jp(r) { return r.j; }
+    var best = null, bd = 1e9;
+    opts.forEach(function (o) {
+      var wx = (o[0] + 0.5) * CELL, wy = (o[1] + 0.5) * CELL;
+      if (!ISO.walkable(wx, wy)) return;
+      var d = Math.hypot(wx - sc.party.x, wy - sc.party.y);
+      if (d < bd) { bd = d; best = { x: wx, y: wy }; }
+    });
+    if (!best) { toast('바위에 붙어 설 자리가 없다'); return; }
+    sc.pending = null;
+    sc.onRockArrive = function () { openAct(rk); };
+    sc.tx = best.x; sc.ty = best.y;
+  }
+  ACT.mfGoExit = function () {
+    var sc = ISO.scene(); if (!sc) return;
+    sc.tx = 6.5 * CELL; sc.ty = 1.2 * CELL;
+    sc.pending = null;
+  };
+  function mineItem(it) {
+    if (it.kind === 'secret') {
+      var goldN = 30 + Math.floor(Math.random() * 60);
+      try { gold(goldN); } catch (e) { }
+      try { if (window.addItem) addItem('crystal', 1); } catch (e) { }
+      toast('비밀 공간에서 금화 ' + goldN + '전과 수정을 얻었다');
+      ISO.removeItem(it.key);
+      MF().log.push({ d: G.day, t: '<b>비밀 공간</b>을 열었다 · 금화 ' + goldN });
+      refresh();
+      return;
+    }
+    if (it.kind === 'foe') { startBattle(it.id, { back: 'mine' }); return; }
+  }
+
   ACT.mfEnter = function (id) {
     var M = MF();
     M.site = id || siteId();
@@ -434,34 +406,26 @@
     go('mine');
   };
 
-  /* ── 화면 붙이기 ─────────────────────────────── */
-  /* 캐는 동안에는 알림을 띄우지 않는다(장면 안에서 보여 준다) */
-  var __toast2 = (typeof toast === 'function') ? toast : null;
-  if (__toast2) toast = function (m) { if (UI.mfQuiet) return; return __toast2(m); };
+  /* ── 화면 붙이기 ───────────────────────────── */
+  var __toast = (typeof toast === 'function') ? toast : null;
+  if (__toast) toast = function (m) { if (UI.mfQuiet) return; return __toast(m); };
 
-  var oldMine = VIEWS.mine;      /* 칸으로 파는 옛 화면은 '갱 안을 걸어 다니며 판다'로 남긴다 */
-  VIEWS.blockmine = oldMine;
   VIEWS.mine = function (sc) {
-    /* 옛 칸 파기 화면으로 들어가려는 경우에는 그 화면을 그린다 */
-    if (UI.bwWanted) { UI.bwWanted = 0; if (VIEWS.blockmine) return VIEWS.blockmine(sc); }
     if (window.miningInit) miningInit();
     MF();
     sc.innerHTML = tpl();
-    paintFace(faceOf(window.mineDepth ? mineDepth(siteId()) : 1));
-    refresh();
-    placePick();
-    setTimeout(placePick, 120);
+    mountMine();
+    setTimeout(function () { var s = ISO.scene(); if (s) { s.pending = null; } }, 60);
   };
 
-  /* 이 화면은 지도와 같이 화면을 넓게 쓴다 */
-  var __render0 = render;
+  var __render = render;
   render = function () {
     var on = UI.view === 'mine';
     document.documentElement.classList.toggle('scenemode', on);
-    __render0();
+    if (!on && SCN) { try { ISO.unmount(); SCN = null; } catch (e) { } }
+    __render();
   };
 
-  /* '블록으로 광산에 들어간다'는 옛 화면으로 (화면 이름은 mine 그대로) */
   var __bwEnter = ACT.bwEnterMine;
   if (__bwEnter) ACT.bwEnterMine = function (id) { UI.bwWanted = 1; return __bwEnter.apply(this, arguments); };
 
@@ -474,10 +438,7 @@
     top.style.paddingBottom = '0';
     top.innerHTML = '<button class="btn gold wide" onclick="A(\'mfEnter\',\'' + id + '\')">갱에 들어가 광맥을 캔다</button>';
     sc.insertBefore(top, sc.firstChild);
-    /* 옛 칸 파기 단추 이름을 분명히 */
-    var olds = sc.querySelectorAll('button');
-    for (var i = 0; i < olds.length; i++) {
-      if ((olds[i].textContent || '').indexOf('블록으로') >= 0) olds[i].textContent = '옛 방식(칸으로 파기)으로 들어간다';
-    }
   };
+
+  window.mfGridOf = gridOf;
 })();

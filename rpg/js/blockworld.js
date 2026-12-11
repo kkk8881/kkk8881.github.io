@@ -1037,7 +1037,7 @@
   VIEWS.region = function (sc) {
     oldRegionF(sc);
     if (window.tmIsTown && tmIsTown(G.place)) return;
-    if (sc.querySelector('.hfwrap')) return;
+    if (sc.querySelector('.hfwrap') || sc.querySelector('.isowrap')) return;
     sc.innerHTML = '<div class="pad" style="padding-bottom:0"><button class="btn gold wide" onclick="A(\'bwEnterField\')">블록 세계로 걸어 들어간다</button></div>' + sc.innerHTML;
   };
   ACT.bwEnterField = function () { fieldWorld(G.place); go('field'); };
@@ -1045,7 +1045,7 @@
   var oldHunt = VIEWS.hunt;
   VIEWS.hunt = function (sc) {
     oldHunt(sc);
-    if (sc.querySelector('.hfwrap') || sc.dataset.hfList) return;
+    if (sc.querySelector('.hfwrap') || sc.querySelector('.isowrap') || sc.dataset.hfList) return;
     sc.innerHTML = '<div class="pad" style="padding-bottom:0"><button class="btn gold wide" onclick="A(\'bwEnterField\')">이 들판을 블록 세계로 걷는다</button></div>' + sc.innerHTML;
   };
 })();

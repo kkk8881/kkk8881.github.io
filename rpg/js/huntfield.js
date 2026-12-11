@@ -1,51 +1,36 @@
-/* ── 들판·사냥터: 워테일즈식 필드 걷기 ─────────────────────────
-   큰 붓그림 배경 위를 일행이 실제로 걸어 다닌다. 화면은 들판의 한 폭만
-   보여 주고(카메라), 걸어가면 시야가 따라 움직인다. 땅을 짚으면 그 자리로
-   걸어가고, 짐승·약초밭·벌목터·광맥·굴·행인에게 다가가면(또는 짚으면)
-   사냥·채집·입장·대화가 열린다. 동그란 배지나 조잡한 도형은 쓰지 않고
-   전부 붓그림 전신 그림을 땅 위에 세운다. */
+/* ── 들판·사냥터: 워테일즈식으로 비스듬히 내려다보는 들판 ─────────
+   땅을 비스듬히 내려다보는 화면 위를 일행이 짐수레와 함께 걸어 다니고,
+   길 위의 행상인·경비병·여행자·강도·짐승도 제 갈 길을 간다.
+   땅을 짚으면 그리로 걷고, 무엇을 짚으면 그 앞까지 걸어가 채집·사냥·
+   대화·굴 입장이 이어진다. 오른쪽 위에는 곁지도가 있다. */
 (function () {
   'use strict';
 
-  /* 지형 → 배경 그림 (모두 붓그림) */
-  var ART = {
-    forest: 'img/bg/forest.jpg', swamp: 'img/art/swamp.jpg', plains: 'img/bg/plains.jpg',
-    peaks: 'img/bg/snow.jpg', coast: 'img/art/coast.jpg', lake: 'img/art/lake.jpg',
-    canyon: 'img/art/mount.jpg', ruins: 'img/art/ruin.jpg', tomb: 'img/bg/dungeon.jpg',
-    tower: 'img/art/ash.jpg', temple: 'img/bg/orient-temple.jpg', fortress: 'img/bg_castle.jpg',
-    village: 'img/bg/plains.jpg', port: 'img/bg/harbor.jpg', capital: 'img/bg/castle.jpg',
-    domain: 'img/bg_castle.jpg', cave: 'img/bg/dungeon.jpg', snow: 'img/bg/snow.jpg',
-    desert: 'img/art/desert.jpg', steppe: 'img/art/steppe.jpg', ash: 'img/art/ash.jpg'
-  };
-  var ART_POS = {
-    plains: '50% 66%', village: '50% 66%', forest: '50% 60%', swamp: '50% 64%',
-    peaks: '50% 60%', coast: '50% 62%', lake: '50% 62%', canyon: '50% 62%',
-    ruins: '50% 62%', tomb: '50% 60%', tower: '50% 62%', port: '50% 62%'
-  };
-  /* 채집물 그림 */
+  var CRE_H = { wolf: 1.05, bear: 1.75, boar: 1.0, deer: 1.6, hare: 0.45, falcon: 0.5, goblin: 1.2, raider: 1.75, skeleton: 1.6, ghost: 1.75, golem: 2.1, dragon: 2.9, treant: 2.7, slime: 0.7, spider: 0.6 };
   var PROP = {
-    herb: { src: 'img/field/herb.webp', n: '약초밭', act: '캔다', s: 0.92 },
-    wood: { src: 'img/field/stump.webp', n: '벌목터', act: '벤다', s: 0.92 },
-    ore: { src: 'img/field/ore.webp', n: '바위·광맥', act: '캔다', s: 0.8 },
-    food: { src: 'img/field/berry.webp', n: '열매덤불', act: '딴다', s: 0.92 },
-    lair: { src: 'img/field/cave.webp', n: '굴', act: '들어간다', s: 1.15 }
+    herb: { src: 'img/field/herb.webp', n: '약초밭', act: '캔다', h: 0.7 },
+    wood: { src: 'img/field/stump.webp', n: '벌목터', act: '벤다', h: 0.6 },
+    ore: { src: 'img/field/ore.webp', n: '바위·광맥', act: '캔다', h: 0.95 },
+    food: { src: 'img/field/berry.webp', n: '열매덤불', act: '딴다', h: 0.7 },
+    lair: { src: 'img/field/cave.webp', n: '굴', act: '들어간다', h: 1.5 }
   };
   var KIND_W = { mob: '몬스터', hunt: '사냥감', wild: '야생' };
-  /* 들판 배치: [가로, 바닥에서] — 세계는 화면보다 넓고, 카메라가 따라간다 */
-  var SLOT_CREATURE = [[7, 13], [21, 9.5], [33, 16], [57, 10], [67, 15.5], [82, 9.5], [93, 14], [31, 5.5]];
-  var SLOT_PROP = [[14, 22], [26, 25], [60, 22.5], [72, 20], [86, 25], [38, 26]];
-  var LAIR = [96, 27];
-  var NPC_SLOT = [[12, 30], [66, 31]];
-  var GROUND_TOP = 40;          /* 걸을 수 있는 땅의 맨 위(바닥에서 %) */
-  var GROUND_BOT = 4;
-  var TRIG = 86;                /* 다가갔다고 보는 거리(px) */
+  var TREE = { forest: ['iso/tree-oak', 'iso/tree-pine'], plains: ['iso/tree-oak'], steppe: ['iso/tree-oak'], snow: ['iso/tree-pine'], swamp: ['art/prop-tree'], ash: ['art/prop-tree'], tomb: ['art/prop-tree'], ruin: ['art/prop-tree'], canyon: ['iso/rock'], peaks: ['iso/tree-pine'], coast: ['iso/tree-oak'], lake: ['iso/tree-pine'], fortress: ['iso/tree-pine'], capital: ['iso/tree-oak'], temple: ['art/prop-tree'], tower: ['art/prop-tree'], village: ['iso/tree-oak'], domain: ['iso/tree-oak'], desert: ['iso/rock'] };
 
-  function es(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function es(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function figOf(id) {
     var m = (window.MON && MON[id]) || null;
     if (window.btl2 && window.btl2.monFig) return window.btl2.monFig(m ? m.art : 'raider');
     return 'img/btl/raider.png';
+  }
+  function artOf(id) {
+    var m = (window.MON && MON[id]) || null;
+    if (window.btl2 && window.btl2.monFig) {
+      var u = window.btl2.monFig(m ? m.art : 'raider');
+      return u.replace(/^.*\//, '').replace(/\.png$/, '');
+    }
+    return 'raider';
   }
   function nameOf(id) { return (window.MON && MON[id] && MON[id].name) || '짐승'; }
   function hourWord() {
@@ -55,151 +40,185 @@
     if (h >= 16 && h < 20) return '해질녘';
     return '밤';
   }
-  /* 좁은 화면에서는 땅이 더 많이 보이게 그림을 위로 올린다 */
-  function bgPos(region) {
-    var p = (ART_POS[region] || '50% 56%').split(' ');
-    var y = parseInt(p[1], 10) || 56;
-    if (window.innerWidth < 900) y += 12;
-    return p[0] + ' ' + Math.min(86, y) + '%';
-  }
-  function viewW() { return window.innerWidth >= 900 ? 58 : 37; }   /* 한 화면에 보이는 세계 폭 % */
+  function posKey() { return 'hf|' + G.place; }
+  function savedPos() { UI.hfPos = UI.hfPos || {}; return UI.hfPos[posKey()]; }
+  function storePos(x, y) { UI.hfPos = UI.hfPos || {}; UI.hfPos[posKey()] = { x: x, y: y }; }
+  window.hfMeanOf = function () { return UI.hfMean || 'walk'; };
 
-  /* ── 화면에 세울 것들 ─────────────────────── */
-  function sceneOf(region) {
-    var m = (window.huntMapOf ? huntMapOf(region) : null) || { spots: [] };
-    var list = [], ci = 0, pi = 0;
-    (m.spots || []).forEach(function (p) {
-      var slot;
-      if (p.k === 'lair') slot = LAIR;
-      else if (p.k === 'mob' || p.k === 'hunt' || p.k === 'wild') slot = SLOT_CREATURE[ci++ % SLOT_CREATURE.length];
-      else slot = SLOT_PROP[pi++ % SLOT_PROP.length];
-      list.push({ k: p.k, id: p.id || '', x: slot[0], y: slot[1] });
-    });
-    for (var i = 0; i < NPC_SLOT.length; i++) {
-      list.push({ k: 'npc', id: 'n' + i, x: NPC_SLOT[i][0], y: NPC_SLOT[i][1], ph: i * 2.1 + (AI(region) % 3), wander: 1 });
-    }
-    list.forEach(function (t) {
-      t.key = t.k + '|' + t.id + '|' + Math.round(t.x * 10);
-      t.n = (t.k === 'mob' || t.k === 'hunt' || t.k === 'wild') ? nameOf(t.id) : PROP[t.k] ? PROP[t.k].n : '';
-    });
-    return { list: list, mobs: list.filter(function (t) { return t.k === 'mob' || t.k === 'hunt' || t.k === 'wild'; }) };
-  }
-  function AI(region) { var h = 0; for (var i = 0; i < region.length; i++) h = (h * 31 + region.charCodeAt(i)) % 997; return h; }
-
-  /* 깊이에 따른 크기(화면 높이 %) */
-  function sizeOf(y) {
-    var f = window.innerWidth >= 900 ? 1 : 0.92;
-    return cl(21 - (y / 30) * 11, 7, 22) * f;
-  }
-
-  /* ── 화면 ─────────────────────────────────── */
-  function tpl(sc, mode) {
+  /* ── 장면 만들기 ─────────────────────────────── */
+  function scene() {
     var region = G.place, r = REG[region] || { name: '들' };
+    var m = (window.huntMapOf ? huntMapOf(region) : null) || { spots: [], props: [] };
+    var W = 62, H = 62;
+    var items = [], actors = [];
+    (m.spots || []).forEach(function (p, i) {
+      var x = cl(p.x / 360 * W, 4, W - 4), y = cl((330 - p.y) / 330 * H, 5, H - 5);
+      if (p.k === 'mob' || p.k === 'hunt' || p.k === 'wild') {
+        var art = artOf(p.id);
+        items.push({
+          key: p.k + '|' + p.id + '|' + i, kind: p.k, id: p.id, x: x, y: y,
+          src: figOf(p.id), h: (CRE_H[art] || 38), stand: 1.7, mob: p.k !== 'wild',
+          label: nameOf(p.id), sub: (KIND_W[p.k] || '') + ' · ' + ((MON[p.id] && MON[p.id].lv) || 1) + '단계',
+          miniCol: p.k === 'mob' ? 'rgba(214,116,92,.9)' : p.k === 'hunt' ? 'rgba(224,190,120,.9)' : 'rgba(150,200,160,.9)'
+        });
+      } else {
+        var pr = PROP[p.k]; if (!pr) return;
+        items.push({
+          key: p.k + '|' + i, kind: p.k, id: '', x: x, y: y, src: pr.src, h: pr.h, stand: 1.3,
+          label: pr.n, sub: p.k === 'lair' ? '들어가 본다' : pr.act, tone: '#e9d9b4', miniCol: 'rgba(190,210,170,.85)'
+        });
+      }
+    });
+    /* 길 위의 사람들: 행상인·경비병·여행자·강도 */
+    var R = rng2(region);
+    var npcPool = [
+      { src: 'img/npc/npc-merchant.png', n: '행상인', h: 1.72, line: '좋은 물건이 들어왔소. 길에서 만나면 값이 싸지.' },
+      { src: 'img/npc/npc-guard.png', n: '경비병', h: 1.78, line: '이 길은 요즘 위험하오. 밤에는 다니지 마시오.' },
+      { src: 'img/npc/npc-farmer.png', n: '농부', h: 1.68, line: '올해는 곡식이 잘 자랐소. 다만 짐승이 늘었어.' },
+      { src: 'img/btl/raider.png', n: '강도', h: 1.75, line: '……지나가라. 오늘은 운이 좋군.' },
+      { src: 'img/npc/sp-pilgrim.png', n: '여행자', h: 1.7, line: '먼 길을 걸어왔소. 불 한 줌만 나눌 수 있겠소?' }
+    ];
+    var nn = 2 + (R() < 0.6 ? 1 : 0);
+    for (var i = 0; i < nn; i++) {
+      var np = npcPool[Math.floor(R() * npcPool.length)];
+      var nx = 14 + R() * (W - 28), ny = 12 + R() * (H - 24);
+      var it = {
+        key: 'npc|' + i, kind: 'npc', id: 'n' + i, x: nx, y: ny, src: np.src, h: np.h,
+        stand: 1.6, label: np.n, sub: '말을 건다', tone: '#dbe7f0', mini: false, npc: np
+      };
+      items.push(it);
+      actors.push({ kind: 'npc', src: np.src, x: nx, y: ny, h: np.h, wander: 4.5, speed: 0.55, dir: R() < 0.5 ? -1 : 1, moving: 0, phase: R() * 6, label: np.n, home: { x: nx, y: ny } });
+    }
+
+    /* 나무·바위·풀숲 */
+    var trees = TREE[region] || TREE.plains;
+    var tn = region === 'forest' ? 26 : region === 'plains' || region === 'village' ? 12 : 16;
+    for (var t = 0; t < tn; t++) {
+      var isRock = trees[0] === 'iso/rock';
+      var srcs = trees[Math.floor(R() * trees.length)];
+      var edge = R() < 0.62;
+      var tx = edge ? (R() < 0.5 ? 2 + R() * 9 : W - 11 + R() * 9) : 5 + R() * (W - 10);
+      var ty = 3 + R() * (H - 6);
+      actors.push({
+        kind: isRock ? 'rock' : 'tree', src: 'img/' + srcs + '.png',
+        x: tx, y: ty, h: isRock ? 0.9 + R() * 0.7 : 4.2 + R() * 3.4, dir: 1, a: 0.96
+      });
+    }
+    for (var b = 0; b < 22; b++) {
+      actors.push({ kind: 'bush', src: 'img/iso/bush.png', x: 2 + R() * (W - 4), y: 2 + R() * (H - 4), h: 0.7 + R() * 0.6, dir: 1, a: 0.92 });
+    }
+    var water = null;
+    if (r.fish || /port|coast|swamp|lake/.test(region)) water = [{ x: W * 0.78, y: H * 0.22, r: 9 + R() * 4 }];
+
+    var sp = savedPos() || { x: W * 0.5, y: 8 };
+    return { W: W, H: H, items: items, actors: actors, water: water, start: sp, region: region };
+  }
+  function rng2(s) { var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 2147483647; if (!x) x = 7; return function () { x = x * 16807 % 2147483647; return (x - 1) / 2147483646; }; }
+  function hfMean() { return UI.hfMean || 'walk'; }
+
+  /* ── 화면 ─────────────────────────────────────── */
+  var SCN = null;
+  function tpl(sc) {
+    var region = G.place, r = REG[region] || { name: '들' };
+    var mode = UI.view === 'hunt' ? 'hunt' : 'region';
     var place = mode === 'region' ? r.name : r.name + ' 들';
-    var scn = sceneOf(region);
-    var art = ART[region] || ART.plains;
+    var d = scene();
     var night = isNight();
-    var band = (window.bandNow ? bandNow() : (night ? 'night' : 'day'));
-
-    var beasts = scn.list.slice().sort(function (a, b) { return b.y - a.y; }).map(function (t) {
-      var src = t.k === 'npc' ? 'img/field/npc' + (t.id === 'n1' ? 2 : 1) + '.webp'
-        : (PROP[t.k] ? PROP[t.k].src : figOf(t.id));
-      var h = sizeOf(t.y) * (t.k === 'npc' ? 1.5 : PROP[t.k] ? PROP[t.k].s : 1);
-      var lbl = t.k === 'npc' ? (t.id === 'n1' ? '지나가는 아낙' : '나그네') : t.n;
-      var sub = t.k === 'npc' ? '말을 건다' : (KIND_W[t.k] || (PROP[t.k] ? PROP[t.k].act : ''));
-      return '<button class="hft" data-k="' + t.k + '" data-id="' + es(t.id) + '" data-x="' + t.x + '" data-y="' + t.y + '"' +
-        ' style="left:' + t.x + '%;bottom:' + t.y + '%;--h:' + h.toFixed(2) + '%">' +
-        '<img src="' + src + '" alt="" draggable="false">' +
-        '<span class="hflbl">' + es(lbl) + '<i>' + es(sub) + '</i></span></button>';
-    }).join('');
-
-    var html = '<div class="hfwrap">' +
-      '<section class="hfstage" id="hfStage" data-light="' + (band === 'night' ? 'night' : band === 'dusk' ? 'dusk' : 'day') + '" data-wx="' + es(G.weather || '맑음') + '">' +
-      '<div class="hfbg" id="hfBg" style="background-image:url(' + art + ');background-position:' + bgPos(region) + '"></div>' +
-      '<div class="hfhaze"></div><div class="hfwarm"></div>' +
-      '<div class="hfworld" id="hfWorld">' +
-      '<div class="hfbeasts" id="hfBeasts">' + beasts + '</div>' +
-      '<div class="hfmark" id="hfMark"></div>' +
-      '<div class="hfengage" id="hfEngage"></div>' +
-      '<div class="hfparty" id="hfParty"><img class="pfig hfhero" src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" alt=""><img class="pfig hfmate a" src="img/btl/ally-archer.png" alt=""><img class="pfig hfmate g" src="img/btl/ally-guard.png" alt=""><img class="pfig hfride" src="img/art/mount-horse.png" alt=""></div>' +
-      '</div>' +
-      '<div class="hfwx" id="hfWx"></div><div class="hfvig"></div>' +
-      '<div class="hfplate"><span class="k">' + (night ? '밤' : '낮') + '의 들판 · ' + es(r.name) + '</span>' +
+    var html = '<div class="isowrap">' +
+      '<section class="isostage" id="isoStage" data-light="' + (night ? 'night' : 'day') + '">' +
+      '<div class="isoplate" id="isoPlate" style="max-width:62%">' +
+      '<span class="k">' + (night ? '밤' : '낮') + '의 들판 · ' + es(r.name) + '</span>' +
       '<b>' + es(place) + '</b>' +
-      '<span class="d">' + G.day + '일째 · ' + hourWord() + ' · ' + es(G.weather || '맑음') + ' · 짐승 <i>' + scn.mobs.length + '</i>자리</span></div>' +
-      '<div class="hfedge l" id="hfEdgeL"></div><div class="hfedge r" id="hfEdgeR"></div>' +
-      '<div class="hfhelp" id="hfHelp">땅을 짚으면 그리로 걸어간다 · 짐승에게 다가가면 사냥이 열린다</div>' +
-      '<div class="hfmean" id="hfMean"><button class="' + (hfMean() === 'walk' ? 'on' : '') + '" onclick="A(\'hfSetMean\',\'walk\')">걸어서</button>' +
+      '<span class="d">' + G.day + '일째 · ' + hourWord() + ' · ' + es(G.weather || '맑음') + ' · 짐승 <i>' + d.items.filter(function (i) { return i.mob; }).length + '</i>자리</span></div>' +
+      '<div class="isoctl isoui"><button class="' + (hfMean() === 'walk' ? 'on' : '') + '" onclick="A(\'hfSetMean\',\'walk\')">걸어서</button>' +
       '<button class="' + (hfMean() === 'horse' ? 'on' : '') + '" onclick="A(\'hfSetMean\',\'horse\')">말 타고</button></div>' +
+      '<div class="isohelp isoui" id="isoHelp">땅을 짚으면 그리로 걸어간다 · 짐승을 짚으면 다가가 사냥한다</div>' +
+      '<div class="isoengage isoui" id="isoEngage"></div>' +
       '</section>' +
-      sideHtml(region, r, scn, mode) +
+      sideHtml(region, r, d, mode) +
       '</div>';
 
     sc.innerHTML = html;
-    fitSprites();
-    layout();
-    placeParty(true);
-    bindStage();
-    wx();
-    startLoop();
+    SCN = ISO.mount({
+      stage: document.getElementById('isoStage'),
+      mode: 'field', region: region, w: d.W, h: d.H,
+      start: d.start, items: d.items, actors: d.actors, water: d.water,
+      night: night, weather: G.weather, clock: 1, speed: 2.7,
+      party: {
+        members: partyMembers()
+      },
+      onItem: function (it) { arriveAt(it); },
+      onGround: function (x, y) { storePos(x, y); },
+      onArrive: function (x, y) { storePos(x, y); }
+    });
+    if (hfMean() === 'horse') ISO.setMount('horse');
+  }
+  function partyMembers() {
+    var mate = [];
+    var pf = safeParty();
+    if (pf.length) {
+      pf.slice(0, 2).forEach(function (p, i) {
+        mate.push({ src: p.src || 'img/btl/ally-archer.png', h: 1.72, gap: 1.05 + i * 0.85, dir: 1 });
+      });
+    } else {
+      mate.push({ src: 'img/btl/ally-archer.png', h: 1.72, gap: 1.05, dir: 1 });
+    }
+    mate.push({ src: 'img/npc/sp-handcart.png', h: 0.85, gap: 2.3, dir: 1, cart: 1 });
+    return mate;
+  }
+  function safeParty() {
+    try {
+      var out = [];
+      (G.party || []).forEach(function (m) {
+        var c = (window.COMPS && COMPS[m]) || null;
+        if (c && c.fig) out.push({ src: c.fig });
+      });
+      return out;
+    } catch (e) { return []; }
   }
 
-  /* 그림이 가로로 긴 짐승(뱀·용)은 키를 줄여 다른 짐승과 눈높이를 맞춘다 */
-  function fitSprites() {
-    var imgs = document.querySelectorAll('#hfBeasts .hft img');
-    for (var i = 0; i < imgs.length; i++) (function (img) {
-      var btn = img.parentNode;
-      var h = parseFloat((btn.style.getPropertyValue('--h') || '0').replace('%', ''));
-      if (!h) return;
-      function apply() {
-        if (!img.naturalWidth || !img.naturalHeight) return;
-        var r = img.naturalWidth / img.naturalHeight;
-        var f = r > 2.4 ? 0.6 : r > 1.7 ? 0.76 : r > 1.25 ? 0.9 : 1;
-        if (f < 1) btn.style.setProperty('--h', (h * f).toFixed(2) + '%');
-      }
-      if (img.complete) apply(); else img.addEventListener('load', apply);
-    })(imgs[i]);
-  }
-
-  function sideHtml(region, r, scn, mode) {
-    var rows = scn.mobs.map(function (t) {
-      var m = MON[t.id] || {};
-      return '<button class="hfr" onclick="A(\'hfWalk\',\'' + es(t.k) + '\',\'' + es(t.id) + '\')">' +
+  function sideHtml(region, r, d, mode) {
+    var mobs = d.items.filter(function (i) { return i.mob; });
+    var props = d.items.filter(function (i) { return PROP[i.kind]; });
+    var rows = mobs.map(function (t) {
+      return '<button class="isorow" onclick="ACT.hfGoItem(\'' + es(t.key) + '\')">' +
         '<img src="' + figOf(t.id) + '" alt="">' +
-        '<span class="nm">' + es(nameOf(t.id)) + '<i>' + (KIND_W[t.k] || '') + ' · ' + (m.lv || 1) + '단계</i></span>' +
+        '<span class="nm">' + es(nameOf(t.id)) + '<i>' + (KIND_W[t.kind] || '') + ' · ' + ((MON[t.id] && MON[t.id].lv) || 1) + '단계</i></span>' +
         '<span class="go">다가간다</span></button>';
     }).join('');
-    var props = scn.list.filter(function (t) { return !!PROP[t.k]; }).map(function (t) {
-      var left = t.k === 'lair' ? 0 : (window.nodeLeft ? nodeLeft(region, t.k) : 3);
-      return '<button class="hfr sm" onclick="A(\'hfWalk\',\'' + es(t.k) + '\',\'\')">' +
-        '<img src="' + PROP[t.k].src + '" alt="">' +
-        '<span class="nm">' + PROP[t.k].n + '<i>' + (t.k === 'lair' ? '들어가 본다' : '남은 자리 ' + left) + '</i></span>' +
-        '<span class="go">' + PROP[t.k].act + '</span></button>';
+    var prs = props.map(function (t) {
+      var left = t.kind === 'lair' ? 0 : (window.nodeLeft ? nodeLeft(region, t.kind) : 3);
+      return '<button class="isorow sm" onclick="ACT.hfGoItem(\'' + es(t.key) + '\')">' +
+        '<img src="' + PROP[t.kind].src + '" alt="">' +
+        '<span class="nm">' + es(PROP[t.kind].n) + '<i>' + (t.kind === 'lair' ? '들어가 본다' : '남은 자리 ' + left) + '</i></span>' +
+        '<span class="go">' + es(PROP[t.kind].act) + '</span></button>';
     }).join('');
-    return '<aside class="hfside">' +
-      '<div class="hfhead"><span class="k">' + es((REG[region] || {}).sub || '들판') + '</span>' +
-      '<h3>' + es((REG[region] || {}).name || '') + (mode === 'region' ? '' : ' 들') + '</h3>' +
-      '<div class="hfrem"><b>' + scn.mobs.length + '</b><span>짐승 자리</span><em>' + (hfMean() === 'horse' ? '말을 타고 있다' : '걸어서 다닌다') + '</em></div></div>' +
-      '<div class="hfsec">이 들판의 짐승</div>' +
-      (rows || '<div class="hfempty">지금은 짐승이 보이지 않는다.</div>') +
-      '<div class="hfsec">거둘 것</div>' +
-      (props || '<div class="hfempty">거둘 것이 없다.</div>') +
-      '<div class="hfsec">몸</div>' +
-      '<div class="hfbars">' +
-      '<div class="hfb"><span>체력</span><i><b class="hp" style="width:' + Math.round(cl((G.hp || 0) / Math.max(1, (window.eff ? eff().hp : 100)) * 100, 0, 100)) + '%"></b></i><em>' + Math.round(G.hp) + '</em></div>' +
-      '<div class="hfb"><span>마력</span><i><b class="mp" style="width:' + Math.round(cl((G.mp || 0) / Math.max(1, (window.eff ? eff().mp : 30)) * 100, 0, 100)) + '%"></b></i><em>' + Math.round(G.mp || 0) + '</em></div>' +
-      '<div class="hfb"><span>배부름</span><i><b class="hg" style="width:' + Math.round(cl(G.hunger || 0, 0, 100)) + '%"></b></i><em>' + Math.round(G.hunger || 0) + '</em></div>' +
+    var mx = Math.round(cl((G.hp || 0) / Math.max(1, (window.eff ? eff().hp : 100)) * 100, 0, 100));
+    return '<aside class="isoside">' +
+      '<div class="isosh"><span class="k">' + es(r.sub || '들판') + '</span>' +
+      '<h3>' + es(r.name || '') + (mode === 'region' ? '' : ' 들') + '</h3>' +
+      '<div class="isorem"><b>' + mobs.length + '</b><span>짐승 자리</span><em>' + (hfMean() === 'horse' ? '말을 타고 있다' : '걸어서 다닌다') + '</em></div></div>' +
+      '<div class="isosec">이 들판의 짐승</div>' +
+      (rows || '<div class="isoempty">지금은 짐승이 보이지 않는다.</div>') +
+      '<div class="isosec">거둘 것</div>' + (prs || '<div class="isoempty">거둘 것이 없다.</div>') +
+      '<div class="isosec">몸</div>' +
+      '<div class="isobars">' +
+      bar('hp', '체력', G.hp, (window.eff ? eff().hp : 100)) +
+      bar('mp', '마력', G.mp || 0, (window.eff ? eff().mp : 30)) +
+      bar('hg', '배부름', G.hunger || 0, 100) +
       '</div>' +
       (mode === 'region' ? regionActs(region, r) : '') +
-      '<div class="hfbtns">' +
+      '<div class="isobtns">' +
       '<div class="grid2"><button class="btn sm" onclick="go(\'fight\')">몬스터 목록</button>' +
       '<button class="btn sm" onclick="A(\'tmTab\',\'글 목록\')">글 목록</button></div>' +
       '<div class="grid2 mt6"><button class="btn ghost sm" onclick="A(\'bwEnterField\')">블록 세계로</button>' +
       '<button class="btn ghost sm" onclick="go(\'region\')">마을로</button></div>' +
       '</div></aside>';
   }
-
-  /* 이 땅에서 할 수 있는 다른 일 (마을 밖 지역 화면) */
+  function bar(cls, label, cur, max) {
+    var p = Math.round(cl((cur || 0) / Math.max(1, max) * 100, 0, 100));
+    return '<div class="isob"><span>' + label + '</span><i><b class="' + cls + '" style="width:' + p + '%"></b></i><em>' + Math.round(cur || 0) + '</em></div>';
+  }
   function regionActs(region, r) {
     var b = [];
     var n = (window.curNode ? curNode() : null);
@@ -217,307 +236,105 @@
     sides.slice(0, 2).forEach(function (s2) {
       b.push('<button class="btn ghost wide sm" onclick="enterStory(\'' + s2.id + '\',{side:1})">곁길 · ' + es(s2.title) + '</button>');
     });
-    return '<div class="hfsec">이 땅에서</div>' +
-      (b.length ? '<div class="grid1" style="display:grid;gap:5px">' + b.join('') + '</div>' : '') +
+    return '<div class="isosec">이 땅에서</div>' +
+      (b.length ? '<div class="isoblk">' + b.join('') + '</div>' : '') +
       '<div class="grid2" style="gap:5px">' + g.join('') + '</div>';
   }
 
-  /* ── 자리·카메라 ─────────────────────────────── */
-  function hfPos(region) {
-    UI.hfPos = UI.hfPos || {};
-    if (!UI.hfPos[region]) UI.hfPos[region] = { x: 46, y: 7 };
-    return UI.hfPos[region];
-  }
-  function hfMean() { return UI.hfMean || 'walk'; }
-  window.hfMeanOf = hfMean;
-
-  function layout() {
-    var w = document.getElementById('hfWorld'); if (!w) return;
-    var vw = viewW();
-    w.style.width = (100 / vw * 100) + '%';
-    UI.hfWW = 100 / vw;
-    moveCam(1);
-  }
-  function moveCam(snap) {
-    var w = document.getElementById('hfWorld'); if (!w) return;
-    var vw = viewW(), pos = hfPos(G.place);
-    var want = cl(pos.x - vw / 2, 0, 100 - vw);
-    if (snap) UI.hfCam = want;
-    else UI.hfCam += (want - UI.hfCam) * (snap === 1 ? 1 : 0.14);
-    var k = (UI.hfWW || (100 / vw));
-    w.style.left = (-(UI.hfCam || 0) * k) + '%';
-    var bg = document.getElementById('hfBg');
-    if (bg) bg.style.transform = 'translateX(' + (-(UI.hfCam || 0) * 0.16).toFixed(2) + '%) scale(1.04)';
-    edgeMarks();
-  }
-  /* 화면 밖에 있는 짐승을 가장자리에 살짝 알려 준다 */
-  function edgeMarks() {
-    var L = document.getElementById('hfEdgeL'), R = document.getElementById('hfEdgeR');
-    if (!L || !R) return;
-    var vw = viewW(), cam = UI.hfCam || 0, pos = hfPos(G.place);
-    var lm = null, rm = null, ld = 1e9, rd = 1e9;
-    sceneOf(G.place).list.forEach(function (t) {
-      if (!(t.k === 'mob' || t.k === 'hunt' || t.k === 'wild')) return;
-      if (t.x < cam - 0.5 && pos.x - t.x < ld) { ld = pos.x - t.x; lm = t; }
-      if (t.x > cam + vw + 0.5 && t.x - pos.x < rd) { rd = t.x - pos.x; rm = t; }
-    });
-    L.innerHTML = lm ? '<i>‹</i>' + es(nameOf(lm.id)) : '';
-    R.innerHTML = rm ? es(nameOf(rm.id)) + '<i>›</i>' : '';
-    L.classList.toggle('on', !!lm);
-    R.classList.toggle('on', !!rm);
-  }
-  function placeParty(snap) {
-    var el = document.getElementById('hfParty'); if (!el) return;
-    var pos = hfPos(G.place);
-    var h = sizeOf(pos.y) * 1.34;
-    el.style.left = pos.x + '%';
-    el.style.bottom = pos.y + '%';
-    el.style.setProperty('--ph', h.toFixed(2) + '%');
-    el.classList.toggle('ride', hfMean() === 'horse');
-    el.classList.toggle('left', UI.hfDir < 0);
-    moveCam(snap ? 1 : 0);
-  }
-  function wx() {
-    var host = document.getElementById('hfWx'); if (!host) return;
-    var w = G.weather || '맑음';
-    host.innerHTML = w === '비' ? '<div class="rain"></div>'
-      : w === '눈' ? '<div class="snow"></div>'
-        : w === '안개' ? '<div class="fog"></div><div class="fog b"></div>'
-          : '<div class="fog b" style="opacity:.35"></div>';
-  }
-
-  /* ── 걷기 ─────────────────────────────────── */
-  var raf = 0, lastT = 0;
-  function startLoop() {
-    if (raf) cancelAnimationFrame(raf);
-    lastT = 0; raf = requestAnimationFrame(step);
-  }
-  function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
-
-  function stageSize() {
-    var st = document.getElementById('hfStage'); if (!st) return { w: 360, h: 400 };
-    var r = st.getBoundingClientRect();
-    return { w: r.width || 360, h: r.height || 400 };
-  }
-  function pxDist(a, b) {
-    var s = stageSize(), k = UI.hfWW || 1;
-    return Math.hypot((a.x - b.x) / 100 * s.w * k, (a.y - b.y) / 100 * s.h);
-  }
-
-  function step(ts) {
-    if (UI.view !== 'hunt' && UI.view !== 'region') { raf = 0; return; }
-    var st = document.getElementById('hfStage');
-    if (!st) { raf = 0; return; }
-    if (!lastT) lastT = ts;
-    var dt = Math.min(0.05, (ts - lastT) / 1000); lastT = ts;
-    var pos = hfPos(G.place), el = document.getElementById('hfParty');
-
-    wander(dt);
-
-    if (UI.hfTx != null && el) {
-      var s = stageSize(), k = UI.hfWW || 1;
-      var dx = UI.hfTx - pos.x, dy = UI.hfTy - pos.y;
-      var dpx = Math.hypot(dx / 100 * s.w * k, dy / 100 * s.h);
-      var spd = (hfMean() === 'horse' ? 44 : 24) * (s.w > 900 ? 1.5 : 1);
-      if (dpx < 3) {
-        pos.x = UI.hfTx; pos.y = UI.hfTy; UI.hfTx = null; UI.hfTy = null;
-        el.classList.remove('walk');
-        placeParty();
-        checkArrive();
-      } else {
-        var stepPx = Math.min(dpx, spd * s.w * k / 100 * dt);
-        pos.x += dx * stepPx / dpx; pos.y += dy * stepPx / dpx;
-        if (Math.abs(dx) > 0.8) UI.hfDir = dx < 0 ? -1 : 1;
-        el.classList.add('walk');
-        el.style.left = pos.x + '%';
-        el.style.bottom = pos.y + '%';
-        el.style.setProperty('--ph', (sizeOf(pos.y) * 1.34).toFixed(2) + '%');
-        el.classList.toggle('left', UI.hfDir < 0);
-        moveCam(0);
-      }
-    } else if (el) {
-      moveCam(0);
-      nearCheck();
-    }
-    raf = requestAnimationFrame(step);
-  }
-
-  function nearest() {
-    var pos = hfPos(G.place), best = null, bd = 1e9;
-    var list = sceneOf(G.place).list;
-    for (var i = 0; i < list.length; i++) {
-      var t = list[i]; if (t.k === 'npc') continue;
-      var d = pxDist(pos, t);
-      if (d < bd) { bd = d; best = t; }
-    }
-    return best ? { t: best, d: bd } : null;
-  }
-  function nearCheck() {
-    if (!UI.hfArmed) return;
-    var n = nearest();
-    if (!n) { hideEngage(); return; }
-    if (n.d > TRIG * 1.15) {
-      if (UI.hfCool === n.t.key) UI.hfCool = null;
-      if (UI.hfPend) return;
-      return;
-    }
-    if (UI.hfCool === n.t.key) return;
-    if (n.t.k === 'mob' || n.t.k === 'hunt') { engage(n.t); return; }
-    UI.hfCool = n.t.key;
-    doAct(n.t);
-  }
-
-  /* 코앞의 짐승: 곧바로 싸우지 않고 '사냥한다'를 내민다 */
-  function engage(t) {
-    var host = document.getElementById('hfEngage'); if (!host) return;
-    if (UI.hfEngage === t.key && host.classList.contains('on')) return;
-    UI.hfEngage = t.key;
-    host.innerHTML = '<img src="' + figOf(t.id) + '" alt="">' +
-      '<span class="tx"><b>' + es(nameOf(t.id)) + '</b><i>코앞에 있다</i></span>' +
-      '<button class="go" onclick="A(\'hfEngage\')">' + (t.k === 'hunt' ? '사냥한다' : '싸운다') + '</button>' +
-      '<button class="back" onclick="A(\'hfLeave\')">물러난다</button>';
-    var pos = hfPos(G.place), ph = sizeOf(pos.y) * 1.34, vw = viewW(), cam = UI.hfCam || 0;
-    var ss = stageSize(), pw = host.offsetWidth || 320;
-    var centerPx = (pos.x - cam) / vw * ss.w;
-    var lx = cl(centerPx, pw / 2 + 10, Math.max(pw / 2 + 10, ss.w - pw / 2 - 10));
-    host.style.left = (cam + lx / ss.w * vw) + '%';
-    host.style.bottom = (pos.y + ph + 2).toFixed(1) + '%';
-    host.classList.add('on');
-    var node = document.querySelector('#hfBeasts .hft[data-k="' + t.k + '"][data-id="' + t.id + '"]');
-    if (node) node.classList.add('near');
-  }
-  function hideEngage() {
-    var host = document.getElementById('hfEngage');
-    if (host) host.classList.remove('on');
-    var lit = document.querySelectorAll('#hfBeasts .hft.near');
-    for (var i = 0; i < lit.length; i++) lit[i].classList.remove('near');
-  }
-  ACT.hfEngage = function () {
-    var key = UI.hfEngage; if (!key) return;
-    var t = sceneOf(G.place).list.filter(function (o) { return o.key === key; })[0];
-    hideEngage();
-    UI.hfCool = key;
-    if (t) doAct(t);
-  };
-  ACT.hfLeave = function () {
-    hideEngage();
-    UI.hfCool = UI.hfEngage; UI.hfEngage = null;
-    var pos = hfPos(G.place);
-    UI.hfTx = cl(pos.x + (pos.x > 50 ? 8 : -8), 4, 96);
-    UI.hfTy = cl(pos.y + 3, GROUND_BOT + 1, GROUND_TOP - 2);
-  };
-  function checkArrive() {
-    if (UI.hfPend) {
-      var t = UI.hfPend; UI.hfPend = null; UI.hfCool = t.key;
-      if (t.k === 'mob' || t.k === 'hunt') { engage(t); return; }
-      doAct(t); return;
-    }
-    nearCheck();
-  }
-
-  function bindStage() {
-    var st = document.getElementById('hfStage'); if (!st) return;
-    st.onclick = function (e) {
-      var t = e.target;
-      while (t && t !== st) {
-        if (t.classList && t.classList.contains('hft')) { walkTo(t); return; }
-        t = t.parentNode;
-      }
-      var r = st.getBoundingClientRect();
-      var vw = viewW();
-      var x = cl((UI.hfCam || 0) + (e.clientX - r.left) / r.width * vw, 3, 97);
-      var y = cl((1 - (e.clientY - r.top) / r.height) * 100, GROUND_BOT + 1, GROUND_TOP - 2);
-      mark(x, y);
-      hideEngage();
-      UI.hfArmed = 1;
-      var hp = document.getElementById('hfHelp'); if (hp) hp.classList.add('off');
-      UI.hfPend = null; UI.hfCool = null;
-      UI.hfTx = x; UI.hfTy = y;
-    };
-  }
-  function walkTo(node) {
-    var k = node.getAttribute('data-k'), id = node.getAttribute('data-id');
-    var t = sceneOf(G.place).list.filter(function (o) { return o.k === k && (o.id === id || !id); })[0];
-    if (!t) return;
-    var tx = cl(t.x + (t.x > 50 ? -5 : 5), 4, 96);
-    var ty = cl(t.y - 6, GROUND_BOT + 1, GROUND_TOP - 2);
-    mark(t.x, t.y);
-    hideEngage();
-    UI.hfArmed = 1;
-    UI.hfPend = { k: t.k, id: t.id, key: t.key };
-    UI.hfCool = null; UI.hfTx = tx; UI.hfTy = ty;
-  }
-  function mark(x, y) {
-    var m = document.getElementById('hfMark'); if (!m) return;
-    m.style.left = x + '%'; m.style.bottom = y + '%';
-    m.classList.remove('on'); void m.offsetWidth; m.classList.add('on');
-  }
-
-  /* 행인: 천천히 오가며 걷는다 */
-  function wander(dt) {
-    var scn = sceneOf(G.place);
-    var nodes = document.querySelectorAll('#hfBeasts .hft[data-k="npc"]');
-    for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i], id = n.getAttribute('data-id');
-      var t = scn.list.filter(function (o) { return o.k === 'npc' && o.id === id; })[0];
-      if (!t) continue;
-      t.ph = (t.ph || 0) + dt * 0.5;
-      t.x = cl(t.x + Math.sin(t.ph) * 1.5 * dt, 5, 95);
-      n.style.left = t.x + '%';
-      n.classList.add('walk');
-      n.style.transform = 'translateX(-50%)';
-      var im = n.querySelector('img');
-      if (im) im.style.transform = 'scaleX(' + (Math.cos(t.ph) < 0 ? -1 : 1) + ')';
-      n.setAttribute('data-x', t.x);
-    }
-  }
-
-  /* ── 동작 ─────────────────────────────────── */
-  function doAct(t) {
-    if (!t) return;
-    if (t.k === 'mob') { startBattle(t.id, { back: 'hunt' }); return; }
-    if (t.k === 'hunt') { startBattle(t.id, { hunt: 1, mode: 'hunt', back: 'hunt' }); return; }
-    if (t.k === 'wild') { go('tame'); return; }
-    if (t.k === 'npc') { talk(t); return; }
-    if (t.k === 'lair') {
+  /* ── 다가가기·동작 ─────────────────────────── */
+  function arriveAt(it) {
+    if (!it) return;
+    if (it.kind === 'mob' || it.kind === 'hunt') { openEngage(it); return; }
+    if (it.kind === 'wild') { go('tame'); return; }
+    if (it.kind === 'npc') { talk(it); return; }
+    if (it.kind === 'lair') {
       modal('<h3>굴</h3><p class="lead">바위 밑에 뚫린 굴이다. 안에서 짐승 냄새가 난다.</p>' +
         '<div class="grid2 mt10"><button class="btn" onclick="closeModal();go(\'fight\')">들어가 본다</button>' +
         '<button class="btn ghost" onclick="closeModal()">나간다</button></div>');
       return;
     }
-    if (PROP[t.k]) { ACT.gather(t.k); }
+    if (PROP[it.kind]) {
+      quiet(function () { ACT.gather(it.kind); });
+      refreshSide();
+      ISO.removeItem(it.key);
+      setTimeout(function () {
+        if (!SCN) return;
+        var d = scene();
+        var again = null;
+        d.items.forEach(function (x) { if (x.key === it.key) again = x; });
+        if (again) ISO.addItem(again);
+      }, 4000);
+    }
   }
-  function talk(t) {
-    var lines = [
-      '이 들판엔 해가 지면 안개가 내려앉소. 그때는 길을 잃지 말구려.',
-      '약초는 바위 그늘에 많이 돋아요. 뿌리까지 뽑아야 값이 나가요.',
-      '굴에는 들짐승이 들었소. 혼자 들어가진 마시오.',
-      '요즘 늑대가 자주 보여요. 아이들은 해 지기 전에 들어가라고 했어요.',
-      '들판을 가로질러 가면 마을까지 반나절이오.'
-    ];
-    var i = (G.day + (t.id === 'n1' ? 2 : 0)) % lines.length;
-    modal('<h3>' + es(t.id === 'n1' ? '지나가는 아낙' : '나그네') + '</h3><p class="lead">' + es(lines[i]) + '</p>' +
+  function quiet(fn) {
+    UI.isoGathering = 1;
+    try { fn(); } finally { UI.isoGathering = 0; }
+  }
+  function openEngage(it) {
+    var host = document.getElementById('isoEngage'); if (!host) return;
+    var pos = ISO.toScreen(it.x, it.y);
+    host.innerHTML = '<img src="' + it.src + '" alt="">' +
+      '<span class="tx"><b>' + es(it.label) + '</b><i>' + es(it.sub) + '</i></span>' +
+      '<button class="go" onclick="A(\'hfEngage\',\'' + es(it.key) + '\')">' + (it.kind === 'hunt' ? '사냥한다' : '싸운다') + '</button>' +
+      '<button class="back" onclick="A(\'hfLeave\')">물러난다</button>';
+    var w = host.offsetWidth || 300;
+    host.style.left = cl(pos.x, w / 2 + 8, Math.max(w / 2 + 8, (SCN ? SCN.w : 360) - w / 2 - 8)) + 'px';
+    host.style.top = Math.max(56, pos.y - 10) + 'px';
+    host.classList.add('on');
+    UI.hfEngageKey = it.key;
+  }
+  function hideEngage() {
+    var host = document.getElementById('isoEngage');
+    if (host) host.classList.remove('on');
+    UI.hfEngageKey = null;
+  }
+  ACT.hfEngage = function (key) {
+    var it = findItem(key); hideEngage();
+    if (!it) return;
+    if (it.kind === 'hunt') { startBattle(it.id, { hunt: 1, mode: 'hunt', back: UI.view === 'region' ? 'region' : 'hunt' }); return; }
+    startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt' });
+  };
+  ACT.hfLeave = function () {
+    hideEngage();
+    if (!SCN) return;
+    var p = SCN.party;
+    var back = { x: p.x, y: p.y - 4 };
+    ISO.scene().tx = back.x; ISO.scene().ty = Math.max(2, back.y);
+  };
+  function findItem(key) {
+    var list = ISO.scene() ? ISO.scene().items : [];
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
+    return null;
+  }
+  ACT.hfGoItem = function (key) {
+    var it = findItem(key); if (!it || !SCN) return;
+    var p = SCN.party, dx = p.x - it.x, dy = p.y - it.y, d = Math.hypot(dx, dy) || 1;
+    var st = it.stand || 1.5;
+    SCN.pending = it;
+    SCN.tx = cl(it.x + dx / d * st, 1, SCN.W - 1);
+    SCN.ty = cl(it.y + dy / d * st, 1, SCN.H - 1);
+    if (UI.view !== 'hunt' && UI.view !== 'region') { /* 화면 밖에서 부르면 화면을 연다 */ }
+  };
+  function talk(it) {
+    var np = it.npc || {};
+    var lines = [np.line || '길은 조용하오. 조심해서 가시오.'];
+    modal('<h3>' + es(it.label || '나그네') + '</h3><p class="lead">' + es(lines[0]) + '</p>' +
       '<button class="btn gold wide mt10" onclick="closeModal()">알겠다</button>');
   }
-
   ACT.hfSetMean = function (m) {
     UI.hfMean = (m === 'horse') ? 'horse' : 'walk';
+    if (SCN) ISO.setMount(UI.hfMean);
     toast(UI.hfMean === 'horse' ? '말에 올랐다 · 빨리 다닌다' : '말에서 내렸다');
-    render();
+    refreshSide();
   };
-  ACT.hfWalk = function (k, id) {
-    var t = sceneOf(G.place).list.filter(function (o) { return o.k === k && (o.id === id || !id); })[0];
-    if (!t) return;
-    var hp = document.getElementById('hfHelp'); if (hp) hp.classList.add('off');
-    var tx = cl(t.x + (t.x > 50 ? -5 : 5), 4, 96), ty = cl(t.y - 6, GROUND_BOT + 1, GROUND_TOP - 2);
-    mark(t.x, t.y);
-    hideEngage();
-    UI.hfArmed = 1;
-    UI.hfPend = { k: t.k, id: t.id, key: t.key };
-    UI.hfCool = null; UI.hfTx = tx; UI.hfTy = ty;
-    if (UI.view !== 'hunt' && UI.view !== 'region') go('hunt');
-  };
-  ACT.hfGo = function (x, y) { UI.hfArmed = 1; UI.hfPend = null; UI.hfCool = null; UI.hfTx = x; UI.hfTy = y; };
+  function refreshSide() {
+    var host = document.querySelector('.isoside'); if (!host) return;
+    var region = G.place, r = REG[region] || { name: '들' };
+    var d = scene();
+    host.outerHTML = sideHtml(region, r, d, UI.view === 'hunt' ? 'hunt' : 'region');
+    var hud = document.getElementById('hud'); if (hud && window.hudHtml) hud.innerHTML = hudHtml();
+  }
+  ACT.hfPosSave = function (x, y) { storePos(x, y); };
 
   /* ── 화면 붙이기 ─────────────────────────────── */
   var oldHunt = VIEWS.hunt;
@@ -530,13 +347,10 @@
       sc.innerHTML = '<div class="pad" style="padding-bottom:0"><div class="tmseg">' +
         '<button class="pill" onclick="A(\'tmTab\',\'들판\')">들판</button>' +
         '<button class="pill gold" onclick="A(\'tmTab\',\'글 목록\')">글 목록</button></div></div>' + sc.innerHTML;
-      stopLoop();
       return;
     }
     tpl(sc);
   };
-
-  /* 마을 밖 지역에서는 이 들판 화면이 곧 그 지역 화면이다 */
   var oldRegion = VIEWS.region;
   VIEWS.region = function (sc) {
     if (window.tmIsTown && tmIsTown(G.place)) { if (oldRegion) oldRegion(sc); return; }
@@ -547,27 +361,26 @@
       sc.innerHTML = '<div class="pad" style="padding-bottom:0"><div class="tmseg">' +
         '<button class="pill" onclick="A(\'tmTab\',\'들판\')">들판</button>' +
         '<button class="pill gold" onclick="A(\'tmTab\',\'글 목록\')">글 목록</button></div></div>' + sc.innerHTML;
-      stopLoop();
       return;
     }
-    tpl(sc, 'region');
+    tpl(sc);
   };
 
-  /* 넓은 화면에서 화면을 꽉 쓰게 */
   var oldRender = render;
   render = function () {
     var on = UI.view === 'hunt' || (UI.view === 'region' && !(window.tmIsTown && tmIsTown(G.place)));
     document.documentElement.classList.toggle('scenemode', on);
+    if (!on && SCN) { try { ISO.unmount(); } catch (e) { } SCN = null; }
+    if (UI.isoGathering) return;
     oldRender();
   };
 
-  /* '이 지역 걷기': 마을 안이면 마을, 들이면 이 들판 화면으로 */
   window.hfWalkTo = function () {
     var town = window.tmIsTown && tmIsTown(G.place);
     if (town) { go('region'); return; }
     if (UI.view === 'hunt') return;
     go('hunt');
   };
-
-  window.hfSceneOf = sceneOf;
+  window.hfSceneOf = scene;
+  window.hfRefreshSide = refreshSide;
 })();
