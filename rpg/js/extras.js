@@ -321,8 +321,8 @@
       var help = document.getElementById('keyhelp');
       if (!help) {
         help = document.createElement('div'); help.id = 'keyhelp'; help.className = 'keyhelp';
-        help.innerHTML = '<span><kbd>←↑↓→</kbd>이동</span><span><kbd>Enter</kbd>확인·다음</span>' +
-          '<span><kbd>Esc</kbd>닫기</span><span><kbd>1</kbd>~<kbd>7</kbd>전투 기술</span><span>휠로 지도 확대</span>';
+        help.innerHTML = '<span><kbd>←↑↓→</kbd>이동</span><span><kbd>엔터</kbd>확인·다음</span>' +
+          '<span><kbd>에스크</kbd>닫기</span><span><kbd>1</kbd>~<kbd>7</kbd>전투 기술</span><span>휠로 지도 확대</span>';
         sc.appendChild(help);
       }
     } catch (e) { }
