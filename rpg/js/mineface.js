@@ -442,6 +442,8 @@
   var oldMine = VIEWS.mine;      /* 칸으로 파는 옛 화면은 '갱 안을 걸어 다니며 판다'로 남긴다 */
   VIEWS.blockmine = oldMine;
   VIEWS.mine = function (sc) {
+    /* 옛 칸 파기 화면으로 들어가려는 경우에는 그 화면을 그린다 */
+    if (UI.bwWanted) { UI.bwWanted = 0; if (VIEWS.blockmine) return VIEWS.blockmine(sc); }
     if (window.miningInit) miningInit();
     MF();
     sc.innerHTML = tpl();
@@ -459,6 +461,10 @@
     __render0();
   };
 
+  /* '블록으로 광산에 들어간다'는 옛 화면으로 (화면 이름은 mine 그대로) */
+  var __bwEnter = ACT.bwEnterMine;
+  if (__bwEnter) ACT.bwEnterMine = function (id) { UI.bwWanted = 1; return __bwEnter.apply(this, arguments); };
+
   var oldMinesV = VIEWS.mines;
   VIEWS.mines = function (sc) {
     if (oldMinesV) oldMinesV(sc);
@@ -468,5 +474,10 @@
     top.style.paddingBottom = '0';
     top.innerHTML = '<button class="btn gold wide" onclick="A(\'mfEnter\',\'' + id + '\')">갱에 들어가 광맥을 캔다</button>';
     sc.insertBefore(top, sc.firstChild);
+    /* 옛 칸 파기 단추 이름을 분명히 */
+    var olds = sc.querySelectorAll('button');
+    for (var i = 0; i < olds.length; i++) {
+      if ((olds[i].textContent || '').indexOf('블록으로') >= 0) olds[i].textContent = '옛 방식(칸으로 파기)으로 들어간다';
+    }
   };
 })();
