@@ -355,7 +355,9 @@
       '<h2 style="font-size:20px;color:var(--gold3);margin-top:2px">' + es(d.name) + '</h2>' +
       '<div class="small">' + es(fi.name) + ' · 지금 ' + es(hereName) + '</div></div>' +
       '<div class="small" style="text-align:right">등불 ' + G.dun.light + '<br>식량 ' + G.dun.food + '</div></div>' +
-      '<div class="tmseg"><button class="pill ' + (open ? 'gold' : '') + '" onclick="A(\'tmMapOn\',1)">지도 펼침</button>' +
+      '</div>' +
+      ((window.tmSceneBg) ? window.tmSceneBg('dungeon', d.name) : '<div style="height:6px"></div>') +
+      '<div class="pad" style="padding-top:4px"><div class="tmseg"><button class="pill ' + (open ? 'gold' : '') + '" onclick="A(\'tmMapOn\',1)">지도 펼침</button>' +
       '<button class="pill ' + (open ? '' : 'gold') + '" onclick="A(\'tmMapOn\',0)">지도 접기</button></div></div>' +
       (open ? '<div class="tmwrap dmwrap"><div id="tmMap">' + drawDun(M, { look: look }) + '</div></div>' +
         '<div class="tmctrl"><button onclick="A(\'dmZoom\',1)">확대</button><button onclick="A(\'dmZoom\',-1)">축소</button>' +
@@ -641,6 +643,7 @@
       '<div class="actline">사냥터 · ' + esc2(r.name) + '</div>' +
       '<h2 style="font-size:20px;color:var(--gold3);margin-top:2px">' + esc2(r.name) + ' 들</h2>' +
       '<div class="small">' + G.day + '일째 · ' + (isNight() ? '밤' : '낮') + ' · ' + G.weather + ' · 짐승 ' + spots.length + '자리</div>' +
+      ((window.tmSceneBg) ? window.tmSceneBg(/forest|swamp|lake/.test(region) ? 'forest' : /coast|port/.test(region) ? 'port' : /canyon|peaks/.test(region) ? 'canyon' : 'village', r.name + ' 들') : '') +
       '<div class="tmseg"><button class="pill gold" onclick="A(\'tmTab\',\'그림 지도\')">그림 지도</button>' +
       '<button class="pill" onclick="A(\'tmTab\',\'글 목록\')">글 목록</button></div></div>' +
       '<div class="tmwrap"><div id="tmMap">' + drawHunt(m) + '</div></div>' +

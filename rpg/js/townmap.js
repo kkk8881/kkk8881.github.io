@@ -1166,6 +1166,19 @@
     if (h < 23) return '밤';
     return '깊은 밤';
   }
+  var BG = {
+    dungeon: 'img/bg/dungeon.jpg', cave: 'img/bg/dungeon.jpg',
+    village: 'img/bg/village.jpg', port: 'img/bg/harbor.jpg', forest: 'img/bg/forest.jpg',
+    canyon: 'img/bg_mine.jpg', peaks: 'img/bg_mine.jpg', coast: 'img/bg_port.jpg',
+    capital: 'img/bg_castle.jpg', domain: 'img/bg_castle.jpg', fortress: 'img/bg_castle.jpg',
+    temple: 'img/bg/dungeon.jpg', ruins: 'img/bg/dungeon.jpg'
+  };
+  function sceneBg(id, name) {
+    var src = BG[id]; if (!src) return '';
+    return '<div class="tmscene"><img src="' + src + '" loading="lazy" decoding="async" alt=""><i class="far"></i><i class="near"></i>' +
+      '<span>' + es(name || '') + '</span></div>';
+  }
+  window.tmSceneBg = sceneBg;
   function renderTownMap(sc) {
     var id = G.place, t = TYPES[id], m = layoutOf(id);
     if (!m) { go('region'); return; }
@@ -1182,6 +1195,7 @@
       (cal.festival ? ' · 축제일' : cal.market ? ' · 장날' : '') + '</div></div>' +
       '<div class="small" style="text-align:right">사람 ' + ppl.length + '명<br>시설 ' + m.b.filter(function (b) { return b.fac || b.go || b.act; }).length + '곳</div></div>' +
       '</div>' +
+      '</div>' + sceneBg(id, m.name) + '<div class="pad" style="padding-top:4px">' +
       seg(UI.tmTab || '그림 지도') +
       (storyHere ? '<div class="pad" style="padding:6px 0 0"><button class="btn gold wide" onclick="go(\'story\')">이야기가 여기서 이어진다 · ' + es(story.title) + '</button></div>' : '') +
       (sides.length ? '<div class="grid2" style="padding:6px 14px 0">' + sides.slice(0, 2).map(function (s) { return '<button class="btn sm" onclick="enterStory(\'' + s.id + '\',{side:1})">곁길 · ' + es(s.title) + '</button>'; }).join('') + '</div>' : '') +
@@ -1336,7 +1350,13 @@
   /* ── 지역 화면에 지도 붙이기 ───────────────── */
   var oldRegion = VIEWS.region;
   VIEWS.region = function (sc) {
-    if (!isTown(G.place)) { oldRegion(sc); return; }
+    if (!isTown(G.place)) {
+      oldRegion(sc);
+      var rg = G.place, mp = { lake: 'forest', swamp: 'forest', plains: 'village', tomb: 'dungeon', tower: 'capital', temple: 'temple', ruins: 'ruins', peaks: 'peaks', canyon: 'canyon', coast: 'coast', fortress: 'fortress', capital: 'capital' };
+      var bg = sceneBg(mp[rg] || 'village', (REG[rg] && REG[rg].name) || '');
+      if (bg) sc.innerHTML = bg + '<div style="height:2px"></div>' + sc.innerHTML;
+      return;
+    }
     if (UI.tmPlace !== G.place) { UI.tmPlace = G.place; UI.tmZoom = 1; UI.tmPanX = 0; UI.tmPanY = 0; if (G.settings) UI.tmTab = G.settings.mapOn === 0 ? '글 목록' : '그림 지도'; }
     if ((UI.tmTab || '그림 지도') === '글 목록') {
       oldRegion(sc);
