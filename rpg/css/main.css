@@ -1791,7 +1791,7 @@ html.mapmode #screen{padding-bottom:86px!important}
 .mfminer:before{content:"";position:absolute;left:-38%;bottom:-6%;width:180%;height:86%;z-index:-1;
   background:radial-gradient(50% 50% at 46% 58%,rgba(255,196,124,.3),rgba(255,150,60,.09) 46%,transparent 74%)}
 .mfhero{height:100%;width:auto;display:block;transform:scaleX(-1);
-  filter:brightness(.94) contrast(1.08) drop-shadow(0 14px 12px rgba(0,0,0,.6)) drop-shadow(3px 0 10px rgba(255,168,92,.22)) saturate(.98)}
+  filter:brightness(1.12) contrast(1.06) drop-shadow(0 14px 12px rgba(0,0,0,.6)) drop-shadow(3px 0 12px rgba(255,176,104,.28)) saturate(1.02)}
 .mfpick{position:absolute;left:0;top:0;width:128%;height:auto;transform-origin:31% 92%;transform:rotate(-8deg);
   opacity:0;filter:drop-shadow(0 7px 7px rgba(0,0,0,.55))}
 .mfstage.hit .mfminer{animation:mflean .46s ease-out}
@@ -1822,7 +1822,7 @@ html.mapmode #screen{padding-bottom:86px!important}
 .mfdep em b.on{color:#ffe4b0;border-color:#8a6a34;background:linear-gradient(180deg,#3a2c17,#241a0f);box-shadow:0 0 8px rgba(240,200,130,.18)}
 
 .mfctl{position:absolute;left:16px;bottom:16px;z-index:9;display:flex;gap:9px;align-items:stretch}
-.mfhit{min-width:210px;min-height:52px;font-family:Hahmlet,"Apple SD Gothic Neo",serif;font-size:18px;font-weight:600;color:#231a0d;
+.mfhit{min-width:196px;min-height:52px;font-family:Hahmlet,"Apple SD Gothic Neo",serif;font-size:18px;font-weight:600;color:#231a0d;
   border:1px solid #f0d79a;border-radius:11px;cursor:pointer;letter-spacing:.6px;
   background:linear-gradient(180deg,#f3dcab,#d3a55d 58%,#b9873f);box-shadow:0 8px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.5)}
 .mfhit:active{transform:translateY(1px);filter:brightness(.96)}
@@ -1900,7 +1900,7 @@ html.mapmode #screen{padding-bottom:86px!important}
 
 /* 광산 화면도 폭을 다 쓴다 */
 html.scenemode #app{display:block;width:100%;max-width:none;margin:0;padding:0;gap:0}
-html.scenemode #hud,html.scenemode #sidepanel,html.scenemode #minimapHost,html.scenemode #tmBtn,html.scenemode .keyhelp{display:none!important}
+html.scenemode #hud,html.scenemode #sidepanel,html.scenemode #minimapHost,html.scenemode #tmBtn,html.scenemode .tmbtn,html.scenemode .keyhelp{display:none!important}
 html.scenemode #screen{display:block;width:100%;max-width:none;min-height:0;padding-bottom:86px}
 html.scenemode #nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:none!important;
   width:100%!important;max-width:100%!important;margin:0!important;border-radius:0!important;z-index:60}

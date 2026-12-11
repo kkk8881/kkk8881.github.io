@@ -139,13 +139,9 @@
         '</div>' +
         '<div class="mfsec">장부</div>' +
         '<div class="mflog" id="mfLog">' + logHtml() + '</div>' +
-        '<div class="mfbtns">' +
-          '<div class="grid2"><button class="btn gold" onclick="A(\'mfStrike\')">곡괭이질</button>' +
-          '<button class="btn" onclick="A(\'mfStrike3\')">세 번</button></div>' +
-          '<div class="grid3 mt6"><button class="btn ghost sm" onclick="A(\'mineGearA\',\'pick\')">곡괭이</button>' +
+        '<div class="mfbtns"><div class="grid3"><button class="btn ghost sm" onclick="A(\'mineGearA\',\'pick\')">곡괭이 바꾸기</button>' +
           '<button class="btn ghost sm" onclick="go(\'mines\')">광산 관리</button>' +
-          '<button class="btn ghost sm" onclick="go(\'region\')">나온다</button></div>' +
-        '</div>' +
+          '<button class="btn ghost sm" onclick="go(\'region\')">광산에서 나온다</button></div></div>' +
       '</aside></div>';
   }
 
@@ -291,11 +287,11 @@
     gl.setAttribute('class', 'mfshard');
     for (var j = 0; j < 5; j++) {
       var cx = pt[0] + (Math.random() - .5) * 3.4, cy = pt[1] + (Math.random() - .5) * 2.2;
-      var r = .2 + Math.random() * .3;
+      var r = .18 + Math.random() * .26;
       var poly = document.createElementNS(ns, 'polygon');
       poly.setAttribute('points', (cx - r) + ',' + cy + ' ' + cx + ',' + (cy - r * 1.4) + ' ' + (cx + r) + ',' + cy + ' ' + cx + ',' + (cy + r * .9));
-      poly.setAttribute('fill', color.b);
-      poly.setAttribute('opacity', '.9');
+      poly.setAttribute('fill', color.a);
+      poly.setAttribute('opacity', '.55');
       gl.appendChild(poly);
     }
     g.appendChild(gl);
