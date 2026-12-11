@@ -152,7 +152,7 @@
     try { if (typeof battleOrderHtml === 'function') order = battleOrderHtml(); } catch (err) { }
     var L = window.lookGet ? lookGet() : null;
     var h = '<div class="btlhud">';
-    h += '<div class="turnrow">' + (order || '<span class="small">이번 수 · 나</span>') + '</div>';
+    h += '<div class="turnrow"><span class="small">내 차례 · ' + (B.round || 1) + '번째 수</span></div>';
     h += '<div class="btlunit"><div class="btlav"><img src="img/map/char-hero.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 18%"></div>' +
       '<div style="flex:1;min-width:0">' +
       '<div class="row between"><b style="font-size:13.5px;color:#f0dcae">' + esc(G.name) + '</b><span class="small">' + G.level + '단계</span></div>' +
@@ -169,7 +169,6 @@
       '<button class="btn sm" onclick="A(\'bItem\')">가방</button>' +
       '<button class="btn sm" onclick="A(\'bFlee\')">도망</button>' +
       '</div><button class="hourglass" onclick="A(\'btlWait\')"><b>⏳</b>한 수<br>쉰다</button></div>';
-    h += '<div class="small mt6">방어구가 먼저 깎이고, 체력이 줄면 크게 다친다. 높은 곳에서 내려오면 한 번 유리하다.</div>';
     h += '</div>';
     return h;
   }
@@ -184,12 +183,17 @@
       if (old && old.parentNode) old.parentNode.insertBefore(ex, old);
       else box.appendChild(ex);
       if (old) {
-        // 결과 단추(돌아간다)만 남기고 중복 단추는 감춘다
-        Array.prototype.forEach.call(old.querySelectorAll('button'), function (bt) {
-          var oc = bt.getAttribute('onclick') || '';
-          if (oc.indexOf('bEnd') < 0 && oc.indexOf('bFlee') < 0 && oc.indexOf('bEnslave') < 0) bt.style.display = 'none';
-        });
-        old.style.display = '';
+        if (B.done) {
+          // 결과 화면에서는 돌아가는 단추만 남긴다
+          Array.prototype.forEach.call(old.querySelectorAll('button'), function (bt) {
+            var oc = bt.getAttribute('onclick') || '';
+            if (oc.indexOf('bEnd') < 0) bt.style.display = 'none';
+          });
+          old.style.display = '';
+        } else {
+          // 전투 중 단추는 아래 판의 기술 칸과 겹치므로 감춘다
+          old.style.display = 'none';
+        }
       }
     } catch (e) { }
   };

@@ -201,8 +201,8 @@ html[data-wide] #app{max-width:560px}
   display:flex; align-items:center; gap:10px; padding:11px 12px; border:1px solid var(--line);
   border-radius:12px; background:linear-gradient(180deg,#1c1612,#15100d);
 }
-.item .nm{font-size:15px; color:var(--ink)}
-.item .ds{font-size:11.5px; color:var(--ink3); margin-top:1px}
+.item .nm{display:block; font-size:15px; color:var(--ink)}
+.item .ds{display:block; font-size:11.5px; color:var(--ink3); margin-top:1px}
 .item .ct{font-size:14px; color:var(--gold3); font-variant-numeric:tabular-nums}
 .ic{width:34px; height:34px; flex:0 0 34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:#241a13; border:1px solid #403024; color:var(--ember2)}
 .empty{padding:26px 14px; text-align:center; color:var(--ink3); font-size:14px; border:1px dashed var(--line); border-radius:12px}
@@ -666,3 +666,239 @@ h1,h2,h3,.sechead span,.hudname{font-family:"Noto Serif KR","Nanum Myeongjo",Bat
 .dep b{font-size:11.5px;color:#bfe6f4}
 .dep i{font-style:normal;font-size:10.5px;color:#8fb8c8}
 .dep.on{border-color:#8fd0e8;box-shadow:inset 0 0 0 1px #8fd0e8,0 0 12px rgba(120,200,230,.25);background:linear-gradient(180deg,rgba(150,220,250,.26),rgba(24,50,64,.6))}
+
+/* ── 전투 배경 그림 ───────────────────────────── */
+.battle.hasbg{position:relative; isolation:isolate}
+.battle .btlbg{
+  position:absolute; left:0; right:0; top:0; height:46vh; min-height:300px; max-height:430px;
+  z-index:-1; overflow:hidden; border-bottom:1px solid rgba(152,122,86,.34);
+  background:#0d0a08; box-shadow:0 14px 30px rgba(0,0,0,.6);
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 72%,rgba(0,0,0,.6) 86%,rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(180deg,#000 0%,#000 72%,rgba(0,0,0,.6) 86%,rgba(0,0,0,0) 100%);
+}
+.battle .btlbg img{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 46%;
+  filter:saturate(.9) contrast(1.02) brightness(.9);
+}
+.battle .btlbg i{position:absolute; inset:0; pointer-events:none}
+.battle .btlbg .ovl{background:linear-gradient(180deg,rgba(10,8,7,.34) 0%,rgba(10,8,7,.06) 34%,rgba(11,9,8,.2) 68%,rgba(10,8,7,.5) 100%)}
+.battle .btlbg .hz{top:auto; height:46%; bottom:0; background:linear-gradient(0deg,rgba(8,7,6,.62),rgba(8,7,6,0))}
+.battle .btlbg .wx{background:radial-gradient(110% 70% at 50% 0%,rgba(255,214,158,.09),transparent 62%)}
+
+/* 낮·밤·날씨에 맞춘 빛 */
+.battle.t-dawn .btlbg img{filter:saturate(.86) contrast(1.02) brightness(.76) sepia(.06)}
+.battle.t-day .btlbg img{filter:saturate(.92) contrast(1.02) brightness(.94)}
+.battle.t-dusk .btlbg img{filter:saturate(.9) contrast(1.03) brightness(.88) sepia(.06) hue-rotate(-4deg)}
+.battle.t-night .btlbg img{filter:saturate(.62) contrast(1.05) brightness(.58) hue-rotate(-8deg)}
+.battle.t-night .btlbg .ovl{background:linear-gradient(180deg,rgba(8,12,28,.6) 0%,rgba(7,10,22,.34) 34%,rgba(8,10,18,.52) 68%,rgba(6,8,14,.76) 100%)}
+.battle.w-rain .btlbg img{filter:saturate(.86) contrast(1.02) brightness(.92)}
+.battle.w-rain .btlbg .wx{background:linear-gradient(104deg,rgba(206,222,238,.05) 0%,rgba(0,0,0,0) 46%),linear-gradient(180deg,rgba(42,56,68,.16),rgba(14,20,26,.1))}
+.battle.w-cloud .btlbg .wx{background:linear-gradient(180deg,rgba(96,98,96,.18),rgba(40,42,42,.14))}
+.battle.w-fog .btlbg img{filter:saturate(.72) contrast(.99) brightness(.9)}
+.battle.w-fog .btlbg .wx{background:linear-gradient(180deg,rgba(186,190,186,.18) 0%,rgba(172,176,172,.3) 46%,rgba(120,124,120,.12) 100%)}
+.battle.w-snow .btlbg img{filter:saturate(.66) contrast(1.02) brightness(.86)}
+.battle.w-snow .btlbg .wx{background:radial-gradient(120% 90% at 50% 0%,rgba(214,226,236,.14),rgba(150,168,182,.08))}
+.battle.w-wind .btlbg .wx{background:linear-gradient(100deg,rgba(198,178,146,.1),rgba(0,0,0,0) 55%),linear-gradient(180deg,rgba(120,110,96,.1),rgba(0,0,0,0))}
+
+/* 그림 위에서도 글이 또렷하게 */
+.battle.hasbg .foe{
+  background:linear-gradient(180deg,rgba(38,26,19,.34),rgba(16,11,9,.6) 84%);
+  border-color:rgba(152,122,86,.45);
+  box-shadow:0 8px 22px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,226,182,.06);
+}
+.battle.hasbg .foe .nm{text-shadow:0 2px 12px rgba(0,0,0,.95),0 1px 3px rgba(0,0,0,.95)}
+.battle.hasbg .foe .art svg{filter:drop-shadow(0 6px 12px rgba(0,0,0,.65))}
+.battle.hasbg .logbox{background:rgba(12,9,8,.72); border-color:rgba(122,95,68,.4)}
+.battle.hasbg .cb{background:rgba(27,20,16,.74); border-color:rgba(96,72,54,.66)}
+.battle.hasbg .btlhud{background:linear-gradient(180deg,rgba(26,20,17,.9),rgba(14,11,9,.92)); border-color:rgba(122,95,68,.46)}
+.battle.hasbg .bactions .btn:not(.gold):not(.ember){background:linear-gradient(180deg,rgba(42,31,24,.94),rgba(24,18,15,.95))}
+.battle.hasbg .okbox{background:rgba(18,30,24,.86)}
+@media (min-width:700px){.battle .btlbg{height:52vh;max-height:520px}}
+
+/* ── 전투: 적 초상 · 지형 사건 ─────────────────── */
+.foe.hasart{padding-right:118px; min-height:132px}
+.foe .art{right:10px; top:50%; bottom:auto; transform:translateY(-50%); width:104px; height:104px; border-radius:50%; overflow:hidden;
+  border:2px solid rgba(186,150,98,.55); box-shadow:0 6px 16px rgba(0,0,0,.6), inset 0 0 12px rgba(0,0,0,.5); opacity:1}
+.foe .art img{width:100%; height:100%; object-fit:cover; object-position:50% 26%; filter:saturate(.92) contrast(1.04)}
+.foe .art svg{width:100%; height:100%}
+.foe .evchip{position:relative; display:inline-flex; align-items:center; gap:5px; margin-top:7px; padding:2px 8px; border-radius:999px;
+  border:1px solid rgba(150,110,60,.55); background:rgba(30,20,13,.6); font-size:11.5px; color:#f0d9a8}
+.foe .evchip b{font-weight:700; color:#ffca86}
+.foe .evchip span{color:#cdbda9}
+.foe .evchip.soon{border-color:#c8823a; background:rgba(58,28,12,.66); animation:evblink 1.2s steps(2, end) infinite}
+@keyframes evblink{50%{opacity:.55}}
+
+/* 배치: 전장 위에 얹힌 칸 */
+.btlhud.deploy{background:linear-gradient(180deg,rgba(16,12,9,.3),rgba(14,11,9,.5)); border-color:rgba(152,122,86,.4); box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.btlhud.deploy .dep{min-height:86px; border:1px solid rgba(146,196,216,.6); border-radius:6px;
+  background:linear-gradient(180deg,rgba(132,192,220,.26),rgba(26,48,60,.46)); color:#e6f2f8;
+  box-shadow:inset 0 0 0 1px rgba(160,210,230,.18), 0 2px 8px rgba(0,0,0,.35)}
+.btlhud.deploy .dep.on{border-color:#b4dcf0; background:linear-gradient(180deg,rgba(150,206,232,.34),rgba(28,52,64,.5));
+  box-shadow:inset 0 0 0 2px rgba(190,232,250,.8), 0 0 14px rgba(130,200,230,.28)}
+.btlhud.deploy .dep b{color:#eaf7fd}
+.btlhud.deploy .dep i{color:#a9c8d6}
+
+/* 지형 사건 효과 */
+.btlfx{position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden; border-radius:inherit}
+.btlfx i{position:absolute; display:block; border-radius:50%}
+.btlfx b{position:absolute}
+.btlfx .cap{left:50%; top:auto; bottom:12px; transform:translateX(-50%); padding:4px 12px; border-radius:999px;
+  background:rgba(20,13,8,.8); border:1px solid rgba(210,160,90,.7); color:#ffd9a4;
+  font-family:Hanna,Jua,sans-serif; font-size:15px; letter-spacing:.5px; white-space:nowrap;
+  box-shadow:0 4px 14px rgba(0,0,0,.6); animation:capin 1.4s ease-out forwards}
+@keyframes capin{0%{opacity:0; transform:translate(-50%,8px)}12%{opacity:1; transform:translate(-50%,0)}82%{opacity:1}100%{opacity:0}}
+.battle.shake{animation:btlshake .5s ease-in-out}
+@keyframes btlshake{0%,100%{transform:translate(0,0)}15%{transform:translate(-4px,3px)}30%{transform:translate(4px,-3px)}45%{transform:translate(-3px,-2px)}60%{transform:translate(3px,2px)}80%{transform:translate(-2px,1px)}}
+
+/* 바위 */
+.f-rock i.a{left:44%; top:-52px; width:52px; height:44px; border-radius:46% 54% 50% 50%;
+  background:radial-gradient(58% 58% at 32% 26%,#a89c8a,#6a6156 55%,#332e28 100%);
+  box-shadow:0 0 26px rgba(0,0,0,.6), inset -6px -8px 10px rgba(0,0,0,.45);
+  animation:rockfall 1.05s cubic-bezier(.55,.02,.95,.55) forwards}
+.f-rock i.b{left:38%; top:-20px; width:22px; height:18px; border-radius:50% 50% 46% 54%;
+  background:radial-gradient(#9a8e7c,#4a443c); animation:rockfall2 1.05s .12s cubic-bezier(.55,.02,.95,.55) forwards}
+.f-rock i.c{left:14%; top:58%; width:210px; height:70px; border-radius:50%;
+  background:radial-gradient(closest-side,rgba(200,186,160,.7),rgba(160,145,120,.3) 55%,rgba(150,135,110,0) 78%);
+  filter:blur(6px); animation:dust .9s .72s ease-out forwards; opacity:0}
+.f-rock b.a2{left:38%; top:62%; width:70px; height:16px; border-radius:50%; background:rgba(196,182,156,.55); filter:blur(2px); animation:impact .5s .78s ease-out forwards; opacity:0}
+@keyframes rockfall{0%{transform:translateY(0) rotate(-8deg)}100%{transform:translateY(168px) rotate(42deg)}}
+@keyframes rockfall2{0%{transform:translateY(0)}100%{transform:translateY(150px) rotate(-56deg)}}
+@keyframes impact{0%{opacity:0; transform:scale(.3)}35%{opacity:1}100%{opacity:0; transform:scale(1.6)}}
+@keyframes dust{0%{opacity:0; transform:scale(.4)}40%{opacity:.9}100%{opacity:0; transform:scale(1.4)}}
+
+/* 불길 */
+.f-fire i.a{left:12%; bottom:6%; width:150px; height:150px; border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,178,86,.9),rgba(210,80,24,.55) 45%,rgba(120,30,10,0) 74%); filter:blur(3px); animation:firepulse 1.4s ease-out forwards}
+.f-fire i.b{left:56%; bottom:12%; width:100px; height:100px; border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,220,140,.85),rgba(226,96,24,.5) 52%,rgba(120,30,10,0) 76%); filter:blur(3px); animation:firepulse 1.4s .14s ease-out forwards}
+.f-fire i.c{left:-20%; top:-20%; width:140%; height:160%; border-radius:0;
+  background:radial-gradient(60% 70% at 30% 92%,rgba(255,150,60,.34),rgba(0,0,0,0) 72%),radial-gradient(50% 60% at 72% 96%,rgba(255,180,90,.26),rgba(0,0,0,0) 72%);
+  animation:fadein .5s forwards; opacity:0}
+.f-fire b{left:22%; bottom:26%; width:130px; height:70px; border-radius:50%; background:radial-gradient(closest-side,rgba(76,70,62,.55),rgba(76,70,62,0)); filter:blur(7px); animation:smoke 1.5s .2s ease-out forwards; opacity:0}
+@keyframes firepulse{0%{opacity:0; transform:scale(.5)}25%{opacity:1; transform:scale(1.05)}100%{opacity:0; transform:scale(1.3)}}
+@keyframes smoke{0%{opacity:0; transform:translateY(12px) scale(.7)}50%{opacity:.65}100%{opacity:0; transform:translateY(-46px) scale(1.5)}}
+@keyframes fadein{to{opacity:1}}
+
+/* 독가스 */
+.f-gas i.a{left:6%; bottom:4%; width:88%; height:74%; border-radius:50%;
+  background:radial-gradient(closest-side,rgba(150,182,116,.5),rgba(92,124,72,.2) 60%,rgba(0,0,0,0) 82%); filter:blur(9px); animation:gasrise 1.5s ease-out forwards}
+.f-gas i.b{left:28%; bottom:18%; width:130px; height:96px; border-radius:50%;
+  background:radial-gradient(closest-side,rgba(178,206,146,.46),rgba(0,0,0,0) 76%); filter:blur(11px); animation:gasrise 1.5s .2s ease-out forwards}
+@keyframes gasrise{0%{opacity:0; transform:translateY(24px) scaleY(.6)}35%{opacity:1}100%{opacity:0; transform:translateY(-34px) scaleY(1.2)}}
+
+/* 덫·덩굴 */
+.f-trap i.a, .f-vine i.a{left:28%; bottom:6%; width:190px; height:74px; border-radius:50%;
+  background:radial-gradient(closest-side,rgba(208,64,42,.55),rgba(140,30,20,0) 74%); filter:blur(4px); animation:firepulse 1.2s ease-out forwards}
+.f-trap b.a2, .f-vine b.a2{left:30%; bottom:12%; width:140px; height:54px; border:4px solid rgba(198,182,146,.85); border-radius:50%; border-bottom-color:rgba(0,0,0,0); animation:snap .6s ease-out forwards; box-shadow:0 0 12px rgba(0,0,0,.5)}
+@keyframes snap{0%{transform:scale(1.7); opacity:0}35%{opacity:1}100%{transform:scale(1); opacity:.95}}
+
+/* 밀물 */
+.f-wave i.a{left:-12%; bottom:-34%; width:124%; height:86%; border-radius:46% 54% 0 0;
+  background:linear-gradient(180deg,rgba(158,202,220,.62),rgba(44,96,116,.3) 62%,rgba(0,0,0,0)); filter:blur(3px); animation:wv 1s ease-out forwards}
+.f-wave i.b{left:0; bottom:0; width:100%; height:64%; border-radius:50% 50% 0 0;
+  background:linear-gradient(180deg,rgba(214,236,244,.42),rgba(90,140,160,0)); filter:blur(6px); animation:wv 1s .1s ease-out forwards}
+@keyframes wv{0%{transform:translateY(70px); opacity:0}45%{opacity:1}100%{transform:translateY(-14px); opacity:0}}
+
+/* 얼음 */
+.f-ice i.a{left:16%; bottom:8%; width:70%; height:46%; border-radius:10px;
+  background:linear-gradient(120deg,rgba(206,236,248,.6),rgba(140,190,210,.18)); clip-path:polygon(0 40%,22% 0,46% 34%,70% 4%,100% 46%,78% 100%,40% 74%,14% 100%); filter:blur(1px); animation:icecrack 1s ease-out forwards}
+@keyframes icecrack{0%{opacity:0; transform:scale(.9)}35%{opacity:1}100%{opacity:0}}
+
+/* ── 전투 판 짜임: 전장이 절반 넘게, 아래에 차례·정보·기술 ───── */
+body.inbattle{overflow:hidden}
+body.inbattle #app{height:100dvh; min-height:0; overflow:hidden}
+body.inbattle #screen{min-height:0; overflow:hidden}
+body.inbattle #hud{padding-bottom:6px}
+body.inbattle #hud .hudtags{display:none}
+body.inbattle #hud .bars{margin-top:5px}
+body.inbattle #hud .bar{height:16px}
+body.inbattle #hud .hudname{font-size:15px}
+
+.battle{height:auto; flex:1; min-height:0; overflow:hidden; gap:0}
+.battle .btlfield{
+  position:relative; flex:1 1 auto; min-height:0; margin:0 0 8px;
+  border-radius:14px; overflow:hidden; border:1px solid rgba(152,122,86,.42);
+  box-shadow:inset 0 0 60px rgba(0,0,0,.5), 0 8px 20px rgba(0,0,0,.45);
+  background:#0d0a08; isolation:isolate;
+}
+.btlfieldin{position:absolute; inset:0}
+.battle .btlfield .btlbg{position:absolute; inset:0; height:auto; min-height:0; max-height:none;
+  border:0; border-radius:0; box-shadow:none; -webkit-mask-image:none; mask-image:none; z-index:0}
+.battle .btlfield .btlbg img{object-position:50% 38%; height:78%; bottom:auto}
+.battle .btlfield .btlbg .hz{height:56%; background:linear-gradient(0deg,rgba(8,7,6,.95) 0%,rgba(8,7,6,.55) 42%,rgba(8,7,6,0) 100%)}
+.btlfield .foe{position:relative; z-index:2; margin:0; border:0; border-radius:0;
+  background:linear-gradient(180deg,rgba(18,13,10,.62) 0%,rgba(14,10,8,.28) 62%,rgba(12,9,7,.02) 100%);
+  box-shadow:none; padding:12px 14px 10px}
+.btlfield .foe .nm{font-size:21px}
+.btlfield .foe .hpbar{height:15px; margin-top:6px; max-width:66%}
+.btlfield .foe .hpbar.arm{background:#1e2429; border-color:#3a4650}
+.btlfield .foe .hpbar.arm i{background:linear-gradient(90deg,#5c6570,#a8b2bc)}
+.btlfield .foe .art{width:104px; height:104px; right:12px; top:50%}
+.btlfield .foe .warn{margin-top:6px; font-size:13px}
+.btlfield .foe .evchip{margin-top:5px}
+
+/* 전장에 선 우리 편 */
+.btlparty{position:absolute; left:0; right:0; bottom:6px; z-index:1; display:flex; align-items:flex-end; justify-content:center; gap:10px; padding:0 12px}
+.btlparty .pu{position:relative; display:flex; flex-direction:column; align-items:center; width:62px}
+.btlparty .pu .fig{position:relative; width:54px; height:74px; display:flex; align-items:flex-end; justify-content:center}
+.btlparty .pu .fig img{max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+.btlparty .pu .fig:after{content:''; position:absolute; bottom:-2px; left:50%; transform:translateX(-50%); width:40px; height:8px; border-radius:50%; background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0))}
+.btlparty .pu .nm2{font-size:10.5px; color:#efe0c2; text-shadow:0 1px 3px #000,0 0 6px #000; margin-top:1px; max-width:62px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.btlparty .pu.down .fig img{filter:grayscale(1) brightness(.5)}
+.btlparty .pu.down .nm2{color:#a08c74}
+
+/* 아래 판: 차례·기록·정보·기술 */
+.btlfoot{flex:0 0 auto; display:flex; flex-direction:column; gap:6px; padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+.btlfoot .combatants{margin:0; gap:6px}
+.btlfoot .logbox{flex:0 0 auto; min-height:0; height:46px; margin:0; padding:6px 10px; font-size:12.5px; line-height:1.45}
+.btlfoot .logbox p{margin:0 0 2px}
+.btlfoot .btlhud{margin:0; padding:6px 7px}
+.btlfoot .btlunit .btlav{width:40px; height:40px}
+.btlfoot .turnrow{font-size:11.5px; color:#c9b79a; margin-bottom:4px}
+.btlfoot .btlskills{display:grid; grid-template-columns:repeat(3,1fr); gap:5px}
+.btlfoot .btlskills .btn{min-height:40px; font-size:12.5px; padding:2px}
+.btlfoot .btlside{grid-template-columns:1fr 64px; gap:6px; margin-top:6px}
+.btlfoot .hourglass{min-height:80px; font-size:10.5px; border-radius:3px}
+.btlfoot .hourglass b{font-size:16px}
+.btlfoot .bactions{grid-template-columns:repeat(4,1fr); gap:5px; padding:0}
+.btlfoot .bactions .btn{min-height:40px; font-size:12.5px}
+@media (max-height:740px){.btlfoot .logbox{height:44px} .btlfoot .hourglass{min-height:76px}}
+
+/* 들판은 흐린 낮처럼 밝게 */
+.battle[data-btl="plains"] .btlbg img{filter:saturate(.95) contrast(1.02) brightness(1.02)}
+.battle[data-btl="plains"].t-dusk .btlbg img{filter:saturate(.95) contrast(1.02) brightness(.95) sepia(.05)}
+.battle[data-btl="plains"].w-rain .btlbg img{filter:saturate(.9) contrast(1.02) brightness(.98)}
+
+/* ── 지도 위 사람: 붓그림 스프라이트 ─────────────── */
+.mpfig image{opacity:.96}
+.mpfig.wk{animation:mpbob 1.05s ease-in-out infinite}
+.mpfig.wk:nth-child(odd){animation-duration:1.25s}
+@keyframes mpbob{0%,100%{translate:0 0}50%{translate:0 -1.2px}}
+.mpfig.fl image{transform:scaleX(-1); transform-origin:center}
+
+/* 단추 안 두 줄(이름·값) 정리 */
+.btn{flex-wrap:wrap; row-gap:2px}
+.btn .small{flex:0 0 100%; text-align:center; line-height:1.25; font-size:11px; color:#c6b49a}
+.btn.gold .small{color:#4a3418}
+
+/* 칸 타일: 단색 네모 대신 결이 있는 흙·풀 */
+.bcell{
+  background-image:
+    radial-gradient(circle at 24% 28%, rgba(255,248,230,.10) 0 1px, rgba(0,0,0,0) 1.6px),
+    radial-gradient(circle at 70% 66%, rgba(0,0,0,.14) 0 1.4px, rgba(0,0,0,0) 2.1px),
+    radial-gradient(circle at 42% 82%, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,0) 1.5px),
+    linear-gradient(160deg, rgba(255,255,255,.05), rgba(0,0,0,.10));
+  background-size:7px 7px, 9px 9px, 6px 6px, 100% 100%;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,240,210,.05);
+}
+
+/* 전투 전 배치: 전장 위에 칸을 얹는다 */
+.battle.deploying .btlfield .foe{display:none}
+.battle.deploying .btlfield .btlparty{display:none}
+.battle.deploying .btlfield .btlbg{opacity:1}
+.battle.deploying .btlhud.deploy{
+  position:absolute; left:0; right:0; top:0; z-index:4; margin:0; border:0; border-radius:0;
+  background:linear-gradient(180deg,rgba(12,9,7,.62) 0%,rgba(12,9,7,.34) 70%,rgba(12,9,7,.06) 100%);
+  box-shadow:none; padding:10px 12px 12px;
+}
+.battle.deploying .btlhud.deploy .dep{min-height:96px; backdrop-filter:blur(1px)}

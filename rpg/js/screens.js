@@ -241,16 +241,28 @@ function renderBattle(sc) {
   if (B.status.burn) st.push('화상');
   if (B.status.freeze) st.push('빙결');
   var canCapture = B.foe.capturable && B.foe.hp <= B.foe.maxHp * .25 && (hasItem('chain') || hasItem('seal') || hasItem('brand'));
+  if (B.foeArmorMax === undefined) { B.foeArmorMax = Math.max(4, Math.round(f.def * 2 + 4)); B.foeArmor = B.foeArmorMax; }
   sc.innerHTML = '<div class="battle">' +
-    '<div class="foe"><div class="art">' + monSvg(f.art) + '</div>' +
+    '<div class="btlfield"><div class="btlfieldin">' +
+    '<div class="foe hasart"><div class="art">' + (window.monArtImg ? monArtImg(f.art, 'foeimg') : monSvg(f.art)) + '</div>' +
     '<div class="nm">' + f.name + '</div>' +
     '<div class="tags"><span class="pill hot">' + f.rank + '</span><span class="pill">' + f.lv + '단계</span>' + statuses.map(function (s) { return '<span class="pill">' + s + '</span>'; }).join('') + '</div>' +
+    '<div class="hpbar arm"><i style="width:' + clamp((B.foeArmor || 0) / (B.foeArmorMax || 1) * 100, 0, 100) + '%"></i><span>방어구 ' + Math.max(0, Math.round(B.foeArmor || 0)) + '</span></div>' +
     '<div class="hpbar"><i style="width:' + clamp(f.hp / f.maxHp * 100, 0, 100) + '%"></i><span>' + Math.max(0, Math.ceil(f.hp)) + ' / ' + f.maxHp + '</span></div>' +
     (B.nextMove ? '<div class="warn">다음 수 · ' + B.nextMove.n + (B.nextMove.t === 'heavy' ? ' (강타 · 방어하자)' : '') + '</div>' : '') + '</div>' +
+    '<div class="btlparty">' + (function () {
+      var me = '<div class="pu"><div class="fig"><img src="img/map/char-hero.jpg" alt="" loading="lazy"></div><div class="nm2">' + esc(G.name) + '</div></div>';
+      return me + B.allies.map(function (a) {
+        var art = window.npcArtUrl ? npcArtUrl(a.kind === 'comp' ? '경비병' : '농부') : 'img/npc/npc-merchant.jpg';
+        return '<div class="pu' + (a.hp <= 0 ? ' down' : '') + '"><div class="fig"><img src="' + art + '" alt="" loading="lazy"></div><div class="nm2">' + esc(a.name) + '</div></div>';
+      }).join('');
+    })() + '</div>' +
+    '</div></div>' +
+    '<div class="btlfoot">' +
     '<div class="combatants">' + (typeof battleOrderHtml === 'function' ? battleOrderHtml() : '') + B.allies.map(function (a) { return '<span class="cb ' + (a.hp <= 0 ? 'down' : '') + '"><b>' + a.name + '</b> ' + Math.max(0, a.hp) + '/' + a.maxHp + '</span>'; }).join('') +
     (st.length ? '<span class="cb down"><b>나</b> ' + st.join('·') + '</span>' : '') + '</div>' +
     '<div class="logbox" id="blog">' + B.log.slice(-14).map(function (x) { return '<p class="' + x.c + '">' + x.t + '</p>'; }).join('') + '</div>' +
-    (B.done ? battleResult() : battleActions(canCapture, B)) + '</div>';
+    (B.done ? battleResult() : battleActions(canCapture, B)) + '</div></div>';
   setTimeout(battleLine, 10);
 }
 function monSvg(art) {

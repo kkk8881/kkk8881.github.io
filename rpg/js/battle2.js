@@ -13,7 +13,7 @@
     // 전투 전 배치
     if (!B.deployed && !B.done) {
       var dep = document.createElement('div');
-      dep.className = 'btlhud';
+      dep.className = 'btlhud deploy';
       dep.innerHTML = '<div class="row between"><b style="font-size:13.5px;color:#f0dcae">전투 전 배치</b><span class="small">한 번 움직이면 자리를 바꿀 수 없다</span></div>' +
         '<div class="deployrow">' +
         '<button class="dep' + (B.slot === '앞' ? ' on' : '') + '" onclick="A(\'btlDeploy\',\'앞\')">앞줄<b>공격 +15%</b><i>맞기 쉽다</i></button>' +
@@ -22,7 +22,14 @@
         '</div>' +
         '<div class="small mt6">하늘색 칸이 설 자리다. 자리를 고른 뒤 첫 행동을 하면 배치가 끝난다.</div>' +
         '<button class="btn gold wide mt6" onclick="A(\'btlStart\')">이 자리로 전투를 시작한다</button>';
-      box.insertBefore(dep, box.firstChild);
+      var field = box.querySelector('.btlfield');
+      if (field) {
+        box.classList.add('deploying');
+        var inr = field.querySelector('.btlfieldin') || field;
+        inr.appendChild(dep);
+      } else {
+        box.insertBefore(dep, box.firstChild);
+      }
     }
     // 동료 개인 턴
     if (B.allies && B.allies.length && !B.done) {

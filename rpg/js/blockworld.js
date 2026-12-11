@@ -193,6 +193,19 @@
     cv.style.width = '100%'; cv.style.height = viewH + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  function seedOf(x, y) { var n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return n - Math.floor(n); }
+  function speck(x, y, ts, k, dark, n, col) {
+    var sd = seedOf(x * 3 + ts, y * 7 + ts);
+    for (var i = 0; i < n; i++) {
+      var a = seedOf(x + i * 37, y + i * 91);
+      var b = seedOf(x + i * 53 + 7, y + i * 17 + 3);
+      var rr = ts * (0.028 + a * 0.05);
+      ctx.fillStyle = col.replace('A', (0.06 + a * 0.1).toFixed(2));
+      ctx.beginPath();
+      ctx.ellipse(x + ts * (0.1 + a * 0.8), y + ts * (0.12 + b * 0.76), rr, rr * 0.72, a * 3, 0, 7);
+      ctx.fill();
+    }
+  }
   function drawBlock(x, y, ts, k, dark) {
     var d = B[k] || B.stone;
     var c = shade(d.c, 1.22), c2 = shade(d.c2, 1.3);
@@ -221,6 +234,11 @@
       ctx.fillRect(x + 4, y + ts * .25, ts - 8, 3);
       ctx.fillRect(x + 7, y + ts * .55, ts - 14, 2.4);
       return;
+    }
+    if (!d.water && !d.lava && !d.gas) {
+      var light = { g: 'rgba(178,214,142,A)', d: 'rgba(214,182,138,A)', s: 'rgba(206,206,214,A)', t: 'rgba(120,168,96,A)', f: 'rgba(196,168,120,A)', F: 'rgba(240,222,130,A)' }[k] || 'rgba(210,190,160,A)';
+      speck(x, y, ts, k, dark, 5, light);
+      speck(x, y + 7, ts, k, dark, 4, 'rgba(18,12,7,A)');
     }
     if (d.gas) {
       ctx.fillStyle = shade('#3f5a3a', 1 - dark);
@@ -469,6 +487,11 @@
       setCell(w, x, y, z, 'lava'); G.hp = Math.max(1, G.hp - 10); w.burned++;
       toast('용암이 터졌다 · 불길이 올라온다 · 체력 -10');
       return { ok: false };
+    }
+    if (!d.water && !d.lava && !d.gas) {
+      var light = { g: 'rgba(178,214,142,A)', d: 'rgba(214,182,138,A)', s: 'rgba(206,206,214,A)', t: 'rgba(120,168,96,A)', f: 'rgba(196,168,120,A)', F: 'rgba(240,222,130,A)' }[k] || 'rgba(210,190,160,A)';
+      speck(x, y, ts, k, dark, 5, light);
+      speck(x, y + 7, ts, k, dark, 4, 'rgba(18,12,7,A)');
     }
     if (d.gas) { G.hp = Math.max(1, G.hp - 5); toast('독가스가 뿜어졌다 · 체력 -5'); }
     var tier = tierOf();

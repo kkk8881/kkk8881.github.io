@@ -329,7 +329,7 @@
     else if (ch === 'f2' || ch === 'f3' || ch === 'f4') mark = '새';
     var mob = p.mobs.filter(function (m) { return m.x === x && m.y === y; })[0];
     if (mob) mark = '몬';
-    return '<button class="bcell' + (night && dark ? ' bdark' : '') + (mob ? ' bmob' : '') + '" style="background:' + t.c + '" title="' + t.n + '" onclick="A(\'blkTap\',' + x + ',' + y + ')">' + (mark || '') + '</button>';
+    return '<button class="bcell' + (night && dark ? ' bdark' : '') + (mob ? ' bmob' : '') + '" style="background-color:' + t.c + '" title="' + t.n + '" onclick="A(\'blkTap\',' + x + ',' + y + ')">' + (mark || '') + '</button>';
   }
   VIEWS.blocks = function (sc) {
     var p = blockInit(G.place), L = lightMap(p), st = blockStats(G.place);

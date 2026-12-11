@@ -1124,7 +1124,7 @@
       out += labelPlate(bb.x + tw / 2, bb.y + fs, tw, fs, b.n, b.lab || '#f8ecd4');
     });
     ppl.forEach(function (p) {
-      var fs = 8.8, tw = p.name.length * fs * 0.98;
+      var fs = 7.6, tw = p.name.length * fs * 0.98;
       var cand = [[p.y + 16, 0], [p.y - 16, 0], [p.y + 16, 14], [p.y + 16, -14], [p.y - 16, 14], [p.y - 16, -14]];
       var bb = null;
       for (var c = 0; c < cand.length; c++) {
@@ -1134,7 +1134,7 @@
       }
       if (!bb) return;
       placed.push(bb);
-      out += labelPlate(bb.x + tw / 2, bb.y + fs, tw, fs, p.name, '#ffe6be');
+      out += '<text x="' + r1(bb.x + tw / 2) + '" y="' + r1(bb.y + fs) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#ffe9c8" stroke="rgba(10,7,4,.85)" stroke-width="2.4" paint-order="stroke" letter-spacing="-.2">' + es(p.name) + '</text>';
     });
     return out;
   }

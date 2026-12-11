@@ -170,7 +170,9 @@
       document.body.appendChild(d);
     }
     var host = document.getElementById('minimapHost');
-    if (host && G && UI.view !== 'title' && UI.view !== 'path') host.innerHTML = miniMapHtml();
+    var keep = ['map', 'region', 'world', 'dun2', 'hunt', 'blocks', 'wwalk', 'seabattle', 'battle', 'tower', 'camp'];
+    if (host && G && keep.indexOf(UI.view) >= 0 && UI.view !== 'title' && UI.view !== 'path') host.innerHTML = miniMapHtml();
+    else if (host) host.innerHTML = '';
     else if (host) host.innerHTML = '';
   };
 })();

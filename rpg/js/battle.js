@@ -35,7 +35,8 @@ function startBattle(monId, opt) {
     foe: foe, log: [], round: 1, allies: allies, guard: 0, shield: 0,
     status: {}, foeStatus: {}, mode: opt.mode || (opt.hunt ? 'hunt' : 'battle'),
     boss: !!opt.boss, tower: opt.floor || 0, done: false, enraged: 0,
-    nextMove: null, foeDefending: 0, reward: { exp: 0, gold: 0, items: [] }, back: opt.back || 'region',
+    nextMove: null, foeDefending: 0,
+    foeArmor: Math.max(4, Math.round(Math.round(base.def * lvScale) * 2 + 4)), foeArmorMax: Math.max(4, Math.round(Math.round(base.def * lvScale) * 2 + 4)), reward: { exp: 0, gold: 0, items: [] }, back: opt.back || 'region',
     turn: 0
   };
   UI.battle.order = battleOrder();
@@ -75,6 +76,11 @@ function playerDmg() {
 function hurtFoe(d) {
   var B = UI.battle; if (!B) return;
   if (B.foeDefending) { d = Math.max(1, Math.round(d * .5)); B.foeDefending = 0; }
+  if (B.foeArmorMax === undefined) { B.foeArmorMax = Math.max(4, Math.round(B.foe.def * 2 + 4)); B.foeArmor = B.foeArmorMax; }
+  if (B.foeArmor > 0) {
+    var ab = Math.min(B.foeArmor, d); B.foeArmor -= ab; d -= ab;
+    if (ab > 0) pushLog(B.foe.name + '의 방어구가 ' + ab + '을 받아냈다.', 'sys');
+  }
   B.foe.hp = Math.max(0, B.foe.hp - d);
 }
 function battleWeight() {
