@@ -59,7 +59,7 @@
   function renderSeabattle(sc) {
     var B = UI.sea; if (!B) { go('sea'); return; }
     var ship = activeShip(), st = ship ? shipStat(ship) : { atk: 1, def: 1 };
-    sc.innerHTML = '<div class="battle"><div class="foe"><div class="art">' + monSvg('snake') + '</div><div class="nm">' + B.foe.name + '</div>' +
+    sc.innerHTML = '<div class="battle"><div class="foe"><div class="art"><img class="foeimg" src="' + (window.figUrl ? figUrl('dragon') : 'img/btl/dragon.png') + '" alt="" decoding="async"></div><div class="nm">' + B.foe.name + '</div>' +
       '<div class="tags"><span class="pill hot">바람 ' + B.foe.wind + '</span><span class="pill">진형 ' + B.formation + '</span></div>' +
       '<div class="hpbar"><i style="width:' + clamp(B.foe.hp / B.foe.maxHp * 100, 0, 100) + '%"></i><span>' + Math.max(0, Math.ceil(B.foe.hp)) + ' / ' + B.foe.maxHp + '</span></div></div>' +
       '<div class="combatants"><span class="cb"><b>내 배</b> ' + Math.max(0, Math.round(ship ? ship.hp : 0)) + '</span><span class="cb"><b>나</b> ' + Math.max(0, Math.round(G.hp)) + '</span></div>' +
