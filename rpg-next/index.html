@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0908">
+<title>검과 비술의 모험 · 잿불의 서</title>
+<link rel="stylesheet" href="css/main.css?v=1796947437">
+</head>
+<body>
+<div id="app">
+  <header id="hud"></header>
+  <main id="screen"></main>
+  <aside id="sidepanel"></aside>
+</div>
+<nav id="nav"></nav>
+<div id="toast"></div>
+<div id="modal"></div>
+<div id="minimapHost"></div>
+<script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message)+" @"+(e.filename||"")+":"+(e.lineno||0));});</script>
+<script src="data/manifest.js"></script>
+<script src="js/core.js?v=1796947437"></script>
+<script src="js/data-items.js?v=1796947437"></script>
+<script src="js/data-items2.js?v=1796947437"></script>
+<script src="js/data-world.js?v=1796947437"></script>
+<script src="js/data-extra.js?v=1796947437"></script>
+<script src="js/data-people.js?v=1796947437"></script>
+<script src="js/heroines.js?v=1796947437"></script>
+<script src="js/battle.js?v=1796947437"></script>
+<script src="js/systems.js?v=1796947437"></script>
+<script src="js/strategy.js?v=1796947437"></script>
+<script src="js/grow.js?v=1796947437"></script>
+<script src="js/jobs.js?v=1796947437"></script>
+<script src="js/data-jobs2.js?v=1796947437"></script>
+<script src="js/data-jobs3.js?v=1796947437"></script>
+<script src="js/geography.js?v=1796947437"></script>
+<script src="js/love-routes.js?v=1796947437"></script>
+<script src="js/data-ach2.js?v=1796947437"></script>
+<script src="js/data-sea.js?v=1796947437"></script>
+<script src="js/data-facil.js?v=1796947437"></script>
+<script src="js/data-deep.js?v=1796947437"></script>
+<script src="js/data-band.js?v=1796947437"></script>
+<script src="js/data-three.js?v=1796947437"></script>
+<script src="js/data-harem.js?v=1796947437"></script>
+<script src="js/data-war.js?v=1796947437"></script>
+<script src="js/data-trade.js?v=1796947437"></script>
+<script src="js/data-craft2.js?v=1796947437"></script>
+<script src="js/data-races.js?v=1796947437"></script>
+<script src="js/data-outlaw.js?v=1796947437"></script>
+<script src="js/data-dungeon2.js?v=1796947437"></script>
+<script src="js/data-adv.js?v=1796947437"></script>
+<script src="js/data-cheat.js?v=1796947437"></script>
+<script src="js/data-betray.js?v=1796947437"></script>
+<script src="js/data-bard.js?v=1796947437"></script>
+<script src="js/data-traits.js?v=1796947437"></script>
+<script src="js/data-nobles.js?v=1796947437"></script>
+<script src="js/data-jobs4.js?v=1796947437"></script>
+<script src="js/data-living.js?v=1796947437"></script>
+<script src="js/data-npc2.js?v=1796947437"></script>
+<script src="js/data-worldsim.js?v=1796947437"></script>
+<script src="js/data-magic.js?v=1796947437"></script>
+<script src="js/data-ecology.js?v=1796947437"></script>
+<script src="js/data-monsters2.js?v=1796947437"></script>
+<script src="js/data-orcs.js?v=1796947437"></script>
+<script src="js/data-kingdoms.js?v=1796947437"></script>
+<script src="js/data-relations.js?v=1796947437"></script>
+<script src="js/data-travel.js?v=1796947437"></script>
+<script src="js/data-society.js?v=1796947437"></script>
+<script src="js/data-faith.js?v=1796947437"></script>
+<script src="js/data-crime.js?v=1796947437"></script>
+<script src="js/data-backers.js?v=1796947437"></script>
+<script src="js/data-gwannnow.js?v=1796947437"></script>
+<script src="js/data-office.js?v=1796947437"></script>
+<script src="js/data-commanders.js?v=1796947437"></script>
+<script src="js/data-advisors.js?v=1796947437"></script>
+<script src="js/data-council.js?v=1796947437"></script>
+<script src="js/data-warband2.js?v=1796947437"></script>
+<script src="js/data-three2.js?v=1796947437"></script>
+<script src="js/data-village2.js?v=1796947437"></script>
+<script src="js/data-blocks.js?v=1796947437"></script>
+<script src="js/data-town.js?v=1796947437"></script>
+<script src="js/data-hidden.js?v=1796947437"></script>
+<script src="js/data-under.js?v=1796947437"></script>
+<script src="js/data-lawless.js?v=1796947437"></script>
+<script src="js/data-contraband.js?v=1796947437"></script>
+<script src="js/data-portraits.js?v=1796947437"></script>
+<script src="js/data-mining2.js?v=1796947437"></script>
+<script src="js/data-estate.js?v=1796947437"></script>
+<script src="js/data-bulk.js?v=1796947437"></script>
+<script src="js/data-renown.js?v=1796947437"></script>
+<script src="js/data-mines.js?v=1796947437"></script>
+<script src="js/screens.js?v=1796947437"></script>
+<script src="js/story-a1.js?v=1796947437"></script>
+<script src="js/story-paths.js?v=1796947437"></script>
+<script src="js/story-final.js?v=1796947437"></script>
+<script src="js/story-act2a.js?v=1796947437"></script>
+<script src="js/story-act2b.js?v=1796947437"></script>
+<script src="js/story-new1.js?v=1796947437"></script>
+<script src="js/story-new2.js?v=1796947437"></script>
+<script src="js/story-new3.js?v=1796947437"></script>
+<script src="js/screens2.js?v=1796947437"></script>
+<script src="js/screens3.js?v=1796947437"></script>
+<script src="js/screens4.js?v=1796947437"></script>
+<script src="js/loader.js?v=1796947437"></script>
+<script src="js/boot.js?v=1796947437"></script>
+<script>
+(function(){
+  var list = window.EXTRA_FILES || [];
+  list.forEach(function(src){ var s=document.createElement('script'); s.src=src+'?v='+Date.now(); s.async=false; document.body.appendChild(s); });
+  var side = document.getElementById('sidepanel');
+  var draw = function(){ if(!side) return; if(!window.G){ side.innerHTML='<div class="small">불러오는 중…</div>'; return; }
+    side.innerHTML = '<div class="sechead"><span>지금</span></div>' +
+      '<div class="small">' + (REG[G.place]?REG[G.place].name:'') + ' · ' + G.day + '일째 ' + G.season + '</div>' +
+      '<div class="small">' + (window.titleName&&titleName()?titleName():'') + '</div>' +
+      '<div class="sechead"><span>무리</span></div>' +
+      (G.band&&G.band.members.length? '<div class="small">' + G.band.members.slice(0,5).map(function(m){return m.name;}).join(' · ') + '</div>' : '<div class="small">무리가 없다</div>') +
+      '<div class="sechead"><span>빠른 길</span></div>' +
+      '<div class="grid2"><button class="btn sm" onclick="go(\'mapfull\')">큰 지도</button><button class="btn sm" onclick="go(\'hub\')">기록</button><button class="btn sm" onclick="go(\'trade\')">무역</button><button class="btn sm" onclick="go(\'bounty\')">현상금</button></div>';
+  };
+  setInterval(draw, 1200); setTimeout(draw, 400);
+})();
+</script>
+</body>
+</html>
