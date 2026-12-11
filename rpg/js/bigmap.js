@@ -980,7 +980,7 @@
     if (G.journey && G.journey.path && (UI.view === 'journey')) {
       var jj = G.journey;
       var f0 = BYID[jj.from], t0 = BYID[jj.to];
-      if (t0) items.push({ x: t0.x, y: t0.y, txt: t0.name, cls: 'town', pri: 95, w: t0.name.length * 13, h: 17 });
+      if (t0) items.push({ x: t0.x, y: t0.y, txt: seenSet()[t0.id] ? t0.name : '안개 너머', cls: 'town', pri: 95, w: 9 * 13, h: 17 });
       if (f0) items.push({ x: f0.x, y: f0.y, txt: f0.name, cls: 'site', pri: 90, w: f0.name.length * 12, h: 17 });
     }
     items.sort(function (p, q) { return q.pri - p.pri; });
@@ -1280,7 +1280,7 @@
       '<div class="grid2 mt6"><button class="btn" onclick="closeModal();A(\'bmStart\',\'' + r.id + '\',\'horse\',0)">말을 빌린다 · ' + dh + '일</button>' +
       '<button class="btn" onclick="closeModal();A(\'bmStart\',\'' + r.id + '\',\'cart\',0)">수레에 싣는다 · ' + daysFor(road, travelOpts('cart', false, false)) + '일</button></div>' +
       (boat ? '<button class="btn mt6 wide" onclick="closeModal();A(\'bmStart\',\'' + r.id + '\',\'boat\',1)">배로 건넌다 · ' + daysFor(off, travelOpts('boat', true, false)) + '일</button>' : '') +
-      '<button class="btn ghost mt6 wide" onclick="closeModal();A(\'bmStart\',\'' + r.id + '\',\'walk\',1)">길 밖 지름길 · ' + dof + '일</button>' +
+      '<button class="btn ghost mt6 wide" onclick="closeModal();A(\'bmStart\',\'' + r.id + '\',\'walk\',1)">길 밖으로 가로지른다 · ' + dof + '일</button>' +
       '</div>' +
       '<div class="small mt8">' + (known ? '산물 ' + (r.prod || []).join(' · ') : '아직 모르는 땅이다.') + ' · 깃발을 꽂아 두면 지도에 남는다.</div>' +
       '<button class="btn ghost wide mt6" onclick="closeModal()">닫기</button></div>');
@@ -1312,7 +1312,7 @@
     var cost = meanCost(route, opt);
     if (cost > 0 && G.gold < cost) { toast('값이 모자란다 · ' + cost + '전이 든다'); return; }
     var j = {
-      from: from.id, to: to.id, name: to.name, path: route.path, pts: trailOf(route),
+      from: from.id, to: to.id, name: seenSet()[to.id] ? to.name : '안개 너머', path: route.path, pts: trailOf(route),
       km: route.km, left: route.km, est: days, day: 0, mean: opt.mean, off: !!offroad,
       night: false, cost: cost, spd: opt.spd, log: [], trail: [], seed: (hh(from.id + to.id) % 90000) + 13,
       food: foodDays(), water: 3, fatigue: G.fatigue || 0, done: 0, campHp: 0,
