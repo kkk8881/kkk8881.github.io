@@ -1567,6 +1567,8 @@ html.mapmode #app{padding-bottom:0!important}
 html.mapmode #nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:none!important;
   width:100%!important;max-width:100%!important;margin:0!important;border-radius:0!important;z-index:60}
 html.mapmode #screen{padding-bottom:86px!important}
+/* 넓은 화면에서는 대륙 지도·아래 단추가 한 화면에 다 들어오게 지도 높이를 줄인다 */
+@media (min-width:1000px){ html.mapmode .bmwrap{height:calc(100dvh - 390px)} }
 
 /* ══ 여정: 걷는 화면(큰 그림) + 곁지도 ══════════════════════════ */
 .jv3{display:grid;grid-template-columns:minmax(0,1fr) 372px;height:calc(100dvh - 86px);overflow:hidden;background:#070604}
