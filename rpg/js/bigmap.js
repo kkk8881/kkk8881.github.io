@@ -471,7 +471,7 @@
   }
   function daysFor(route, opt) {
     if (!route) return 1;
-    return Math.max(1, Math.round(route.cost / (KMPD * opt.spd)));
+    return Math.max(1, Math.round(route.cost / (KMPD * opt.spd * .9)));
   }
   var dayCache = {};
   function daysBetween(a, b) {
@@ -930,6 +930,12 @@
       if (lvl === 2 && z < .78) return;
       items.push({ x: r.x, y: r.y, txt: r.name, cls: isMe ? 'me' : (r.town ? 'town' : 'site'), pri: isMe ? 100 : (r.old ? 78 : (r.town ? (r.kind === 'town' || r.kind === 'port' ? 60 : 48) : 20)), w: r.name.length * 12.5 + 8, h: 17 });
     });
+    if (G.journey && G.journey.path && (UI.view === 'journey')) {
+      var jj = G.journey;
+      var f0 = BYID[jj.from], t0 = BYID[jj.to];
+      if (t0) items.push({ x: t0.x, y: t0.y, txt: t0.name, cls: 'town', pri: 95, w: t0.name.length * 13, h: 17 });
+      if (f0) items.push({ x: f0.x, y: f0.y, txt: f0.name, cls: 'site', pri: 90, w: f0.name.length * 12, h: 17 });
+    }
     items.sort(function (p, q) { return q.pri - p.pri; });
     var placed = 0;
     items.forEach(function (it) {
@@ -1260,6 +1266,10 @@
     };
     if (j.food < 2) j.food = 2;
     G.journey = j;
+    if (j.food < 7 && G.gold >= 15) {
+      G.gold -= 15; j.food += 6;
+      addLog('떠나기 전에 보급을 샀다 · 6일분 식량, 15전', 'good', 0);
+    }
     if (cost > 0) { G.gold -= cost; toast(MEANS[opt.mean].n + ' 삯 ' + cost + '전을 치렀다'); }
     UI.jRun = 0; UI.jTimer = null;
     go('journey');
@@ -1293,18 +1303,18 @@
   var EVENTS = [
     { id: 'merchant', k: '사람', t: '길에서 행상인을 만났다. 값싼 약초를 사 두었다.', fx: function (j) { if (G.gold >= 4) { G.gold -= 4; G.bag.herb = (G.bag.herb || 0) + 2; } } },
     { id: 'pilgrim', k: '사람', t: '순례자와 하룻밤 이야기를 나눴다. 마음이 조금 놓였다.', fx: function (j) { G.fatigue = cl(G.fatigue - 5, 0, 100); } },
-    { id: 'soldier', k: '사람', t: '국경을 지키는 병사들이 통행증을 확인했다. 잠시 지체되었다.', fx: function (j) { j.left += 18; j.est += 1; } },
+    { id: 'soldier', k: '사람', t: '국경을 지키는 병사들이 통행증을 확인했다. 잠시 지체되었다.', fx: function (j) { j.delay = Math.max(j.delay || 0, .5); } },
     { id: 'beggar', k: '사람', t: '길가의 거지에게 빵 한 조각을 나눠 주었다.', fx: function (j) { eatFood(1); j.food = Math.max(0, j.food - 1); } },
     { id: 'bandit', k: '위험', t: '숲 그늘에서 도적 두 사람이 길을 막았다.', choice: 1 },
     { id: 'wolf', k: '짐승', t: '늑대 무리가 뒤를 따랐다. 횃불을 들어 겨우 쫓아냈다.', fx: function (j) { G.fatigue = cl(G.fatigue + 8, 0, 100); G.hp = Math.max(1, G.hp - 4); } },
-    { id: 'storm', k: '날씨', t: '폭우가 쏟아져 길이 질퍽해졌다. 반나절을 잃었다.', fx: function (j) { j.left += 22; j.est += 1; G.fatigue = cl(G.fatigue + 6, 0, 100); } },
-    { id: 'snow', k: '날씨', t: '눈보라가 몰아쳤다. 발자국을 잃고 한참을 헤맸다.', fx: function (j) { j.left += 30; j.est += 1; G.hp = Math.max(1, G.hp - 6); } },
-    { id: 'bridge', k: '길', t: '다리가 끊겨 물길을 돌아서 건넜다.', fx: function (j) { j.left += 26; j.est += 1; } },
+    { id: 'storm', k: '날씨', t: '폭우가 쏟아져 길이 질퍽해졌다. 반나절을 잃었다.', fx: function (j) { j.delay = Math.max(j.delay || 0, .5); G.fatigue = cl(G.fatigue + 6, 0, 100); } },
+    { id: 'snow', k: '날씨', t: '눈보라가 몰아쳤다. 발자국을 잃고 한참을 헤맸다.', fx: function (j) { j.delay = Math.max(j.delay || 0, 1); G.hp = Math.max(1, G.hp - 6); } },
+    { id: 'bridge', k: '길', t: '다리가 끊겨 물길을 돌아서 건넜다.', fx: function (j) { j.delay = Math.max(j.delay || 0, 1); } },
     { id: 'toll', k: '사람', t: '세관에서 통행세를 받아 갔다.', fx: function (j) { var t = Math.min(G.gold, 8); G.gold -= t; } },
     { id: 'shrine', k: '쉼', t: '길가의 작은 사당에서 불을 피우고 잠깐 쉬었다.', fx: function (j) { G.hp = Math.min(levelBase(G.level || 1).hp, G.hp + 8); G.fatigue = cl(G.fatigue - 6, 0, 100); } },
     { id: 'fox', k: '짐승', t: '길을 건너는 여우를 보았다. 잠시 걸음을 멈췄다.', fx: function (j) { } },
     { id: 'refugee', k: '사람', t: '난민 가족과 마주쳤다. 물을 나눠 주고 헤어졌다.', fx: function (j) { j.water = Math.max(0, j.water - 1); } },
-    { id: 'oldroad', k: '길', t: '옛길이 드러났다. 돌길이 발을 편하게 했다.', fx: function (j) { j.left = Math.max(0, j.left - 14); } }
+    { id: 'oldroad', k: '길', t: '옛길이 드러났다. 돌길이 발을 편하게 했다.', fx: function (j) { j.bonus = (j.bonus || 0) + .12; } }
   ];
   function pickEvent(day) {
     var j = G.journey;
@@ -1327,12 +1337,12 @@
 
   ACT.bmStep = function (silent) {
     var j = G.journey; if (!j || j.done) return;
-    UI.jRun = 0; if (UI.jTimer) { clearTimeout(UI.jTimer); UI.jTimer = null; }
+    if (!silent) { UI.jRun = 0; if (UI.jTimer) { clearTimeout(UI.jTimer); UI.jTimer = null; } }
     var day = j.day + 1;
     j.day = day;
     var beforeLeft = j.left;
     var weather = dayWeather();
-    var daily = j.km / Math.max(1, j.est) * j.spd;
+    var daily = KMPD * j.spd * .95;
     if (j.night) daily *= 1.12;
     if (weather === '비') daily *= .82;
     else if (weather === '눈') daily *= .68;
@@ -1340,7 +1350,10 @@
     else if (weather === '바람') daily *= 1.04;
     if (j.fatigue > 75) daily *= .82;
     if (j.fatigue > 90) daily *= .75;
-    daily = Math.max(12, daily);
+    daily *= (1 - cl(j.delay || 0, 0, .9));
+    daily *= (1 + cl(j.bonus || 0, 0, .3));
+    j.delay = 0; j.bonus = 0;
+    daily = Math.max(10, daily);
     var move = Math.min(j.left, daily);
     j.left = Math.max(0, j.left - move);
 
@@ -1377,13 +1390,13 @@
     /* 기력과 야영 */
     var walkFat = j.mean === 'horse' ? 4 : (j.mean === 'cart' ? 3 : 8);
     if (j.night) walkFat += 3;
-    j.fatigue = cl(j.fatigue + walkFat - 9, 0, 100);
+    j.fatigue = cl(j.fatigue + walkFat - (j.mean === 'walk' ? 9 : 7), 0, 100);
     G.fatigue = j.fatigue;
-    if (j.food > 0) G.hp = Math.min(levelBase(G.level || 1).hp, G.hp + 3);
-    else G.hp = Math.max(1, G.hp - 5);
+    if (j.food <= 0) G.hp = Math.max(1, G.hp - 5);
 
     /* 거리 기록 */
     var walked = beforeLeft - j.left;
+    j.today = walked;
     var leftRi = j.left * RI;
     addLog('<b>' + Math.round(walked) + '킬로미터</b> 걸었다 · 남은 ' + fmt(j.left * RI) + '리', 'dist', day);
 
@@ -1406,10 +1419,18 @@
 
     /* 마을을 지나면 보급 */
     var townNear = null;
-    if (pos) {
+    var acc2 = 0;
+    for (var wi = 1; wi < j.path.length; wi++) {
+      var wq = BYID[j.path[wi]];
+      if (!wq) continue;
+      var wprev = BYID[j.path[wi - 1]];
+      acc2 += Math.hypot(wq.x - wprev.x, wq.y - wprev.y);
+      if (acc2 <= traveled && wq.town) townNear = wq;
+    }
+    if (pos && !townNear) {
       BIG.forEach(function (r) {
         if (!r.town) return;
-        if (Math.hypot(r.x - pos.x, r.y - pos.y) < 55) townNear = r;
+        if (Math.hypot(r.x - pos.x, r.y - pos.y) < 45) townNear = r;
       });
     }
     if (townNear) {
@@ -1433,6 +1454,8 @@
       if (ev.choice) {
         addLog(ev.t, 'danger', day);
         j.pending = ev.id;
+        j.wasRunning = UI.jRun ? 1 : 0;
+        UI.jRun = 0;
       } else {
         if (ev.fx) ev.fx(j);
         addLog(ev.t, ev.k === '위험' ? 'danger' : (ev.k === '쉼' ? 'good' : ''), day);
@@ -1454,7 +1477,7 @@
     }
     refreshJourney();
     autoSave();
-    if (UI.jRun) scheduleRun();
+    if (UI.jRun && !j.pending) scheduleRun();
   };
 
   function nearestRegion(x, y) {
@@ -1550,23 +1573,23 @@
         G.hp = Math.max(1, G.hp - hurt); G.fatigue = cl(G.fatigue + 10, 0, 100);
         addLog('도적과 맞붙어 쫓아냈다. 몸에 상처가 남았다.', 'danger', j.day);
       } else {
-        j.left += 24; j.est += 1; j.food = Math.max(0, j.food - 1);
+        j.delay = 1; j.food = Math.max(0, j.food - 1);
         addLog('길을 버리고 숲으로 도망쳤다. 하루를 잃었다.', 'danger', j.day);
       }
     }
-    closeModal(); refreshJourney();
+    closeModal();
+    if (j.wasRunning) { j.wasRunning = 0; UI.jRun = 1; scheduleRun(); }
+    refreshJourney();
   };
 
   /* ── 여정 화면 ─────────────────────────────── */
   VIEWS.journey = function (sc) {
     var j = G.journey;
     if (!j) { go('bigmap'); return; }
-    var z = 2.1;
-    UI.bmZoom = z;
     var pos = positionAt(j.km - j.left) || { x: (BYID[j.from] || {}).x, y: (BYID[j.from] || {}).y };
-    centerOn(pos.x, pos.y);
+    journeyCamera();
     sc.innerHTML = '<div class="bmscreen jv">' +
-      '<div class="bmplate"><span class="k">길 위 · ' + (MEANS[j.mean] ? MEANS[j.mean].n : '걷기') + '</span><b>' + es(j.name) + '으로</b><span class="d" id="jvSub">' + j.day + '일째 · 남은 ' + fmt(j.left * RI) + '리</span></div>' +
+      '<div class="bmplate"><span class="k">길 위 · ' + (MEANS[j.mean] ? MEANS[j.mean].n : '걷기') + '</span><b>' + es(j.name) + '으로</b><span class="d" id="jvSub">' + Math.max(1, j.day) + '일째 · 약 ' + Math.max(1, j.est) + '일</span></div>' +
       '<div class="bmwrap jvmap"><div id="jvMap"></div>' +
       '<div class="bmscale"><i id="bmScaleBar"></i><span id="bmScaleTxt"></span></div>' +
       '<div class="bmcompass">북</div></div>' +
@@ -1584,6 +1607,21 @@
     requestAnimationFrame(function () { bmBind(); refreshJourney(true); });
   };
 
+  function journeyCamera() {
+    var j = G.journey; if (!j) return;
+    var bb = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+    (j.pts || []).forEach(function (p) {
+      bb.x0 = Math.min(bb.x0, p[0]); bb.x1 = Math.max(bb.x1, p[0]);
+      bb.y0 = Math.min(bb.y0, p[1]); bb.y1 = Math.max(bb.y1, p[1]);
+    });
+    if (bb.x1 < bb.x0) { bb = { x0: 0, y0: 0, x1: BW, y1: BH }; }
+    var w = Math.max(360, bb.x1 - bb.x0), h = Math.max(240, bb.y1 - bb.y0);
+    var b = mapBox(), asp = b.h / Math.max(1, b.w);
+    var vw = Math.max(w * 1.28, h * 1.28 / Math.max(.25, asp));
+    UI.bmZoom = cl(BW * 1.06 / vw, .75, 3.2);
+    centerOn((bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2);
+  }
+
   function supplyBar(label, val, max, cls) {
     var p = cl(val / max * 100, 0, 100);
     return '<div class="jvs"><span>' + label + '</span><i><b class="' + cls + '" style="width:' + p + '%"></b></i><em>' + Math.round(val) + '</em></div>';
@@ -1593,7 +1631,6 @@
     var pos = positionAt(j.km - j.left) || { x: (BYID[j.from] || {}).x, y: (BYID[j.from] || {}).y };
     var z = UI.bmZoom || 2.1;
     /* 카메라: 지금 자리를 따라간다 */
-    if (!initial) centerOn(pos.x, pos.y);
     var svg = document.querySelector('#jvMap svg.bmmap');
     if (svg) {
       svg.setAttribute('viewBox', viewBox().map(r1).join(' '));
@@ -1624,7 +1661,7 @@
         /* 지금 자리 */
         s += partyMark(pos.x, pos.y, U);
         /* 날짜 쪽지 */
-        s += '<g transform="translate(' + r1(pos.x + 24 * U) + ',' + r1(pos.y - 30 * U) + ')"><rect x="0" y="0" width="' + r1(62 * U) + '" height="' + r1(20 * U) + '" rx="' + r1(3 * U) + '" fill="rgba(12,9,6,.82)" stroke="#a98a55" stroke-width="' + r1(.8 * U) + '"/><text x="' + r1(31 * U) + '" y="' + r1(14 * U) + '" text-anchor="middle" font-size="' + r1(11 * U) + '" fill="#f3dfb4">' + j.day + '일째</text></g>';
+        s += '<g transform="translate(' + r1(pos.x + 24 * U) + ',' + r1(pos.y - 30 * U) + ')"><rect x="0" y="0" width="' + r1(62 * U) + '" height="' + r1(20 * U) + '" rx="' + r1(3 * U) + '" fill="rgba(12,9,6,.82)" stroke="#a98a55" stroke-width="' + r1(.8 * U) + '"/><text x="' + r1(31 * U) + '" y="' + r1(14 * U) + '" text-anchor="middle" font-size="' + r1(11 * U) + '" fill="#f3dfb4">' + j.day + (j.day > 0 ? j.day + '일째' : '출발') + '</text></g>';
         g.innerHTML = s;
       }
     }

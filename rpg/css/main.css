@@ -1480,3 +1480,11 @@ body.inbattle #toast{top:52px;bottom:auto;left:50%;transform:translateX(-50%);fo
 .btl2 .dslot.s2{left:40%;bottom:7.5%}
 .btl2 .dslot.s3{left:32%;bottom:12.5%}
 .btl2 .dhint{bottom:.5%}
+html.mapmode .jv .bmwrap{height:calc(100dvh - 430px);min-height:260px}
+html.mapmode .jvlog{height:118px;max-height:118px}
+html.mapmode .jvpad{padding-bottom:74px}
+html.mapmode .jvstats{padding:6px 14px 0;gap:4px 12px}
+@media (max-width:640px){
+  html.mapmode .jv .bmwrap{height:34vh;min-height:210px}
+  html.mapmode .jvlog{height:100px;max-height:100px}
+}

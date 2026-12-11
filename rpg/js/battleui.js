@@ -381,32 +381,29 @@
   }
 
   /* ── 때리는 사이를 벌려 준다 (한 번에 다 끝나지 않게) ── */
-  var _turnEnd = window.turnEnd, _enemyTurn = window.enemyTurn;
-  if (_turnEnd && !_turnEnd.__btl2) {
-    window.turnEnd = function () {
-      var B = UI.battle;
-      if (B && !B.done) {
-        var left = (B.allies || []).filter(function (a) { return a.hp > 0 && !a.acted; });
-        if (left.length && !B._allActed) {
-          B.waiting = 1;
-          try { render(); } catch (e) { }
-          return;
-        }
-        B.waiting = 0;
-        if (!B._pendingEnemy) {
-          B._pendingEnemy = 1;
-          try { render(); } catch (e) { }
-          setTimeout(function () {
-            B._pendingEnemy = 0;
-            try { _turnEnd.call(window); } catch (e) { }
-          }, 460);
-          return;
-        }
-      }
-      return _turnEnd.apply(null, arguments);
-    };
-    window.turnEnd.__btl2 = 1;
-  }
+  var _enemyTurn = window.enemyTurn;
+  /* 내 차례가 끝나면: 아직 움직이지 않은 동료가 있으면 기다리고,
+     모두 움직였으면 상대 차례로 넘긴다. (동료는 저마다 한 번씩만 움직인다) */
+  window.turnEnd = function () {
+    var B = UI.battle;
+    if (!B || B.done) return;
+    var left = (B.allies || []).filter(function (a) { return a.hp > 0 && !a.acted; });
+    if (left.length && !B._allActed) {
+      B.waiting = 1;
+      try { render(); } catch (e) { }
+      return;
+    }
+    B.waiting = 0;
+    if (B.foe.hp <= 0) { try { winBattle(); } catch (e) { } return; }
+    if (B._pendingEnemy) return;
+    B._pendingEnemy = 1;
+    try { render(); } catch (e) { }
+    setTimeout(function () {
+      B._pendingEnemy = 0;
+      try { _enemyTurn.call(window); } catch (e) { console.error(e); }
+    }, 460);
+  };
+  window.turnEnd.__btl2 = 1;
   if (_enemyTurn && !_enemyTurn.__btl2) {
     window.enemyTurn = function () {
       var B = UI.battle;
@@ -415,7 +412,7 @@
         try { render(); } catch (e) { }
         setTimeout(function () {
           B._pendingFoe = 0;
-          try { _enemyTurn.apply(null, []); } catch (e) { }
+          try { _enemyTurn.apply(null, []); } catch (e) { console.error(e); }
         }, 500);
         return;
       }
