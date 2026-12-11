@@ -629,7 +629,7 @@
   function drawRock(sc, g, rk) {
     var cell = sc.mine.cell;
     var x0 = rk.x, y0 = rk.y;
-    var jx = (rk.seed % 1) * 0.16, jy = ((rk.seed * 3) % 1) * 0.16;
+    var jx = 0, jy = 0;
     var a = toScreen(sc, x0 + jx, y0 + jy), b = toScreen(sc, x0 + cell - jx * .6, y0 + jy * .4), c = toScreen(sc, x0 + cell - jy * .5, y0 + cell - jx * .5), d = toScreen(sc, x0 + jy * .4, y0 + cell - jy * .6);
     var hgt = (sc.mine.wallH || 1.5) * AY * scaleOf(sc) * 2;
     /* 위면 */
@@ -665,15 +665,29 @@
     g.fillRect(Math.min(a.x, d.x) - 2, Math.min(a.y, b.y) - 2, Math.abs(b.x - a.x) + Math.abs(d.x - a.x) + 6, Math.abs(c.y - a.y) + Math.abs(b.y - a.y) + 6);
     g.restore();
     /* 남쪽 옆면 */
+    g.save();
     g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(c.x, c.y); g.lineTo(c.x, c.y + hgt); g.lineTo(d.x, d.y + hgt); g.closePath();
-    g.fillStyle = '#241c14'; g.fill();
-    g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(c.x, c.y); g.lineTo(c.x, c.y + hgt); g.lineTo(d.x, d.y + hgt); g.closePath();
-    var sg = g.createLinearGradient(d.x, d.y, d.x, d.y + hgt);
-    sg.addColorStop(0, 'rgba(122,102,76,.72)'); sg.addColorStop(1, 'rgba(18,14,10,.92)');
-    g.fillStyle = sg; g.fill();
+    g.clip();
+    if (im && im.__ok) {
+      g.globalAlpha = 0.9;
+      g.drawImage(im, rk.sx || 0, (rk.sy || 0) + 120, 380, 380, d.x - 6, d.y - 6, Math.abs(c.x - d.x) + 12, hgt + 24);
+    } else { g.fillStyle = '#241c14'; g.fillRect(d.x, d.y, c.x - d.x, hgt); }
+    var sg = g.createLinearGradient(0, d.y, 0, d.y + hgt);
+    sg.addColorStop(0, 'rgba(60,48,34,.30)'); sg.addColorStop(1, 'rgba(6,5,4,.86)');
+    g.fillStyle = sg; g.fillRect(Math.min(d.x, c.x) - 6, d.y - 6, Math.abs(c.x - d.x) + 12, hgt + 24);
+    g.restore();
     /* 동쪽 옆면 */
+    g.save();
     g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(b.x, b.y); g.lineTo(b.x, b.y + hgt); g.lineTo(c.x, c.y + hgt); g.closePath();
-    g.fillStyle = '#1a140f'; g.fill();
+    g.clip();
+    if (im && im.__ok) {
+      g.globalAlpha = 0.75;
+      g.drawImage(im, (rk.sx || 0) + 160, rk.sy || 0, 340, 340, c.x - 6, c.y - 6, Math.abs(b.x - c.x) + 12, hgt + 24);
+    } else { g.fillStyle = '#1a140f'; g.fillRect(c.x, c.y, b.x - c.x, hgt); }
+    var sg2 = g.createLinearGradient(0, c.y, 0, c.y + hgt);
+    sg2.addColorStop(0, 'rgba(40,32,22,.34)'); sg2.addColorStop(1, 'rgba(4,3,2,.9)');
+    g.fillStyle = sg2; g.fillRect(Math.min(c.x, b.x) - 6, c.y - 6, Math.abs(b.x - c.x) + 12, hgt + 24);
+    g.restore();
     g.globalAlpha = 1;
     /* 금 간 자국 */
     if (rk.hp != null && rk.hp < rk.hp0) {

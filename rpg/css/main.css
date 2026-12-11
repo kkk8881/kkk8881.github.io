@@ -2257,7 +2257,7 @@ html.scenemode #nav{position:fixed!important;left:0!important;right:0!important;
 .isoctl button{border:0;background:transparent;color:#c9bb96;font:inherit;font-size:12.5px;padding:7px 11px;border-radius:3px;cursor:pointer}
 .isoctl button.on{background:linear-gradient(180deg,#c9a227,#a17c18);color:#1a1305;font-weight:700}
 
-.isohelp{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;max-width:min(72%,520px);
+.isohelp{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:3;max-width:min(72%,520px);
   padding:6px 12px;border-radius:20px;background:rgba(10,8,6,.62);border:1px solid rgba(201,162,39,.16);
   color:#cfc2a2;font-size:11.5px;letter-spacing:.01em;text-align:center;pointer-events:none;
   transition:opacity .5s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2316,7 +2316,7 @@ html.scenemode #nav{position:fixed!important;left:0!important;right:0!important;
   .isoplate .d{font-size:10.5px}
   .isoctl{bottom:8px;right:8px}
   .isoctl button{font-size:12px;padding:6px 9px}
-  .isohelp{bottom:8px;left:8px;transform:none;max-width:calc(100% - 130px);font-size:10.5px;
+  .isohelp{bottom:46px;left:8px;transform:none;max-width:calc(100% - 130px);font-size:10.5px;
     white-space:normal;line-height:1.32;text-align:left;padding:5px 9px;border-radius:5px}
   .isoengage{transform:translate(-45%,-100%)}
   .isoside{padding:10px 12px 96px;border-left:0;border-top:1px solid #3a2c1e;overflow:visible}

@@ -190,7 +190,7 @@
     actors.push({ kind: 'static', src: 'img/iso/cavewall.png', x: -10, y: -10, h: 1, a: 0 });
     SCN = ISO.mount({
       stage: stage, mode: 'mine', region: (b && b.region) || G.place, w: COLS * CELL, h: ROWS * CELL,
-      start: { x: 6.5 * CELL, y: 1.2 * CELL }, zoom: 1.12, anchor: 0.56,
+      start: { x: 6.5 * CELL, y: 1.2 * CELL }, zoom: window.innerWidth < 520 ? 0.82 : 1.0, anchor: 0.55,
       items: items, actors: actors, dark: true, weights: 1,
       ground: null, groundTex: 'cave', groundTex2: 'rock', noMini: false, speed: 2.3,
       party: { members: [{ src: 'img/btl/ally-guard.png', h: 1.7, gap: 1.1, dir: 1 }] },
