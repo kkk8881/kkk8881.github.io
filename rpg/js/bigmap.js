@@ -6,8 +6,8 @@
 (function () {
   'use strict';
 
-  var BW = 3200, BH = 2000;
-  var KMPD = 36;                 // 걷기 하루 거리(킬로미터). 1 지도 단위 = 1킬로미터
+  var BW = 3400, BH = 2100;
+  var KMPD = 45;                 // 걷기 하루 거리(킬로미터). 1 지도 단위 = 1킬로미터
   var RI = 2.5;                  // 1킬로미터 = 2.5리
 
   function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -73,10 +73,10 @@
   function anchor(nation, fx, fy) { NAT_ANCHORS.push({ nation: nation, x: BW * fx, y: BH * fy }); }
   anchor('asis', .43, .55); anchor('eren', .635, .72); anchor('kain', .30, .42);
   anchor('doro', .55, .35); anchor('ibel', .755, .27); anchor('beren', .165, .62);
-  anchor('has', .875, .55); anchor('jukrim', .30, .19); anchor('cheonghae', .685, .86);
-  anchor('seolsan', .50, .11); anchor('hanrim', .845, .38); anchor('seoho', .40, .81);
-  anchor('falk', .12, .25); anchor('garen', .58, .51); anchor('yorn', .72, .10);
-  anchor('kurt', .19, .83); anchor('lion', .915, .79); anchor('os', .475, .68);
+  anchor('has', .875, .55); anchor('jukrim', .30, .19); anchor('cheonghae', .66, .82);
+  anchor('seolsan', .50, .18); anchor('hanrim', .845, .38); anchor('seoho', .40, .81);
+  anchor('falk', .12, .25); anchor('garen', .58, .51); anchor('yorn', .76, .16);
+   anchor('lion', .915, .79); anchor('os', .475, .68);
 
   function natOf(id) { return window.NAT ? NAT.style(id) : { name: id, c1: '#4a4a5a', c2: '#c9a227', emblem: 'shield' }; }
   function natName(id) { var s = natOf(id); return s && s.name ? s.name : id; }
@@ -205,7 +205,7 @@
         var rad = baseRad + tr * 3;
         var xx = A.x + Math.cos(ang) * rad * 1.15, yy = A.y + Math.sin(ang) * rad * .9;
         if (!inLand(xx, yy)) continue;
-        var tooClose = BIG.some(function (q) { return Math.hypot(q.x - xx, q.y - yy) < 52; });
+        var tooClose = BIG.some(function (q) { return Math.hypot(q.x - xx, q.y - yy) < 66; });
         if (tooClose) continue;
         bx = xx; by = yy;
         if (terrainAt(xx, yy) === terr || tr > 18) break;
@@ -222,61 +222,81 @@
       oldNat[id] = nat;
     });
 
-    /* 나머지는 촘촘한 점풀기(최소 간격)로 400곳 가까이 */
-    var need = 404 - BIG.length, tries = 0;
-    var MIN = 78;
-    while (need > 0 && tries < 60000) {
-      tries++;
-      var a = R() * Math.PI * 2, rad2 = Math.sqrt(R()) * .955;
-      var x = BW / 2 + Math.cos(a) * BW * .455 * rad2;
-      var y = BH / 2 + Math.sin(a) * BH * .455 * rad2;
-      if (!inLand(x, y)) continue;
-      var ok = true;
-      for (var i2 = 0; i2 < BIG.length; i2++) { var dx = BIG[i2].x - x, dy = BIG[i2].y - y; if (dx * dx + dy * dy < MIN * MIN) { ok = false; break; } }
-      if (!ok) continue;
-      var t = terrainAt(x, y);
-      var kind = pickKind(t, R);
-      addRegion({
-        id: 'bg' + (BIG.length + 1), name: makeName(t, kind, R), x: x, y: y, terr: t, kind: kind,
-        town: KINDS[kind].town, lv: cl(Math.round(3 + Math.hypot(x - BW / 2, y - BH / 2) / 82 + R() * 5), 1, 42),
-        nation: 'asis', prod: productOf(t, R), road: []
-      });
-      need--;
+    /* 나머지는 고른 간격의 격자에 흔들어 배치한다 */
+    var cand = [];
+    var cols = 40, rows = 25;
+    var cw = BW / cols, ch = BH / rows;
+    for (var gy2 = 0; gy2 < rows; gy2++) {
+      for (var gx2 = 0; gx2 < cols; gx2++) {
+        var R2 = rng(hh('g' + gx2 + '_' + gy2) + 11);
+        var xx = gx2 * cw + cw / 2 + (R2() - .5) * cw * .34;
+        var yy = gy2 * ch + ch / 2 + (R2() - .5) * ch * .34;
+        if (!inLand(xx, yy)) continue;
+        var bad = false;
+        for (var oi = 0; oi < BIG.length; oi++) { var odx = BIG[oi].x - xx, ody = BIG[oi].y - yy; if (odx * odx + ody * ody < 62 * 62) { bad = true; break; } }
+        if (bad) continue;
+        cand.push([xx, yy, R2()]);
+      }
     }
-    tries = 0;
-    while (need > 0 && tries < 30000) {
-      tries++;
-      var a2 = R() * Math.PI * 2, rad3 = Math.sqrt(R()) * .94;
-      var x2 = BW / 2 + Math.cos(a2) * BW * .455 * rad3;
-      var y2 = BH / 2 + Math.sin(a2) * BH * .455 * rad3;
-      if (!inLand(x2, y2)) continue;
-      var ok2 = true;
-      for (var j = 0; j < BIG.length; j++) { var ddx = BIG[j].x - x2, ddy = BIG[j].y - y2; if (ddx * ddx + ddy * ddy < 60 * 60) { ok2 = false; break; } }
-      if (!ok2) continue;
-      var t2 = terrainAt(x2, y2), k2 = pickKind(t2, R);
-      addRegion({ id: 'bg' + (BIG.length + 1), name: makeName(t2, k2, R), x: x2, y: y2, terr: t2, kind: k2, town: KINDS[k2].town, lv: cl(Math.round(3 + Math.hypot(x2 - BW / 2, y2 - BH / 2) / 82 + R() * 5), 1, 42), nation: 'asis', prod: productOf(t2, R), road: [] });
-      need--;
+    /* 섞어서 404곳까지 */
+    for (var ci = cand.length - 1; ci > 0; ci--) {
+      var cj = Math.floor(rng(hh('s' + ci) + 3)() * (ci + 1));
+      var tmp = cand[ci]; cand[ci] = cand[cj]; cand[cj] = tmp;
     }
-    /* 새 지역의 나라: 닻 기준 무리 짓기 */
-    var cents = NAT_ANCHORS.map(function (q) { return { nation: q.nation, x: q.x, y: q.y }; });
-    for (var it = 0; it < 6; it++) {
-      var sums = {};
-      cents.forEach(function (c) { sums[c.nation] = { x: 0, y: 0, n: 0 }; });
+    var need2 = 404 - BIG.length;
+    for (var qi = 0; qi < cand.length && need2 > 0; qi++) {
+      var qx = cand[qi][0], qy = cand[qi][1];
+      var rr2 = rng(hh('k' + Math.round(qx) + '_' + Math.round(qy)) + 5);
+      var t = terrainAt(qx, qy), kind = pickKind(t, rr2);
+      addRegion({ id: 'bg' + (BIG.length + 1), name: makeName(t, kind, rr2), x: qx, y: qy, terr: t, kind: kind, town: KINDS[kind].town, lv: cl(Math.round(3 + Math.hypot(qx - BW / 2, qy - BH / 2) / 82 + rr2() * 5), 1, 42), nation: 'asis', prod: productOf(t, rr2), road: [] });
+      need2--;
+    }
+    /* 나라: 가까운 닻부터, 나라마다 비슷한 수로 나눈다 */
+    (function assignByQuota() {
+      var anchors = NAT_ANCHORS.slice();
+      var capPer = Math.ceil(BIG.length / anchors.length) + 3;
+      var own = {}, cnt = {};
+      anchors.forEach(function (a) { cnt[a.nation] = 0; });
+      BIG.forEach(function (r) { if (r.old) { own[r.id] = r.nation || 'asis'; cnt[r.nation] = (cnt[r.nation] || 0) + 1; } });
+      var pairs = [];
       BIG.forEach(function (r) {
         if (r.old) return;
-        var best = cents[0], bd = 1e18;
-        for (var k = 0; k < cents.length; k++) {
-          var d = (cents[k].x - r.x) * (cents[k].x - r.x) + (cents[k].y - r.y) * (cents[k].y - r.y);
-          if (d < bd) { bd = d; best = cents[k]; }
-        }
-        r.nation = best.nation;
-        sums[best.nation].x += r.x; sums[best.nation].y += r.y; sums[best.nation].n++;
+        anchors.forEach(function (a, ai) {
+          pairs.push([(r.x - a.x) * (r.x - a.x) + (r.y - a.y) * (r.y - a.y), r.id, a.nation]);
+        });
       });
-      cents.forEach(function (c) {
-        var sm = sums[c.nation];
-        if (sm && sm.n > 2) { c.x = sm.x / sm.n; c.y = sm.y / sm.n; }
-      });
-    }
+      pairs.sort(function (p, q) { return p[0] - q[0]; });
+      for (var i = 0; i < pairs.length; i++) {
+        var rid = pairs[i][1], nat = pairs[i][2];
+        if (own[rid]) continue;
+        if ((cnt[nat] || 0) >= capPer) continue;
+        own[rid] = nat; cnt[nat] = (cnt[nat] || 0) + 1;
+      }
+      /* 나라마다 최소한의 땅을 준다 */
+      for (var pass = 0; pass < 40; pass++) {
+        var byN = {};
+        anchors.forEach(function (a) { byN[a.nation] = []; });
+        BIG.forEach(function (r) { var n = own[r.id] || 'asis'; (byN[n] = byN[n] || []).push(r); });
+        var loN = null, hiN = null;
+        Object.keys(byN).forEach(function (n) {
+          if (!loN || byN[n].length < byN[loN].length) loN = n;
+          if (!hiN || byN[n].length > byN[hiN].length) hiN = n;
+        });
+        if (!loN || !hiN || byN[hiN].length - byN[loN].length <= 5) break;
+        var A0 = null;
+        anchors.forEach(function (a) { if (a.nation === loN) A0 = a; });
+        if (!A0) break;
+        var best = null, bd = 1e18;
+        byN[hiN].forEach(function (r) {
+          if (r.old) return;
+          var d = (r.x - A0.x) * (r.x - A0.x) + (r.y - A0.y) * (r.y - A0.y);
+          if (d < bd) { bd = d; best = r; }
+        });
+        if (!best || bd > 420 * 420) break;
+        own[best.id] = loN;
+      }
+      BIG.forEach(function (r) { if (!r.old && !own[r.id]) r.nation = 'asis'; else if (own[r.id]) r.nation = own[r.id]; });
+    })();
     BIG.forEach(function (r) { if (r.old) r.nation = oldNat[r.id]; });
   })();
 
@@ -471,7 +491,7 @@
   }
   function daysFor(route, opt) {
     if (!route) return 1;
-    return Math.max(1, Math.round(route.cost / (KMPD * opt.spd * .9)));
+    return Math.max(1, Math.round(route.cost / (KMPD * opt.spd * .9) + .55));
   }
   var dayCache = {};
   function daysBetween(a, b) {
@@ -700,14 +720,14 @@
             for (var rr2 = 0; rr2 < RIDGES.length && !nearRidge; rr2++) {
               var RG = RIDGES[rr2];
               for (var rj = 0; rj < RG.length - 1; rj++) {
-                if (segDist(px2, py2, RG[rj][0], RG[rj][1], RG[rj + 1][0], RG[rj + 1][1]) < 70) { nearRidge = true; break; }
+                if (segDist(px2, py2, RG[rj][0], RG[rj][1], RG[rj + 1][0], RG[rj + 1][1]) < 150) { nearRidge = true; break; }
               }
             }
-            if ((hi > .98 || nearRidge) && R2() < .45) {
+            if ((hi > .76 || nearRidge) && R2() < .55) {
               var rs = (46 + R2() * 26) * U;
               s += '<use href="#s-ridge" x="' + r1(x2 - rs / 2) + '" y="' + r1(y2 - rs * .4) + '" width="' + r1(rs) + '" height="' + r1(rs * .55) + '"/>';
-            } else {
-              var ms = (tt === 'snow' ? 20 : 16 + R2() * 8) * U;
+            } else if (R2() < .3) {
+              var ms = (tt === 'snow' ? 16 : 12 + R2() * 5) * U;
               s += '<use href="#' + (tt === 'snow' ? 's-mtnsnow' : 's-mtn') + '" x="' + r1(x2 - ms / 2) + '" y="' + r1(y2 - ms * .62) + '" width="' + r1(ms) + '" height="' + r1(ms * .75) + '"/>';
             }
           }
@@ -920,7 +940,7 @@
     var seen = seenSet();
     var me = BYID[G.place] || BYID.village;
     var used = [];
-    var cap = z < 1.25 ? 14 : (z < 2.2 ? 26 : 70);
+    var cap = z < 1.25 ? (window.innerWidth < 600 ? 5 : 14) : (z < 2.2 ? (window.innerWidth < 600 ? 9 : 26) : 70);
     BIG.forEach(function (r) {
       if (!seen[r.id] && r.id !== G.place) return;
       var isMe = r.id === G.place;
@@ -943,6 +963,7 @@
       var p = project(it.x, it.y, vb);
       if (p.x < -60 || p.x > b.w + 60 || p.y < -30 || p.y > b.h + 30) return;
       var fs = it.cls === 'nat' ? 14 : it.cls === 'me' ? 14 : it.cls === 'town' ? 12.5 : 11;
+      if (window.innerWidth < 600) fs = Math.max(9, fs - 2.5);
       var tw = it.txt.length * fs * 1.02 + 14;
       var cands = it.cls === 'me' ? [[0, 18]] : [[0, -26], [0, 12], [tw * .55 + 6, -8], [-tw * .55 - 6, -8]];
       var box = null;
@@ -1344,12 +1365,12 @@
     var weather = dayWeather();
     var daily = KMPD * j.spd * .95;
     if (j.night) daily *= 1.12;
-    if (weather === '비') daily *= .82;
-    else if (weather === '눈') daily *= .68;
-    else if (weather === '안개') daily *= .9;
+    if (weather === '비') daily *= .9;
+    else if (weather === '눈') daily *= .8;
+    else if (weather === '안개') daily *= .95;
     else if (weather === '바람') daily *= 1.04;
-    if (j.fatigue > 75) daily *= .82;
-    if (j.fatigue > 90) daily *= .75;
+    if (j.fatigue > 80) daily *= .9;
+    if (j.fatigue > 94) daily *= .82;
     daily *= (1 - cl(j.delay || 0, 0, .9));
     daily *= (1 + cl(j.bonus || 0, 0, .3));
     j.delay = 0; j.bonus = 0;
@@ -1359,7 +1380,9 @@
 
     /* 하루 시간 흐름 */
     var weatherBefore = G.weather;
+    UI.journeyQuiet = 1;
     advance(24);
+    UI.journeyQuiet = 0;
     /* 날씨가 바뀌면 그날 걸음에 반영 */
     if (G.weather !== weatherBefore && G.weather === '비') j.left += 6;
 
@@ -1390,7 +1413,7 @@
     /* 기력과 야영 */
     var walkFat = j.mean === 'horse' ? 4 : (j.mean === 'cart' ? 3 : 8);
     if (j.night) walkFat += 3;
-    j.fatigue = cl(j.fatigue + walkFat - (j.mean === 'walk' ? 9 : 7), 0, 100);
+    j.fatigue = cl(j.fatigue + walkFat - (j.mean === 'walk' ? 6 : 4), 0, 100);
     G.fatigue = j.fatigue;
     if (j.food <= 0) G.hp = Math.max(1, G.hp - 5);
 
@@ -1586,21 +1609,24 @@
   VIEWS.journey = function (sc) {
     var j = G.journey;
     if (!j) { go('bigmap'); return; }
-    var pos = positionAt(j.km - j.left) || { x: (BYID[j.from] || {}).x, y: (BYID[j.from] || {}).y };
     journeyCamera();
-    sc.innerHTML = '<div class="bmscreen jv">' +
-      '<div class="bmplate"><span class="k">길 위 · ' + (MEANS[j.mean] ? MEANS[j.mean].n : '걷기') + '</span><b>' + es(j.name) + '으로</b><span class="d" id="jvSub">' + Math.max(1, j.day) + '일째 · 약 ' + Math.max(1, j.est) + '일</span></div>' +
+    sc.innerHTML = '<div class="jv2">' +
+      '<div class="jvleft">' +
+      '<div class="bmplate"><span class="k">길 위 · ' + (MEANS[j.mean] ? MEANS[j.mean].n : '걷기') + '</span><b>' + es(j.name) + '으로</b><span class="d" id="jvSub">' + Math.max(1, j.day) + '일째</span></div>' +
       '<div class="bmwrap jvmap"><div id="jvMap"></div>' +
       '<div class="bmscale"><i id="bmScaleBar"></i><span id="bmScaleTxt"></span></div>' +
-      '<div class="bmcompass">북</div></div>' +
+      '<div class="bmcompass">북</div></div></div>' +
+      '<aside class="jvside">' +
+      '<div class="jvhead"><span class="k">길 위</span><h3>' + es(j.name) + '으로</h3><div class="jvrem" id="jvRem"></div></div>' +
       '<div class="jvstats" id="jvStats"></div>' +
-      '<div class="pad jvpad"><div class="jvlog" id="jvLog"></div>' +
-      '<div class="grid2 mt8"><button class="btn gold" id="jvStep" onclick="A(\'bmStep\')">하루 걷기</button>' +
+      '<div class="jvlog" id="jvLog"></div>' +
+      '<div class="jvbtns"><div class="grid2"><button class="btn gold" id="jvStep" onclick="A(\'bmStep\')">하루 걷기</button>' +
       '<button class="btn" id="jvRun" onclick="A(\'bmRun\')">끝까지 간다</button></div>' +
-      '<div class="grid3 mt6"><button class="btn ghost sm" onclick="A(\'bmNight\')">밤길 걷기</button>' +
+      '<div class="grid3 mt6"><button class="btn ghost sm" onclick="A(\'bmNight\')">밤길</button>' +
       '<button class="btn ghost sm" onclick="A(\'bmRest\')">하루 묵기</button>' +
       '<button class="btn ghost sm" onclick="A(\'bmBuy\')">보급 5일</button></div>' +
-      '<button class="btn ghost wide mt6" onclick="A(\'bmStop\')">길에서 멈춘다</button></div></div>';
+      '<button class="btn ghost wide mt6" onclick="A(\'bmStop\')">길에서 멈춘다</button></div>' +
+      '</aside></div>';
     mountMap('jv');
     bmBind();
     refreshJourney(true);
@@ -1624,7 +1650,8 @@
 
   function supplyBar(label, val, max, cls) {
     var p = cl(val / max * 100, 0, 100);
-    return '<div class="jvs"><span>' + label + '</span><i><b class="' + cls + '" style="width:' + p + '%"></b></i><em>' + Math.round(val) + '</em></div>';
+    var unit = (label === '식량' || label === '물') ? '일분' : '';
+    return '<div class="jvs"><span>' + label + '</span><i><b class="' + cls + '" style="width:' + p + '%"></b></i><em>' + Math.round(val) + unit + '</em></div>';
   }
   function refreshJourney(initial) {
     var j = G.journey; if (!j) return;
@@ -1669,7 +1696,9 @@
     updateScale();
     /* 머리말 */
     var sub = document.getElementById('jvSub');
-    if (sub) sub.textContent = j.day + '일째 · 남은 ' + fmt(j.left * RI) + '리 · 약 ' + Math.max(1, Math.ceil(j.left / (j.km / Math.max(1, j.est)))) + '일';
+    if (sub) sub.textContent = Math.max(1, j.day) + '일째 · 남은 ' + fmt(j.left * RI) + '리';
+    var rem = document.getElementById('jvRem');
+    if (rem) rem.innerHTML = '<b>' + fmt(j.left * RI) + '리</b><span>남았다 · 약 ' + Math.max(1, Math.ceil(j.left / (KMPD * j.spd * .82))) + '일</span><em>오늘 ' + Math.round(j.today || 0) + '킬로미터</em>';
     /* 보급·기력 */
     var st = document.getElementById('jvStats');
     if (st) {
@@ -1700,6 +1729,12 @@
       }
     }
   }
+
+  var __toast = (typeof toast === 'function') ? toast : null;
+  if (__toast) toast = function (m) {
+    if (UI.journeyQuiet) return;
+    return __toast(m);
+  };
 
   /* 지도 화면은 화면을 넓게 쓴다 */
   var __bmRender = render;

@@ -318,7 +318,7 @@
       '<div class="bunits">' + foeUnit + heroUnit + allies + '</div>' +
       (heroSwing ? '<i class="streak go"></i>' : (foeSwing ? '<i class="streak back"></i>' : '')) +
       slots +
-      '<div class="bturn">' + (B.done ? '싸움 끝' : (B.waiting ? '동료 차례 · 누구를 움직일까' : '내 차례 · ' + (B.round || 1) + '번째 수')) + '</div>' +
+      '<div class="bturn">' + (B.done ? '싸움 끝' : (B.waiting && !B.waitingSoft ? '동료 차례 · 누구를 움직일까' : '내 차례 · ' + (B.round || 1) + '번째 수')) + '</div>' +
       '<div class="bevchip">' + (B.ev ? '<b>' + esc(B.ev.n) + '</b> ' + (B.ev.cd <= 1 ? '이번 수' : B.ev.cd + '수 뒤') : '') + '</div>' +
       '</div></div>' +
       '<div class="btlpanel">' +
@@ -389,8 +389,13 @@
     if (!B || B.done) return;
     var left = (B.allies || []).filter(function (a) { return a.hp > 0 && !a.acted; });
     if (left.length && !B._allActed) {
-      B.waiting = 1;
-      try { render(); } catch (e) { }
+      if (!B.waiting) {
+        B.waiting = 1; B.waitingSoft = 1;
+        try { render(); } catch (e) { }
+        setTimeout(function () { B.waitingSoft = 0; try { if (UI.battle === B) render(); } catch (e) { } }, 380);
+      } else {
+        try { render(); } catch (e) { }
+      }
       return;
     }
     B.waiting = 0;

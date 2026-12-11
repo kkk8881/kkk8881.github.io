@@ -1488,3 +1488,48 @@ html.mapmode .jvstats{padding:6px 14px 0;gap:4px 12px}
   html.mapmode .jv .bmwrap{height:34vh;min-height:210px}
   html.mapmode .jvlog{height:100px;max-height:100px}
 }
+/* 여정: 지도 + 곁판 */
+.jv2{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100dvh - 86px);overflow:hidden}
+.jvleft{position:relative;min-width:0;display:flex;flex-direction:column;background:#080706;border-right:1px solid #3a2c1e}
+.jvleft .bmwrap{flex:1;height:auto;min-height:0;border-top:0}
+.jvleft .bmplate{top:10px}
+.jvside{display:flex;flex-direction:column;min-height:0;background:linear-gradient(180deg,#15100b,#0d0a07);padding:10px 12px 12px;gap:8px;overflow:auto}
+.jvhead{padding:4px 2px 6px;border-bottom:1px solid #3a2c1e}
+.jvhead .k{display:block;font-size:10px;letter-spacing:2px;color:#b9a077}
+.jvhead h3{font-family:Hahmlet,"Noto Serif CJK KR",serif;font-size:19px;color:#f3dfb4;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jvrem{margin-top:6px;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.jvrem b{font-family:Hahmlet,serif;font-size:22px;color:#f0c987;font-weight:600}
+.jvrem span{font-size:11px;color:#c9b79b}
+.jvrem em{margin-left:auto;font-style:normal;font-size:11px;color:#9db6c4}
+.jvside .jvstats{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;padding:0}
+.jvside .jvlog{height:auto;flex:1;min-height:110px;max-height:none;margin-top:2px}
+.jvbtns{margin-top:auto;padding-top:6px;border-top:1px solid #33261a}
+@media (max-width:900px){
+  .jv2{grid-template-columns:1fr;height:auto;overflow:visible}
+  .jvleft{border-right:0}
+  .jvleft .bmwrap{height:34vh;min-height:220px;flex:none}
+  .jvside{padding:8px 12px 90px;overflow:visible}
+  .jvside .jvlog{height:120px;flex:none;min-height:0}
+}
+html.mapmode #minimapHost{display:none}
+@media (max-width:900px){
+  html.mapmode .jv2{height:auto;overflow:visible}
+  html.mapmode .jvleft .bmwrap{height:36vh !important;min-height:210px}
+  html.mapmode .jvside{padding-bottom:96px}
+  html.mapmode .jvside .jvlog{height:110px;flex:none}
+  .jvside .jvstats{grid-template-columns:1fr 1fr}
+}
+html.mapmode #minimapHost{display:none!important}
+
+/* 전장 판 다듬기 17: 타격 섬광을 그림 자체에 (네모 빛 제거) */
+.btl2 .unit.hit .figwrap:after{display:none}
+.btl2 .unit.hit .figwrap img.fig{animation:uhit .42s ease-out, uflash .4s ease-out}
+@keyframes uflash{
+  0%{filter:drop-shadow(0 10px 16px rgba(0,0,0,.8)) brightness(1)}
+  22%{filter:drop-shadow(0 0 14px rgba(255,190,120,.85)) brightness(2.35) saturate(.55) contrast(1.15)}
+  100%{filter:drop-shadow(0 10px 16px rgba(0,0,0,.8)) brightness(1)}
+}
+.btl2 .unit.hit.h-rock .figwrap img.fig{animation:uhit .42s ease-out, uflashRock .4s ease-out}
+@keyframes uflashRock{0%{filter:drop-shadow(0 10px 16px rgba(0,0,0,.8)) brightness(1)}
+  22%{filter:drop-shadow(0 0 12px rgba(220,230,240,.7)) brightness(1.6) saturate(.3)}
+  100%{filter:drop-shadow(0 10px 16px rgba(0,0,0,.8)) brightness(1)}}
