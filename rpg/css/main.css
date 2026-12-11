@@ -1538,3 +1538,9 @@ html.mapmode #keyhelp{display:none}
   .bmctl .pill{min-height:44px;padding:0 14px}
   .bmctl .tmseg{gap:6px;flex-wrap:wrap}
 }
+.jvside .jvstats{background:#15100b;padding-bottom:4px;border-bottom:1px solid #33261a}
+.jvside .jvlog{margin-top:4px}
+.jvmeta{color:#9c8d76}
+html.mapmode .jvside .jvlog{height:auto!important;max-height:none!important;flex:1 1 auto;min-height:140px}
+.jvside{display:flex;flex-direction:column}
+.jvside .jvstats{margin-bottom:2px}

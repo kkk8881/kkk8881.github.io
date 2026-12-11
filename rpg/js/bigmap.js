@@ -862,7 +862,9 @@
           s += iconMark(r.kind || 'village', r.x, r.y, iconBig * U);
         }
       }
-      s += '<circle class="bmhit" data-id="' + r.id + '" cx="' + r1(r.x) + '" cy="' + r1(r.y) + '" r="' + r1(15 * U) + '" fill="rgba(0,0,0,0)" style="cursor:pointer"/>';
+      var meR = BYID[G.place] || BYID.village;
+      var rough = Math.max(1, Math.round(Math.hypot(r.x - meR.x, r.y - meR.y) / (KMPD * .9) + .55));
+      s += '<circle class="bmhit" data-id="' + r.id + '" cx="' + r1(r.x) + '" cy="' + r1(r.y) + '" r="' + r1(15 * U) + '" fill="rgba(0,0,0,0)" style="cursor:pointer"><title>' + es(r.name) + ' · 여기까지 ' + rough + '일</title></circle>';
     });
 
     /* 안개: 가 보지 않은 땅 위에 옅은 장막 */
@@ -942,11 +944,13 @@
     var me = BYID[G.place] || BYID.village;
     var used = [];
     var cap = z < 1.25 ? (window.innerWidth < 600 ? 4 : 14) : (z < 2.2 ? (window.innerWidth < 600 ? 6 : 26) : 70);
+    if (UI.view === 'journey') cap = window.innerWidth < 600 ? 4 : 7;
     BIG.forEach(function (r) {
       if (!seen[r.id] && r.id !== G.place) return;
       var isMe = r.id === G.place;
       var lvl = isMe ? 3 : (r.town ? (r.old ? 2 : 1) : 0);
       if (lvl === 0 && z < 2.2) return;
+      if (UI.view === 'journey' && lvl === 0) return;
       if (lvl === 1 && z < .98) return;
       if (lvl === 2 && z < .78) return;
       items.push({ x: r.x, y: r.y, txt: r.name, cls: isMe ? 'me' : (r.town ? 'town' : 'site'), pri: isMe ? 100 : (r.old ? 78 : (r.town ? (r.kind === 'town' || r.kind === 'port' ? 60 : 48) : 20)), w: r.name.length * 12.5 + 8, h: 17 });
@@ -1070,7 +1074,8 @@
       '<div class="tmseg"><button class="pill ' + (z < 1.32 ? 'gold' : '') + '" onclick="A(\'bmZoomTo\',1)">대륙</button>' +
       '<button class="pill ' + (z >= 1.32 && z < 2.5 ? 'gold' : '') + '" onclick="A(\'bmZoomTo\',2)">나라</button>' +
       '<button class="pill ' + (z >= 2.5 ? 'gold' : '') + '" onclick="A(\'bmZoomTo\',4)">지역</button>' +
-      '<button class="pill" onclick="A(\'bmCenter\')">내 자리</button></div>' +
+      '<button class="pill" onclick="A(\'bmCenter\')">내 자리</button>' +
+      '<button class="pill" onclick="A(\'bmZoom\',1)">확대</button><button class="pill" onclick="A(\'bmZoom\',-1)">축소</button></div>' +
       '<div class="small bmmeta">지역 ' + BIG.length + '곳 · 가 본 곳 ' + seen + ' · 지금 ' + es(me ? me.name : '') + ' · <span id="bmZoomTxt">' + r1(z) + '배</span></div>' +
       '</div>' +
       '<div class="pad bmfoot"><div class="grid2"><button class="btn" onclick="go(\'region\')">이 지역 걷기</button>' +
@@ -1161,9 +1166,9 @@
       svg.setAttribute('viewBox', viewBox().map(r1).join(' '));
       drawLabels(); updateScale(); hideTip();
     }, { passive: false });
-    svg.addEventListener('pointermove', function (e) {
-      if (dragging || (UI.bmMoved && moved)) return;
-      var t = e.target.closest ? e.target.closest('.bmhit') : null;
+    function handleHover(e) {
+      if (dragging) return;
+      var t = e.target && e.target.closest ? e.target.closest('.bmhit') : null;
       if (!t) { hideTip(); return; }
       var id = t.getAttribute('data-id'), r = BYID[id]; if (!r) return;
       var me = BYID[G.place] || BYID.village;
@@ -1179,7 +1184,9 @@
       tip.style.left = cl(e.clientX - br.left + 14, 6, br.width - 190) + 'px';
       tip.style.top = cl(e.clientY - br.top + 12, 6, br.height - 74) + 'px';
       tip.classList.add('on');
-    });
+    }
+    svg.addEventListener('pointermove', handleHover);
+    svg.addEventListener('mousemove', handleHover);
     svg.addEventListener('pointerleave', hideTip);
   }
   function hideTip() { var t = document.getElementById('bmTip'); if (t) t.classList.remove('on'); }
@@ -1689,7 +1696,7 @@
         /* 지금 자리 */
         s += partyMark(pos.x, pos.y, U);
         /* 날짜 쪽지 */
-        s += '<g transform="translate(' + r1(pos.x + 24 * U) + ',' + r1(pos.y - 30 * U) + ')"><rect x="0" y="0" width="' + r1(62 * U) + '" height="' + r1(20 * U) + '" rx="' + r1(3 * U) + '" fill="rgba(12,9,6,.82)" stroke="#a98a55" stroke-width="' + r1(.8 * U) + '"/><text x="' + r1(31 * U) + '" y="' + r1(14 * U) + '" text-anchor="middle" font-size="' + r1(11 * U) + '" fill="#f3dfb4">' + j.day + (j.day > 0 ? j.day + '일째' : '출발') + '</text></g>';
+        s += '<g transform="translate(' + r1(pos.x + 24 * U) + ',' + r1(pos.y - 30 * U) + ')"><rect x="0" y="0" width="' + r1(62 * U) + '" height="' + r1(20 * U) + '" rx="' + r1(3 * U) + '" fill="rgba(12,9,6,.82)" stroke="#a98a55" stroke-width="' + r1(.8 * U) + '"/><text x="' + r1(31 * U) + '" y="' + r1(14 * U) + '" text-anchor="middle" font-size="' + r1(11 * U) + '" fill="#f3dfb4">' + (j.day > 0 ? j.day + '일째' : '출발') + '</text></g>';
         g.innerHTML = s;
       }
     }
