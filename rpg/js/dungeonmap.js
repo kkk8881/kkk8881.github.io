@@ -62,13 +62,13 @@
     function get(x, y) { return (x < 0 || x >= DW || y < 0 || y >= DH) ? 1 : M.cells[y][x]; }
 
     /* 방 5~6개 */
-    var want = 5 + (rnd() < .5 ? 1 : 0);
+    var want = 6 + (rnd() < .5 ? 1 : 0);
     for (i = 0; i < 60 && M.rooms.length < want; i++) {
       var rw = 2 + Math.floor(rnd() * 2), rh = 2 + Math.floor(rnd() * 2);
       var rx = 1 + Math.floor(rnd() * (DW - rw - 2)), ry = 1 + Math.floor(rnd() * (DH - rh - 2));
       var ok = true;
       M.rooms.forEach(function (r) {
-        if (rx < r.x + r.w + 1 && r.x < rx + rw + 1 && ry < r.y + r.h + 1 && r.y < ry + rh + 1) ok = false;
+        if (rx < r.x + r.w && r.x < rx + rw && ry < r.y + r.h && r.y < ry + rh) ok = false;
       });
       if (!ok) continue;
       M.rooms.push({ x: rx, y: ry, w: rw, h: rh });
@@ -278,9 +278,9 @@
     for (var ok in M.objs) {
       var o = M.objs[ok], c2 = ok.split(','), ox = OX + (+c2[0]) * CS + CS / 2, oy = OY + (+c2[1]) * CS + CS / 2;
       var vis = M.seen[ok];
-      if (o.k === 'trap' && !o.found && !vis) continue;
+      if (!vis) continue;
+      if (o.k === 'trap' && !o.found) continue;
       if (o.k === 'secret' && !o.found) continue;
-      if (o.k === 'chest' && o.hidden && !o.open && !M.seen[ok]) continue;
       if (o.k === 'chest' && o.hidden && !o.open && !o.spotted) continue;
       s += objIcon(o, ox, oy);
     }

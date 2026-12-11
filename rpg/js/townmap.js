@@ -1037,6 +1037,9 @@
     // 사람
     var ppl = peopleFor(id, m);
     ppl.forEach(function (p, idx) { out += drawPerson(p, idx); });
+    // 내 모습
+    var me = tmMePos(m);
+    if (window.tmFigure) out += window.tmFigure(me.x, me.y, 1.02, (window.tmLook ? window.tmLook() : { cloak: '#b98a5a', head: '#e8c9a0', weapon: '#cfd6dc' }), true);
     // 날씨
     out += weatherFx(band);
     // 이름표: 서로 겹치지 않는 자리를 골라 단다
@@ -1044,6 +1047,16 @@
     out += '</svg>';
     return out;
   }
+  function tmMePos(m) {
+    if (!G.tmAt) G.tmAt = {};
+    var a = G.tmAt[G.place];
+    if (a && a.x > 0) return { x: a.x, y: a.y };
+    var g = null;
+    m.b.forEach(function (b) { if ((b.roles || []).indexOf('gate') >= 0) g = b; });
+    if (g) return { x: g.x + g.w / 2, y: g.y + g.h + 6 };
+    return { x: MW / 2, y: MH - 16 };
+  }
+  window.tmMePos = tmMePos;
   function labelPlate(x, y, tw, fs, txt, col) {
     var w = tw + 7, h = fs + 4.6;
     var s = '<rect x="' + r1(x - w / 2) + '" y="' + r1(y - fs - 1.6) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="3.4" fill="rgba(14,10,7,.66)"/>';
@@ -1226,6 +1239,8 @@
   };
   ACT.tmTap = function (key) {
     var b = findB(key); if (!b) return;
+    if (!G.tmAt) G.tmAt = {};
+    G.tmAt[G.place] = { x: b.x + b.w / 2, y: b.y + b.h + 6 };
     if (b.act === 'tmShack') { tmShackTalk(); return; }
     if (b.act === 'tmRuin') { tmRuinTalk(); return; }
     if (b.act === 'tmFire') { tmFireTalk(); return; }
