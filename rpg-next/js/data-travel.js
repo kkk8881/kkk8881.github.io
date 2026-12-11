@@ -69,6 +69,15 @@
     if (!routeOk(r, m)) return { ok: false, msg: J(m.name,'으로') + '는 이 길을 갈 수 없다' };
     var cost = travelCost(routeId, meanId);
     var hours = travelTime(routeId, meanId);
+    // 다른 종족의 땅이면 경계와 통행 제한이 걸린다
+    var rn = { canyon: 'orcfed', ruins: 'goblinfed', forest: 'elfwood', peaks: 'dwarfdeep', plains: 'beastfolk' }[r.to];
+    if (rn && window.peopleRaceGate) {
+      var rg = peopleRaceGate(rn);
+      if (!rg.ok && !(G.under && G.under.bag && G.under.bag.pass > 0)) {
+        if (rg.fee && G.gold >= rg.fee) { gold(-rg.fee); }
+        else return { ok: false, msg: rg.note + ' · 통행증이나 값이 필요하다' };
+      }
+    }
     // 나라 사이 관계가 통행에 걸린다
     var destK = window.kingdomFor ? kingdomFor(r.to).id : null;
     if (destK && window.relTravel) {

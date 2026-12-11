@@ -332,6 +332,7 @@ function advance(h) {
   if (window.simTick) simTick(h);
   if (window.npcAiTick) npcAiTick(h);
   if (window.blockTick) blockTick(h);
+  if (window.lifeHour) lifeHour(h);
   if (G.day !== beforeDay) newDay();
   else if (G.city.founded && G.city.build) checkBuild();
 }
@@ -353,6 +354,14 @@ function newDay() {
   if (window.hiddenDay) hiddenDay();
   if (window.contraDay) contraDay();
   if (window.relDay) relDay();
+  if (window.peopleDay) peopleDay();
+  if (window.guildDay) guildDay();
+  if (window.lifeDay) lifeDay();
+  if (window.moralDay) moralDay();
+  if (window.innDay) innDay();
+  if (window.shopDay) shopDay();
+  if (window.cbDay) cbDay();
+  if (window.farmDay) farmDay();
   if (window.renownDay) renownDay();
   if (window.serfDay) serfDay();
   if (window.wbDay) { var wl = wbDay(); if (wl.length) toast(wl[0]); }
