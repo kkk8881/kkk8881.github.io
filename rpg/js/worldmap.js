@@ -104,6 +104,8 @@
       var mx = (ax + bx) / 2 + (ay - by) * 0.12, my = (ay + by) / 2 + (bx - ax) * 0.12;
       s += '<path d="M' + r1(ax) + ',' + r1(ay) + ' Q' + r1(mx) + ',' + r1(my) + ' ' + r1(bx) + ',' + r1(by) + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-dasharray="5 4" opacity=".72"/>';
     });
+    // 짚어서 걸어가는 바닥
+    if (!mini) s += '<rect class="wmfloor" x="0" y="0" width="' + WW + '" height="' + WH + '" fill="rgba(0,0,0,.001)" onclick="A(\'wwTapFloor\',event)"/>';
     // 바닷길
     s += '<path d="M' + r1(px('port')) + ',' + r1(py('port')) + ' Q250,150 300,120" fill="none" stroke="#8fc0d0" stroke-width="1.4" stroke-dasharray="2 6" opacity=".4"/>';
     s += '<path d="M' + r1(px('coast')) + ',' + r1(py('coast')) + ' Q340,300 350,250" fill="none" stroke="#8fc0d0" stroke-width="1.4" stroke-dasharray="2 6" opacity=".4"/>';
@@ -123,7 +125,7 @@
       s += icon(id, x, y, night);
       s += '</g>';
       if (!mini) {
-        var name = r.name, tw = name.length * 9.4;
+        var name = r.name, zf = (UI.wmZoom || 1) > 1.5 ? (1.65 / (UI.wmZoom || 1)) : 1, tw = name.length * 9.4 * zf;
         var cand = [[0, 22], [0, -22], [20, 9], [-20, 9], [22, -9], [-22, -9], [0, 34], [0, -34]];
         var bx = null, by = null;
         for (var ci = 0; ci < cand.length; ci++) {
@@ -137,7 +139,7 @@
         }
         if (bx === null) { bx = x; by = y + 21; placed.push({ x: bx - tw / 2 - 4, y: by - 10, w: tw + 8, h: 14 }); }
         s += '<rect x="' + r1(bx - tw / 2 - 4) + '" y="' + r1(by - 10) + '" width="' + r1(tw + 8) + '" height="14" rx="3" fill="rgba(12,9,7,' + (open ? .72 : .55) + ')"/>';
-        s += '<text x="' + r1(bx) + '" y="' + r1(by + 1) + '" text-anchor="middle" font-size="9.6" font-weight="700" fill="' + (open ? '#f6e7cd' : '#a89880') + '">' + name + '</text>';
+        s += '<text x="' + r1(bx) + '" y="' + r1(by + 1) + '" text-anchor="middle" font-size="' + r1(9.6 * zf) + '" font-weight="700" fill="' + (open ? '#f6e7cd' : '#a89880') + '">' + name + '</text>';
       }
       var big = id === 'capital' || id === 'port' || id === 'fortress' || id === 'village';
       var bw = big ? 64 : 56, bh = big ? 58 : 52;
@@ -145,12 +147,14 @@
     });
     // 내가 있는 곳
     var me = G.place && POS[G.place] ? G.place : 'village';
-    if (window.tmFigure) s += window.tmFigure(px(me), py(me) - 4, mini ? .9 : 1.05, window.tmLook ? window.tmLook() : { cloak: '#b98a5a', head: '#e8c9a0', weapon: '#cfd6dc' }, !mini);
-    if (!mini) {
+    if (window.wmWalkFigure) s += window.wmWalkFigure();
+    else if (window.tmFigure) s += window.tmFigure(px(me), py(me) - 4, mini ? .9 : 1.05, window.tmLook ? window.tmLook() : { cloak: '#b98a5a', head: '#e8c9a0', weapon: '#cfd6dc' }, !mini);
+    if (!mini && !window.wwWalkOn) {
       var mx2 = px(me), my2 = py(me) - 32;
       s += '<rect x="' + r1(mx2 - 11) + '" y="' + r1(my2 - 11) + '" width="22" height="14" rx="3" fill="#ffb072"/>';
       s += '<text x="' + r1(mx2) + '" y="' + r1(my2) + '" text-anchor="middle" font-size="9.4" font-weight="700" fill="#1a120c">나</text>';
     }
+    if (!mini && window.wmExtra) { try { s += window.wmExtra(); } catch (e) { } }
     s += '</svg>';
     return s;
   }
@@ -326,6 +330,7 @@
     } catch (e) { }
   };
   window.wmDraw = drawWorld;
+  window.WM = { WW: WW, WH: WH, POS: POS, LAB: LAB, ROADS: ROADS, TERRAIN: TERRAIN, LAND: LAND, px: px, py: py };
 
   /* 프로그램에서 새로고침 안내 */
   window.wmVersion = '2026-12-11-지도2';

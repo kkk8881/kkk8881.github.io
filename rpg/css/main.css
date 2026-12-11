@@ -475,3 +475,187 @@ html[data-wide] #app{max-width:560px}
 .cvslot{width:52px;color:#c9a45a;font-size:12px}
 .cvstat{background:#171210;border:1px solid #2c221a;border-radius:10px;padding:8px 10px;font-size:12px;color:#c9b49a}
 .cvstat b{display:block;font-size:17px;color:#f3dfb4;margin-top:2px}
+
+/* ══════════════════════════════════════════════════════════
+   워테일즈를 기준으로 다듬은 화면 틀 · 그림체 · 단추
+   ══════════════════════════════════════════════════════════ */
+:root{
+  --ink:#efe3cf; --ink2:#c4b39a; --ink3:#8e7f6d;
+  --panel:#161210; --panel2:#1d1814;
+  --line:#33291f; --line2:#4e3d2c; --line3:#6f5539;
+  --gold:#c9a45a; --gold2:#8a6a34; --gold3:#e8d3a6;
+  --ember:#b9673a; --ember2:#e0955c;
+}
+body{
+  font-family:"Noto Serif KR","Nanum Myeongjo",Batang,"Apple SD Gothic Neo",serif;
+  background:
+    radial-gradient(120% 46% at 50% -10%, #2a1d12 0%, #110d0a 46%, #0a0807 80%),
+    repeating-linear-gradient(0deg, rgba(255,240,210,.012) 0 1px, transparent 1px 3px),
+    #0a0807;
+}
+h1,h2,h3,.sechead span,.hudname{font-family:"Noto Serif KR","Nanum Myeongjo",Batang,serif; letter-spacing:.2px}
+.card{
+  border:1px solid var(--line2); border-radius:3px;
+  background:
+    linear-gradient(180deg, rgba(255,238,210,.045), rgba(0,0,0,0) 42%),
+    repeating-linear-gradient(90deg, rgba(255,240,210,.014) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg,#1c1714,#141010);
+  box-shadow:inset 0 1px 0 rgba(255,235,200,.06), 0 2px 8px rgba(0,0,0,.45);
+  padding:13px 13px 12px;
+}
+.card h3{font-size:16px;color:var(--gold3);margin-bottom:6px}
+.btn{
+  border:1px solid var(--line3); border-radius:2px;
+  background:
+    linear-gradient(180deg, rgba(255,238,205,.10), rgba(0,0,0,.16) 55%),
+    linear-gradient(180deg,#241d17,#171210);
+  color:#efdfc2; box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.5);
+  letter-spacing:.2px;
+}
+.btn.gold{background:linear-gradient(180deg,#e6cd9a,#c2a067 60%,#a8834a);color:#291d0d;border-color:#8a6a34;text-shadow:0 1px 0 rgba(255,245,220,.4)}
+.btn.ember{background:linear-gradient(180deg,#d3854d,#a95a2c 60%,#8a4522);color:#20120a;border-color:#8a4a24}
+.btn.ghost{background:rgba(0,0,0,.18);border-style:solid;border-color:#3c3128;color:var(--ink2)}
+.btn.sm{min-height:44px}
+.pill{border-radius:2px;border:1px solid var(--line2);background:#1a1512;color:var(--ink2);letter-spacing:.2px}
+.pill.gold{color:#f0dcae;border-color:#7a5c2c;background:#241b10}
+.sechead:after{background:linear-gradient(90deg,var(--line3),transparent)}
+.sechead span{font-size:16.5px;color:var(--gold3)}
+.pad{padding:13px 14px 22px}
+
+/* 아래 단추 줄: 일행·가방·지도·제작법·지식·진지 */
+#nav{
+  background:linear-gradient(180deg,#171210,#0e0b09);
+  border-top:1px solid #3a2e22; box-shadow:0 -6px 18px rgba(0,0,0,.6);
+}
+#nav button{min-height:58px;border-radius:0;font-size:11px;letter-spacing:.6px;color:#9a8b76}
+#nav button.on{color:#f0d7a4;background:linear-gradient(180deg,rgba(201,164,90,.16),rgba(0,0,0,0));box-shadow:inset 0 2px 0 #c9a45a}
+#nav button.on svg{stroke:#f0d7a4}
+
+/* 마을 걷기 조작 */
+.twbar{margin:6px 10px 0;padding:7px 8px;border:1px solid #4a3a26;border-radius:3px;
+  background:linear-gradient(180deg,#1b1511,#120e0b);display:flex;flex-direction:column;gap:6px}
+.twpad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.twkey{min-height:48px;border:1px solid #5c4630;border-radius:2px;background:linear-gradient(180deg,#251d16,#171210);
+  color:#e8d3a6;font-size:16px;font-weight:700}
+.twkey:active{background:#2e241a}
+.twnear{display:flex;gap:6px}
+.twnear .btn{flex:1;min-height:46px}
+.wwbar{margin:6px 10px 0}
+.wwinfo{display:flex;flex-direction:column;gap:1px;padding:2px 2px 4px;font-size:12px;color:#c4b39a}
+.wwinfo b{font-size:14px;color:#e8d3a6}
+.wwinfo span{font-size:11.5px;color:#9a8b76}
+
+/* 걷는 내 모습 */
+.twsprite .twdir{display:none}
+.twsprite[data-dir="s"] .twd-s,.twsprite[data-dir="n"] .twd-n,
+.twsprite[data-dir="e"] .twd-e,.twsprite[data-dir="w"] .twd-w{display:block}
+.twsprite.walking .twdir{animation:twbob .38s infinite ease-in-out}
+.twsprite.walking .twleg{animation:twstep .38s infinite ease-in-out}
+.twsprite.walking .twlb{animation-delay:-.19s}
+.twsprite.walking .twla{animation-delay:0s}
+@keyframes twbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.1px)}}
+@keyframes twstep{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+.twfloor{cursor:crosshair}
+
+/* 실내 */
+.inwrap{margin:8px 10px 0;border:1px solid #4a3a26;border-radius:3px;overflow:hidden;background:#0d0a08;
+  box-shadow:inset 0 0 26px rgba(0,0,0,.7)}
+.insvg{display:block;width:100%;height:auto}
+
+/* 블록 세계 */
+.bwwrap{margin:8px 10px 0;border:1px solid #4a3a26;border-radius:3px;overflow:hidden;background:#0a0806;
+  box-shadow:inset 0 0 22px rgba(0,0,0,.8)}
+.bwhost{position:relative;width:100%}
+.bwcanvas{display:block;width:100%;touch-action:none;image-rendering:auto}
+.bwhud{padding:6px 12px 0}
+.bwrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grid4 .btn{min-height:44px;padding:5px 4px;font-size:12.5px}
+@media (max-width:380px){.grid4{grid-template-columns:repeat(2,1fr)}}
+
+/* 꾸미기 */
+.lkwrap{margin:8px 10px 0;border:1px solid #4a3a26;border-radius:3px;overflow:hidden;background:#0e0b09;padding-bottom:8px}
+.lksvg{display:block;width:100%;height:auto}
+.swrow{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}
+.sw{flex:0 0 auto;width:56px;min-height:64px;border:1px solid #3c3128;border-radius:2px;background:#171210;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px}
+.sw i{display:block;width:28px;height:28px;border-radius:50%;border:1px solid rgba(0,0,0,.5);box-shadow:inset 0 -3px 6px rgba(0,0,0,.35),inset 0 2px 4px rgba(255,255,255,.18)}
+.sw span{font-size:10.5px;color:#c4b39a}
+.sw.on{border-color:#c9a45a;box-shadow:0 0 0 1px #c9a45a inset}
+.sw.on span{color:#f0dcae}
+.optrow{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 4px}
+.opt{min-height:44px;padding:0 12px;border:1px solid #4e3d2c;border-radius:2px;background:linear-gradient(180deg,#221b15,#161210);color:#c4b39a;font-size:13.5px}
+.opt.on{border-color:#c9a45a;color:#f6e5c0;background:linear-gradient(180deg,#33281a,#241b12);box-shadow:inset 0 0 0 1px rgba(201,164,90,.4)}
+
+/* 지명 발견 */
+.disc{padding:2px 2px 0;animation:dpop .28s ease}
+@keyframes dpop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
+
+/* 전투: 워테일즈식 아래 판 */
+.btlhud{margin:6px 10px 0;border:1px solid #4a3a26;border-radius:3px;background:linear-gradient(180deg,#191411,#100d0a);padding:8px}
+.btlunit{display:flex;gap:8px;align-items:center}
+.btlav{width:46px;height:46px;flex:0 0 auto;border:1px solid #6f5539;border-radius:2px;overflow:hidden;background:#0d0a08}
+.btlbar{position:relative;height:12px;border-radius:2px;background:#241a14;border:1px solid #3a2c22;overflow:hidden;margin-top:3px}
+.btlbar i{position:absolute;inset:0;width:100%;background:linear-gradient(180deg,#b9bcc4,#7b7f88)}
+.btlbar.hp i{background:linear-gradient(180deg,#c86252,#8e3028)}
+.btlbar span{position:absolute;inset:0;font-size:9.5px;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 2px #000}
+.btlside{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.btlskills{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.btlskills .btn{min-height:46px;font-size:12.5px;padding:4px}
+.hourglass{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #6f5539;border-radius:2px;background:linear-gradient(180deg,#241d16,#151110);color:#e8d3a6;min-height:96px;font-size:11.5px;line-height:1.3}
+.hourglass b{font-size:19px;color:#f0d7a4;margin-bottom:2px}
+.turnrow{display:flex;gap:4px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.turchip{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:44px;padding:3px 6px;border:1px solid #3c3128;border-radius:2px;background:#161210}
+.turchip.on{border-color:#c9a45a;background:#241b10}
+.turchip b{font-size:10.5px;color:#e8d3a6;font-weight:700}
+.turchip span{font-size:9px;color:#9a8b76}
+.morale{display:flex;gap:8px;align-items:center;font-size:11.5px;color:#c4b39a}
+.morale b{color:#f0d7a4}
+
+/* 일행 */
+.ptcard{display:flex;gap:10px;border:1px solid #3a2e22;border-radius:2px;background:linear-gradient(180deg,#1a1512,#12100d);padding:9px;margin-bottom:8px}
+.ptface{width:64px;height:76px;flex:0 0 auto;border:1px solid #5c4630;border-radius:2px;background:#0e0b09;overflow:hidden}
+.ptface svg{display:block;width:100%;height:100%}
+.ptmain{flex:1;min-width:0}
+.ptname{font-family:"Noto Serif KR","Nanum Myeongjo",serif;font-size:15.5px;color:#f0dcae}
+.ptsub{font-size:11.5px;color:#9a8b76}
+.ptbars{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+.ptbar{height:9px;border-radius:2px;background:#241a14;border:1px solid #33291f;overflow:hidden}
+.ptbar i{display:block;height:100%;background:linear-gradient(180deg,#c86252,#8e3028)}
+.ptbar.ar i{background:linear-gradient(180deg,#b9bcc4,#7b7f88)}
+.wtbar{display:flex;align-items:center;gap:8px;font-size:12px;color:#c4b39a;margin:4px 0 8px}
+.wtbar .track{flex:1;height:8px;border-radius:2px;background:#241a14;border:1px solid #33291f;overflow:hidden}
+.wtbar .track i{display:block;height:100%;background:linear-gradient(90deg,#8a6a34,#c9a45a)}
+
+/* 밧줄 */
+.rope{stroke:#c9a45a;stroke-width:2;stroke-dasharray:3 3;fill:none;opacity:.85}
+.ropepin{fill:#c9a45a;stroke:#2a1c10;stroke-width:.8}
+
+#nav{display:grid;grid-template-columns:repeat(6,1fr)}
+@media (max-width:360px){#nav button{font-size:10px;letter-spacing:0}}
+.tmbtn{bottom:calc(96px + env(safe-area-inset-bottom));left:8px;width:44px;height:44px;font-size:11px}
+
+/* 마을 지도가 한 화면에 들어오게 */
+.tmthin{height:74px;margin:8px 10px 0;border-radius:2px;border:1px solid #3a2e22;
+  background-size:cover;background-position:center 62%;position:relative;overflow:hidden;
+  box-shadow:inset 0 -22px 26px rgba(0,0,0,.7),inset 0 0 0 1px rgba(0,0,0,.4)}
+.tmthin:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,6,.15),rgba(10,8,6,.72))}
+.tmwrap{margin:6px 10px 0}
+.tmmap{max-height:52vh}
+.tmseg{padding-top:6px}
+@media (max-height:760px){.tmthin{height:54px}.tmmap{max-height:46vh}}
+.tmperson{animation:tmpwalk 4.2s ease-in-out infinite}
+.tmperson:nth-child(3n){animation-duration:5.4s}
+.tmperson:nth-child(4n){animation-duration:3.6s;animation-delay:-1.2s}
+.tmperson:nth-child(5n){animation-duration:6.2s;animation-delay:-2.4s}
+@keyframes tmpwalk{0%,100%{transform:translate(0,0)}25%{transform:translate(2.2px,-.4px)}50%{transform:translate(0,-.8px)}75%{transform:translate(-2px,-.2px)}}
+
+.tmbtn{left:auto;right:10px;bottom:calc(96px + env(safe-area-inset-bottom))}
+.tmmap{max-height:50vh}
+@media (max-height:780px){.tmmap{max-height:44vh}}
+
+/* 그림 캐릭터 */
+.heroart{position:relative;width:100%;background:#0d0a08}
+.heroart img{display:block;width:100%;height:auto;max-height:56vh;object-fit:contain;object-position:center bottom}
+.heroart i{position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 40%,transparent 55%,rgba(8,6,4,.55));pointer-events:none}
+.ptface img{display:block;width:100%;height:100%;object-fit:cover}

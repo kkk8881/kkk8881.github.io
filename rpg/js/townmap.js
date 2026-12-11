@@ -858,6 +858,7 @@
 
   function layoutOf(id) {
     if (!LAYOUT[id]) return null;
+    if (window.tmPicLayout) { var mp = window.tmPicLayout(id); if (mp) { mp.type = id; mp.name = (REG[id] && REG[id].name) || id; mp.b.forEach(function (b, i) { b.key = 'b' + i; }); return mp; } }
     var seed = nhash(id + '|' + (G.season || '봄') + '|' + Math.floor(((G.town && G.town.visit) || 0) / 30));
     var m = LAYOUT[id](rngOf(seed));
     m.type = id;
@@ -870,6 +871,11 @@
   var SUR = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오', '서', '신', '권', '황', '안', '송', '전', '홍'];
   var GIV = ['돌이', '순이', '만복', '덕수', '영자', '말순', '철수', '금례', '상돌', '복순', '재석', '미란', '동식', '옥분', '기철', '순임', '병구', '정례', '태식', '화심', '봉수', '금순', '창수', '영숙', '두식', '말자', '성복', '연이', '갑수', '춘자'];
   var CAST = {
+    village: [['여관 주인', 1, 'inn'], ['대장장이', 1, 'smithy'], ['상인', 1, 'shop'], ['농부', 0, 'field'], ['농부', 0, 'field'], ['경비병', 0, 'gate'], ['아이', 0, 'plaza'], ['거지', 0, 'plaza'], ['약초꾼', 0, 'field']],
+    capital: [['상인', 1, 'market'], ['여관 주인', 1, 'inn'], ['대장장이', 1, 'smithy'], ['사제', 0, 'temple'], ['경비병', 0, 'plaza'], ['서기', 0, 'work'], ['거지', 0, 'plaza'], ['아이', 0, 'plaza'], ['사서', 0, 'work']],
+    port: [['어부', 0, 'dock'], ['상인', 1, 'shop'], ['여관 주인', 1, 'inn'], ['뱃사공', 0, 'dock'], ['대장장이', 1, 'smithy'], ['경비병', 0, 'plaza'], ['아이', 0, 'plaza'], ['거지', 0, 'plaza']],
+    domain: [['대장장이', 1, 'smithy'], ['상인', 1, 'market'], ['농부', 0, 'field'], ['병사', 0, 'work'], ['사제', 0, 'temple'], ['경비병', 0, 'gate'], ['아이', 0, 'plaza']],
+    village2: [['농부', 0, 'field'], ['상인', 1, 'shop'], ['여관 주인', 1, 'inn'], ['경비병', 0, 'gate'], ['아이', 0, 'plaza']],
     canyon: [['광부', 0, 'work'], ['광부', 0, 'work'], ['대장장이', 1, 'smithy'], ['상인', 1, 'shop'], ['경비병', 0, 'plaza'], ['거지', 0, 'plaza'], ['약초꾼', 0, 'field'], ['짐꾼', 0, 'work']],
     peaks: [['사냥꾼', 0, 'field'], ['여관 주인', 1, 'inn'], ['대장장이', 1, 'smithy'], ['나무꾼', 0, 'field'], ['순례자', 0, 'temple'], ['경비병', 0, 'gate'], ['상인', 1, 'shop']],
     coast: [['어부', 0, 'dock'], ['뱃사공', 0, 'dock'], ['생선 장수', 1, 'market'], ['그물 수선공', 0, 'dock'], ['등대지기', 0, 'temple'], ['상인', 1, 'shop'], ['거지', 0, 'plaza']],
@@ -880,8 +886,8 @@
   };
   function castOf(id) {
     if (!G.tmcast) G.tmcast = {};
-    if (G.tmcast[id]) return G.tmcast[id];
-    var list = CAST[id] || [], r = rngOf(nhash('cast|' + id)), out = [];
+    if (G.tmcast[id] && G.tmcast[id].length) return G.tmcast[id];
+    var list = CAST[id] || CAST.village2, r = rngOf(nhash('cast|' + id)), out = [];
     for (var i = 0; i < list.length; i++) {
       var nm;
       do { nm = SUR[Math.floor(r() * SUR.length)] + GIV[Math.floor(r() * GIV.length)]; }
@@ -951,7 +957,7 @@
       if (role === 'home') return;
       var a = anchorsFor(m, role), k = nhash(p.id + role) % a.length;
       var base = a[k], slot = nhash(p.id) % 5;
-      var offs = [[-14, 0], [14, 0], [0, 6], [-20, 8], [20, 8]];
+      var offs = [[-26, 4], [26, 6], [4, 14], [-34, 16], [34, 18], [0, 22], [-16, 26], [18, 26]];
       var px = base.x + offs[slot][0], py = base.y + offs[slot][1];
       for (var t = 0; t < 6; t++) {
         var clash = false;
@@ -959,7 +965,7 @@
         if (!clash) break;
         px = base.x + (t % 2 ? 1 : -1) * (18 + t * 6); py = base.y + (t > 2 ? 8 : 0);
       }
-      px = cl(px, 16, MW - 16); py = cl(py, 40, MH - 24);
+      px = cl(px, 20, MW - 20); py = cl(py, 54, MH - 30);
       used.push([px, py]);
       p.x = px; p.y = py;
       out.push(p);
@@ -983,7 +989,14 @@
     var merchants = npcList.filter(function (x) { return x.shop && x.role !== 'home'; });
     var others = npcList.filter(function (x) { return !x.shop && x.role !== 'home'; });
     var pick2 = merchants.slice(0, 2).concat(others);
-    for (var k = 0; k < pick2.length && out.length < 9; k++) add(pick2[k]);
+    // 광장·우물가에 서성이는 사람들
+    var plazaP = npcList.filter(function (x) { return x.role === 'plaza' || x.role === 'market'; });
+    for (var pz = 0; pz < 3 && plazaP.length; pz++) if (pick2.indexOf(plazaP[pz]) < 0) pick2.push(plazaP[pz]);
+    var cal2 = window.lifeCalendar ? lifeCalendar(G.day) : {};
+    var boom = (cal2.market || cal2.festival) ? 3 : 0;
+    if (boom && npcList.length) pick2 = pick2.concat(npcList.filter(function (x) { return pick2.indexOf(x) < 0; }).slice(0, boom));
+    if (G.weather === '비') pick2 = pick2.slice(0, Math.max(3, pick2.length - 3));
+    for (var k = 0; k < pick2.length && out.length < 11; k++) add(pick2[k]);
     return out;
   }
 
@@ -1008,6 +1021,25 @@
     var rnd = rngOf(nhash(id + '#' + G.day));
     var out = '';
     out += svgOpen(viewBox());
+    if (m.pic) {
+      out += '<image href="' + m.pic + '" x="0" y="0" width="' + MW + '" height="' + MH + '" preserveAspectRatio="xMidYMid slice" style="filter:' + (m.picFilter || 'none') + '"/>';
+      out += '<rect x="0" y="0" width="' + MW + '" height="' + MH + '" fill="' + (NIGHT ? 'rgba(10,14,30,.42)' : 'rgba(0,0,0,0)') + '"/>';
+      out += '<rect class="twfloor" x="0" y="0" width="' + MW + '" height="' + MH + '" fill="rgba(0,0,0,.001)" onclick="A(\'twTapFloor\',event)"/>';
+      m.b.forEach(function (b) {
+        var hx2 = b.x - 5, hy2 = b.y - 8, hw = b.w + 10, hh = b.h + 24;
+        if (hw < 48) { hx2 = b.x + b.w / 2 - 24; hw = 48; }
+        if (hh < 52) { hy2 = b.y + b.h / 2 - 26; hh = 52; }
+        out += '<rect class="tmhit" x="' + r1(hx2) + '" y="' + r1(hy2) + '" width="' + r1(hw) + '" height="' + r1(hh) + '" rx="6" onclick="A(\'tmTap\',\'' + es(b.key) + '\')"/>';
+      });
+      var ppl2 = peopleFor(id, m);
+      ppl2.forEach(function (p, idx) { out += drawPerson(p, idx); });
+      var me2 = tmMePos(m);
+      out += (window.tmWalkFigure ? window.tmWalkFigure(me2.x, me2.y) : '');
+      out += weatherFx(band);
+      out += labels(m, ppl2, band);
+      out += '</svg>';
+      return out;
+    }
     out += '<defs><linearGradient id="tmsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shade(PAL.ground, .82) + '"/><stop offset="1" stop-color="' + PAL.ground + '"/></linearGradient></defs>';
     // 땅
     out += R(0, 0, MW, MH, 'url(#tmsky)');
@@ -1025,6 +1057,8 @@
       out += PL(d, 'none', shade(PAL.road, .82), 15, 'opacity=".9"');
       out += PL(d, 'none', PAL.road, 11, 'opacity=".95"');
     });
+    // 빈 땅을 짚으면 그리로 걸어간다
+    out += '<rect class="twfloor" x="0" y="0" width="' + MW + '" height="' + MH + '" fill="rgba(0,0,0,.001)" onclick="A(\'twTapFloor\',event)"/>';
     // 성벽
     (m.wall || []).forEach(function (wl) { out += drawWallBand(wl[0], wl[0] + wl[2], wl[1], wl[3]); });
     // 장식 (뒤)
@@ -1039,7 +1073,8 @@
     ppl.forEach(function (p, idx) { out += drawPerson(p, idx); });
     // 내 모습
     var me = tmMePos(m);
-    if (window.tmFigure) out += window.tmFigure(me.x, me.y, 1.02, (window.tmLook ? window.tmLook() : { cloak: '#b98a5a', head: '#e8c9a0', weapon: '#cfd6dc' }), true);
+    if (window.tmWalkFigure) out += window.tmWalkFigure(me.x, me.y);
+    else if (window.tmFigure) out += window.tmFigure(me.x, me.y, 1.02, (window.tmLook ? window.tmLook() : { cloak: '#b98a5a', head: '#e8c9a0', weapon: '#cfd6dc' }), true);
     // 날씨
     out += weatherFx(band);
     // 이름표: 서로 겹치지 않는 자리를 골라 단다
@@ -1117,6 +1152,7 @@
     return s;
   }
   function drawPerson(p, idx) {
+    if (window.tmPersonArt) return window.tmPersonArt(p, idx);
     var x = p.x, y = p.y;
     var col = ['#b98a5a', '#8a6a8a', '#6a8a7a', '#a06a5a', '#7a7a9a', '#9a8a4a', '#5a7a8a'][idx % 7];
     var s = E(x, y + 1.5, 6, 2.2, 'rgba(0,0,0,.4)');
@@ -1173,6 +1209,7 @@
     capital: 'img/bg_castle.jpg', domain: 'img/bg_castle.jpg', fortress: 'img/bg_castle.jpg',
     temple: 'img/bg/dungeon.jpg', ruins: 'img/bg/dungeon.jpg'
   };
+  function sceneBgUrl(id) { var src = BG[id]; return src || ''; }
   function sceneBg(id, name) {
     var src = BG[id]; if (!src) return '';
     var night = (G && G.hour !== undefined) && (G.hour >= 20 || G.hour < 6);
@@ -1196,7 +1233,7 @@
       (cal.festival ? ' · 축제일' : cal.market ? ' · 장날' : '') + '</div></div>' +
       '<div class="small" style="text-align:right">사람 ' + ppl.length + '명<br>시설 ' + m.b.filter(function (b) { return b.fac || b.go || b.act; }).length + '곳</div></div>' +
       '</div>' +
-      '</div>' + sceneBg(id, m.name) + '<div class="pad" style="padding-top:4px">' +
+      '</div>' + '<div class="tmthin" style="background-image:url(' + (sceneBgUrl(id)) + ')"></div>' + '<div class="pad" style="padding-top:3px">' +
       seg(UI.tmTab || '그림 지도') +
       (storyHere ? '<div class="pad" style="padding:6px 0 0"><button class="btn gold wide" onclick="go(\'story\')">이야기가 여기서 이어진다 · ' + es(story.title) + '</button></div>' : '') +
       (sides.length ? '<div class="grid2" style="padding:6px 14px 0">' + sides.slice(0, 2).map(function (s) { return '<button class="btn sm" onclick="enterStory(\'' + s.id + '\',{side:1})">곁길 · ' + es(s.title) + '</button>'; }).join('') + '</div>' : '') +

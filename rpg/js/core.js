@@ -466,7 +466,7 @@ function modal(html) {
 function closeModal() { var m = document.getElementById('modal'); m.classList.remove('on'); m.innerHTML = ''; }
 
 /* ── 화면 ─────────────────────────────────── */
-function go(view) { UI.view = view; render(); }
+function go(view) { UI.view = view; try { closeModal(); } catch (e) { } render(); }
 function render() {
   var hud = document.getElementById('hud');
   if (hud) hud.innerHTML = G ? hudHtml() : '';
