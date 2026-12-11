@@ -37,6 +37,7 @@ function startBattle(monId, opt) {
     nextMove: null, foeDefending: 0, reward: { exp: 0, gold: 0, items: [] }, back: opt.back || 'region',
     turn: 0
   };
+  UI.battle.order = battleOrder();
   UI.battle.nextMove = chooseMove(foe);
   pushLog('『' + foe.name + '』이(가) 나타났다.', 'sys');
   codexMon(foe.id);
@@ -60,21 +61,67 @@ function foeMoveName() { return UI.battle && UI.battle.nextMove ? UI.battle.next
 function pAtk() { return eff().atk; }
 function pDef() { return eff().def; }
 function playerDmg() {
-  var e = eff(), crit = chance(clamp(0.08 + (e.agi - UI.battle.foe.agi) * 0.01, 0.03, 0.3));
-  var d = Math.max(1, Math.round((e.atk * 1.15 - UI.battle.foe.def * 0.6) * (0.9 + Math.random() * 0.2)));
+  var e = eff(), B = UI.battle;
+  var spd = battleSpeed({ kind: 'player' }), fspd = battleSpeed({ kind: 'foe', agi: B.foe.agi });
+  var slow = clamp((fspd - spd) * .04, -.35, .55);
+  var crit = chance(clamp(0.08 + (spd - fspd) * 0.012, 0.03, 0.35));
+  var wpn = 0;
+  Object.keys(G.equip || {}).forEach(function (k) { if (k === 'weapon') { var it = ITEMS[G.equip[k]]; if (it) wpn = (it.weight || 1); } });
+  var d = Math.max(1, Math.round((e.atk * 1.15 * (1 + slow) + wpn * 1.5 - B.foe.def * Math.max(.15, .6 - slow * .5)) * (0.9 + Math.random() * 0.2)));
   if (crit) d = Math.round(d * 1.7);
-  return { d: d, crit: crit };
+  return { d: d, crit: crit, slow: slow, spd: spd, fspd: fspd };
 }
 function hurtFoe(d) {
   var B = UI.battle; if (!B) return;
   if (B.foeDefending) { d = Math.max(1, Math.round(d * .5)); B.foeDefending = 0; }
   B.foe.hp = Math.max(0, B.foe.hp - d);
 }
+function battleWeight() {
+  var w = 0;
+  Object.keys(G.equip || {}).forEach(function (k) { var id = G.equip[k], it = ITEMS[id]; if (it) w += it.weight || 1; });
+  return w;
+}
+function battleSpeed(u) {
+  if (u.kind === 'player') {
+    var sp = eff().agi * 2 - battleWeight() * .8;
+    var race = (G.monster && G.monster.n) || G.race || '';
+    if (race.indexOf('엘프') >= 0 || race.indexOf('고양이') >= 0) sp += 4;
+    if (race.indexOf('골렘') >= 0 || race.indexOf('거인') >= 0) sp -= 4;
+    if (UI.battle && UI.battle.status.freeze) sp -= 8;
+    if (G.place === 'swamp' || G.season === '겨울') sp -= 2;
+    return Math.max(1, sp);
+  }
+  var base = (u.agi || 6) * 2;
+  if (u.kind === 'beast') base += 2;
+  if (u.kind === 'slave') base -= 1;
+  if (u.hp <= 0) base -= 20;
+  return Math.max(1, base);
+}
+function battleOrder() {
+  var B = UI.battle; if (!B) return [];
+  var list = [{ name: '나', kind: 'player', spd: battleSpeed({ kind: 'player' }) }];
+  B.allies.forEach(function (a) { list.push({ name: a.name, kind: a.kind, spd: battleSpeed(a) }); });
+  list.push({ name: B.foe.name, kind: 'foe', spd: battleSpeed({ kind: 'foe', agi: B.foe.agi }) });
+  list.sort(function (a, b) { return b.spd - a.spd; });
+  return list;
+}
+function battleOrderHtml() {
+  var B = UI.battle; if (!B || !B.order) return '';
+  return '<div class="small" style="margin:4px 0">이번 판 순서 · ' + B.order.map(function (x, i) { return (i + 1) + '.' + x.name + '(' + Math.round(x.spd) + ')'; }).join(' → ') + '</div>';
+}
 function turnEnd() {
   var B = UI.battle; if (!B || B.done) return;
-  // 아군
-  B.allies.forEach(function (a) {
+  // 아군: 민첩·무게·상태로 순서를 정한다
+  B.order = battleOrder();
+  var allies = B.allies.slice().sort(function (a, b) { return battleSpeed(b) - battleSpeed(a); });
+  var slowest = allies.length ? battleSpeed(allies[allies.length - 1]) : 1;
+  allies.forEach(function (a) {
     if (a.hp <= 0 || B.foe.hp <= 0) return;
+    var spd = battleSpeed(a);
+    if (spd < slowest * .7 && chance(.3)) { pushLog(a.name + '은(는) 느려서 이번 판을 거른다.', 'sys'); return; }
+    var acts = (spd > slowest * 1.8 && a.kind === 'comp') ? 2 : 1;
+    for (var act = 0; act < acts && B.foe.hp > 0; act++) {
+    if (act === 1) pushLog(a.name + '이(가) 빠르게 한 번 더 움직인다!', 'me');
     if (a.kind === 'comp') {
       var d = Math.max(1, Math.round((a.atk * 1.1 - B.foe.def * .5) * (0.9 + Math.random() * .2)));
       hurtFoe(d);
@@ -94,6 +141,7 @@ function turnEnd() {
       if (sp.status === 'freeze' && chance(.4)) { B.foeStatus.freeze = 1; }
       if (sp.status === 'burn') { B.foeStatus.burn = Math.max(B.foeStatus.burn || 0, 2); }
       if (sp.drain) { a.hp = Math.min(a.maxHp, a.hp + Math.round(d3 * .5)); }
+    }
     }
   });
   if (B.foe.hp <= 0) { winBattle(); return; }
@@ -167,6 +215,7 @@ function endRound() {
   B.round++;
   if (B.foe.hp <= 0) { winBattle(); return; }
   if (G.hp <= 0) { loseBattle(); return; }
+  B.order = battleOrder();
   B.nextMove = chooseMove(B.foe);
   render();
 }

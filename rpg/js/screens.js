@@ -247,7 +247,7 @@ function renderBattle(sc) {
     '<div class="tags"><span class="pill hot">' + f.rank + '</span><span class="pill">' + f.lv + '단계</span>' + statuses.map(function (s) { return '<span class="pill">' + s + '</span>'; }).join('') + '</div>' +
     '<div class="hpbar"><i style="width:' + clamp(f.hp / f.maxHp * 100, 0, 100) + '%"></i><span>' + Math.max(0, Math.ceil(f.hp)) + ' / ' + f.maxHp + '</span></div>' +
     (B.nextMove ? '<div class="warn">다음 수 · ' + B.nextMove.n + (B.nextMove.t === 'heavy' ? ' (강타 · 방어하자)' : '') + '</div>' : '') + '</div>' +
-    '<div class="combatants">' + B.allies.map(function (a) { return '<span class="cb ' + (a.hp <= 0 ? 'down' : '') + '"><b>' + a.name + '</b> ' + Math.max(0, a.hp) + '/' + a.maxHp + '</span>'; }).join('') +
+    '<div class="combatants">' + (typeof battleOrderHtml === 'function' ? battleOrderHtml() : '') + B.allies.map(function (a) { return '<span class="cb ' + (a.hp <= 0 ? 'down' : '') + '"><b>' + a.name + '</b> ' + Math.max(0, a.hp) + '/' + a.maxHp + '</span>'; }).join('') +
     (st.length ? '<span class="cb down"><b>나</b> ' + st.join('·') + '</span>' : '') + '</div>' +
     '<div class="logbox" id="blog">' + B.log.slice(-14).map(function (x) { return '<p class="' + x.c + '">' + x.t + '</p>'; }).join('') + '</div>' +
     (B.done ? battleResult() : battleActions(canCapture, B)) + '</div>';
