@@ -147,7 +147,7 @@
       v.lord = { demand: 'backtax', gold: v.pop * 8 + 40, text: '네가 고했으니 봐준다. 다만 지난 세금은 받아야겠다.' };
       v.log.push({ day: G.day, text: '내가 관청에 마을을 고했다 · 영주가 알게 되었다' });
       if (window.doDeed) doDeed(v.name + '을(를) 관청에 고했다', 1);
-      return { ok: true, msg: '영주가 알게 되었다 · ' + v.name + '은(는) 이제 장부 위에 있다 · 신뢰가 무너졌다', v: v };
+      return { ok: true, msg: '영주가 알게 되었다 · ' + J(v.name,'은') + ' 이제 장부 위에 있다 · 신뢰가 무너졌다', v: v };
     }
     if (route === 'rumor') {
       v.exposed = 0; v.pending = '소문'; v.route = '소문';

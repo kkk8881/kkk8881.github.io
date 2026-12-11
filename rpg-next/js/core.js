@@ -362,6 +362,8 @@ function newDay() {
   if (window.shopDay) shopDay();
   if (window.cbDay) cbDay();
   if (window.farmDay) farmDay();
+  if (window.ucDay) ucDay();
+  if (window.islandDriftDay) { var dl = islandDriftDay(); if (dl.length) toast(dl[0]); }
   if (window.renownDay) renownDay();
   if (window.serfDay) serfDay();
   if (window.wbDay) { var wl = wbDay(); if (wl.length) toast(wl[0]); }

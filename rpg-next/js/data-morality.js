@@ -31,7 +31,7 @@
   };
   window.moralAttitude = function (n) {
     var m = moralInit(), aff = window.npcTalkDeep ? 0 : 0;
-    if (m.evil >= 40) return { tone: '두려움', text: '사람들이 눈을 피하고 아이를 안고 집으로 들어간다' };
+    if (m.evil >= 40) return { tone: '두려움', text: '사람들이 눈을 피하고 집으로 들어간다' };
     if (m.evil >= 20) return { tone: '경계', text: '경비병이 따라오고 상인은 값을 더 부른다' };
     if (m.good >= 40) return { tone: '신임', text: '사람들이 길을 비켜 주고 이름을 부른다' };
     return { tone: '보통', text: '낯선 사람을 대하듯 한다' };

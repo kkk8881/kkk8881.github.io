@@ -89,7 +89,7 @@
       S2.pending = null;
       if (window.doDeed) doDeed(p.n + '을(를) 바다에서 잡았다', 1);
       S2.log.push({ day: G.day, text: p.n + '을(를) 잡았다 · ' + got.join(' · ') });
-      return { ok: true, msg: p.n + '을(를) 잡았다 · ' + (got.join(' · ') || '남은 것이 없다'), drops: got, mode: mode };
+      return { ok: true, msg: J(p.n,'을') + ' 잡았다 · ' + (got.join(' · ') || '남은 것이 없다'), drops: got, mode: mode };
     }
     var hurt = 6 + rnd(10);
     G.hp = Math.max(1, G.hp - hurt);

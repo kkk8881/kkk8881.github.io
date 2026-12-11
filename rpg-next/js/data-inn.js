@@ -122,8 +122,8 @@
     var lines = [];
     // 직원 병
     I.staff.forEach(function (s) {
-      if (chance(.04 + (I.dirty > 60 ? .05 : 0))) { s.sick = 1; s.health = clamp(s.health - 10, 0, 100); lines.push(s.name + '이(가) 몸져누웠다 · 주문이 밀린다'); }
-      else if (s.sick && chance(.3)) { s.sick = 0; lines.push(s.name + '이(가) 나았다'); }
+      if (chance(.04 + (I.dirty > 60 ? .05 : 0))) { s.sick = 1; s.health = clamp(s.health - 10, 0, 100); lines.push(J(s.name,'이') + ' 몸져누웠다 · 주문이 밀린다'); }
+      else if (s.sick && chance(.3)) { s.sick = 0; lines.push(J(s.name,'이') + ' 나았다'); }
     });
     // 더러움·열기·소음
     I.dirty = clamp(I.dirty + (staffFor(I, 'clean').length ? -3 : 2) + (I.rooms + I.hall) * .4, 0, 100);
@@ -140,7 +140,7 @@
       if (I.stock.food > 0) I.stock.food--; else { I.angry++; g.mood -= 20; }
       if (I.stock.drink > 0) I.stock.drink--;
       g.paid = paid;
-      I.log.push({ day: G.day, text: g.name + '이(가) 왔다 · ' + g.type + ' · ' + g.story.lines[0] });
+      I.log.push({ day: G.day, text: J(g.name,'이') + ' 왔다 · ' + g.type + ' · ' + g.story.lines[0] });
       // 같은 손님이 다시 오면 이야기가 이어진다
       var key = g.name + ':' + g.story.title;
       if (!I.regulars[key]) I.regulars[key] = { name: g.name, story: g.story, visits: 1, last: G.day };
@@ -156,7 +156,7 @@
       else if (k === '주문 밀림') { I.angry += 2; I.rep = clamp(I.rep - 3, 0, 100); }
       else { I.dirty = clamp(I.dirty + 10, 0, 100); I.rep = clamp(I.rep - 5, 0, 100); }
       I.accidents.push({ day: G.day, kind: k });
-      lines.push(I.name + '에 ' + k + '이(가) 났다 · ' + (k === '불' ? '부엌 근처가 탔다' : k === '다툼' ? '손님끼리 싸웠다' : k === '주문 밀림' ? '직원이 모자라 손님이 화냈다' : '병이 돌았다'));
+      lines.push(I.name + '에 ' + J(k,'이') + ' 났다 · ' + (k === '불' ? '부엌 근처가 탔다' : k === '다툼' ? '손님끼리 싸웠다' : k === '주문 밀림' ? '직원이 모자라 손님이 화냈다' : '병이 돌았다'));
     }
     // 이중 영업 발각
     if (I.double && chance(clamp(.08 + I.exposure * .04 + I.noise / 400, .05, .6))) {

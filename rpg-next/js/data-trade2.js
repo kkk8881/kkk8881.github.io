@@ -34,6 +34,8 @@
     return G.shop2;
   }
   window.shop2Init = S;
+  var MAT = { wood: '나무', plank: '널빤지', grain: '곡식', salt: '소금', cloth: '천', ore: '광석', iron: '쇠', coal: '석탄', flour: '가루', herb: '약초', potion: '물약', candle: '초', rope: '밧줄', book: '책', paper: '종이', fiber: '섬유', wool: '양털', leather: '가죽', hide: '생가죽', clay: '흙', pot: '도자기', gem: '보석', silver: '은', relic: '유물', ring: '반지', silk: '비단', dye: '염료', wax: '밀랍', tallow: '굳기름', ash: '재', oil: '기름', sand: '모래', meat: '고기', fish: '생선', hay: '건초', oats: '귀리', crystal: '수정', scroll: '두루마리', incense: '향', drink: '술', food: '식재료' };
+  window.shopItemName = function (id) { var it = ITEMS[id]; return it ? it.name : (MAT[id] || '물건'); };
   window.SHOP_TYPES = SHOPTYPE;
   window.shopTown = function (cityId) {
     var s = S(); cityId = cityId || 'c0';
@@ -46,9 +48,9 @@
       var t = SHOPTYPE[(hash(cityId + i) + i) % SHOPTYPE.length];
       var h = hash(cityId + '#' + i);
       shops.push({
-        id: 's' + i, type: t.id, n: t.n, owner: NAMES[h % NAMES.length], person: OWNER[(h >> 3) % OWNER.length],
-        level: 1 + (h >> 5) % 3, stock: 5 + (h >> 7) % 15, customers: 5 + (h >> 9) % 25,
-        hit: '', wealth: 50 + (h >> 11) % 200, mood: 40 + (h >> 13) % 50, soldTo: 0
+        id: 's' + i, type: t.id, n: t.n, owner: NAMES[h % NAMES.length], person: OWNER[(h >>> 3) % OWNER.length],
+        level: 1 + (h % 3), stock: 5 + (h % 15), customers: 5 + (h % 25),
+        hit: '', wealth: 50 + (h % 200), mood: 40 + (h % 50), soldTo: 0
       });
     }
     s.towns[cityId] = { id: cityId, name: c ? c.name : '마을', shops: shops, street: { newShops: 0, busy: 0 }, log: [] };
@@ -130,8 +132,8 @@
     if (!itemId) itemId = 'potion';
     if (!G.bag[itemId]) G.bag[itemId] = 0;
     G.bag[itemId]++;
-    if (chance(.35)) return { ok: true, msg: '경매에서 상자를 샀다 · 열어 보니 ' + itemName(itemId) + '이다', item: itemId };
-    return { ok: true, msg: '경매에서 상자를 샀다 · 열어 보니 ' + itemName(itemId) + '이다 · 값은 모른다', item: itemId };
+    if (chance(.35)) return { ok: true, msg: '경매에서 상자를 샀다 · 열어 보니 ' + shopItemName(itemId) + '이다', item: itemId };
+    return { ok: true, msg: '경매에서 상자를 샀다 · 열어 보니 ' + shopItemName(itemId) + '이다 · 값은 모른다', item: itemId };
   };
   window.shopPawn = function (cityId, amount) {
     var s = S();
@@ -184,14 +186,14 @@
       }).join('') + '</div></div>' +
       '<div class="card"><h3>' + T.name + ' · 가게 ' + T.shops.length + '곳</h3><div class="small">번창한 가게 ' + F.thriving + ' · 새로 생긴 가게 ' + F.newShops + ' · 명성 ' + F.rep + ' · 판 횟수 ' + F.sold + ' · 이익 ' + F.profit + '</div></div>' +
       '<div class="card"><h3>가진 물건</h3>' + (bag.length ? bag.map(function (k) {
-        return '<div class="row between mt6"><span>' + itemName(k) + ' ' + G.bag[k] + '<br><span class="small">감정 ' + (G.shop2.appr && G.shop2.appr[k] ? '함 · 진짜 값 ' + itemTrueValue(k) : '안 함 · 값이 낮게 잡힌다') + '</span></span><span><button class="btn sm" onclick="A(\'shopApprNow\',\'' + k + '\')">감정</button><button class="btn sm" onclick="A(\'shopRepairNow\',\'' + k + '\')">수선</button></span></div>';
+        return '<div class="row between mt6"><span>' + shopItemName(k) + ' ' + G.bag[k] + '<br><span class="small">감정 ' + (G.shop2.appr && G.shop2.appr[k] ? '함 · 진짜 값 ' + itemTrueValue(k) : '안 함 · 값이 낮게 잡힌다') + '</span></span><span><button class="btn sm" onclick="A(\'shopApprNow\',\'' + k + '\')">감정</button><button class="btn sm" onclick="A(\'shopRepairNow\',\'' + k + '\')">수선</button></span></div>';
       }).join('') : '<div class="small">가진 물건이 없다</div>') + '</div>' +
       T.shops.slice(0, 12).map(function (sh) {
         var t = SHOPTYPE.filter(function (x) { return x.id === sh.type; })[0];
         return '<div class="card"><div class="row between"><h3>' + sh.n + ' · ' + sh.owner + '</h3><span class="pill">' + sh.person + ' · ' + sh.level + '단계</span></div>' +
-          '<div class="small">찾는 것 · ' + t.want.map(function (w) { return itemName(w); }).join(' · ') + '</div>' +
+          '<div class="small">찾는 것 · ' + t.want.map(function (w) { return shopItemName(w); }).join(' · ') + '</div>' +
           '<div class="small">손님 ' + sh.customers + ' · 히트 상품 ' + (sh.hit || '없음') + ' · 재산 ' + sh.wealth + '</div>' +
-          (bag.length ? '<div class="grid2 mt6">' + bag.slice(0, 2).map(function (k) { return '<button class="btn sm" onclick="A(\'shopSellNow\',\'' + sh.id + '\',\'' + k + '\')">' + itemName(k) + '을(를) 판다</button>'; }).join('') + '</div>' : '') +
+          (bag.length ? '<div class="grid2 mt6">' + bag.slice(0, 2).map(function (k) { return '<button class="btn sm" onclick="A(\'shopSellNow\',\'' + sh.id + '\',\'' + k + '\')">' + shopItemName(k) + '을(를) 판다</button>'; }).join('') + '</div>' : '') +
           '<button class="btn sm mt6" onclick="A(\'shopHaggleNow\',\'' + sh.id + '\')">값을 불러 흥정한다</button></div>';
       }).join('') +
       '<div class="card"><h3>경매와 전당포</h3><div class="grid2 mt6"><button class="btn sm" onclick="A(\'shopAuctionNow\')">경매 상자를 산다 (40)</button><button class="btn sm" onclick="A(\'shopPawnNow\')">전당포에서 50을 빌린다</button><button class="btn sm" onclick="A(\'shopRepayNow\')">빚을 갚는다</button></div>' +
