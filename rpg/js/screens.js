@@ -76,6 +76,7 @@ function renderPath(sc) {
       return '<button class="card" style="width:100%;text-align:left" onclick="A(\'choosePath\',\'' + k + '\')"><h3>' + p.name + '</h3><div class="small">' + p.desc + '</div></button>';
     }).join('') +
     '<div class="warnbox mt10">어느 길이든 채집·제작·전투·동물·노예·연애는 그대로 즐길 수 있다. 나중에 다른 길로 옮겨 갈 선택지도 열린다.</div>' +
+    '<button class="btn gold wide mt10" onclick="go(\'monster\')">몬스터로 시작한다</button>' +
     '<button class="btn ghost wide mt10" onclick="go(\'title\')">돌아간다</button></div>';
 }
 
