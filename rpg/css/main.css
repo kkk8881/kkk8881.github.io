@@ -841,7 +841,9 @@ body.inbattle #hud .hudname{font-size:15px}
 .btlparty{position:absolute; left:0; right:0; bottom:6px; z-index:1; display:flex; align-items:flex-end; justify-content:center; gap:10px; padding:0 12px}
 .btlparty .pu{position:relative; display:flex; flex-direction:column; align-items:center; width:62px}
 .btlparty .pu .fig{position:relative; width:54px; height:74px; display:flex; align-items:flex-end; justify-content:center}
-.btlparty .pu .fig img{max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+.btlparty .pu .fig img{max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));
+  -webkit-mask-image:radial-gradient(ellipse 54% 58% at 50% 44%,#000 58%,rgba(0,0,0,.7) 82%,rgba(0,0,0,0) 100%);
+  mask-image:radial-gradient(ellipse 54% 58% at 50% 44%,#000 58%,rgba(0,0,0,.7) 82%,rgba(0,0,0,0) 100%)}
 .btlparty .pu .fig:after{content:''; position:absolute; bottom:-2px; left:50%; transform:translateX(-50%); width:40px; height:8px; border-radius:50%; background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0))}
 .btlparty .pu .nm2{font-size:10.5px; color:#efe0c2; text-shadow:0 1px 3px #000,0 0 6px #000; margin-top:1px; max-width:62px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
 .btlparty .pu.down .fig img{filter:grayscale(1) brightness(.5)}
