@@ -977,3 +977,506 @@ body.inbattle #hud .hudname{font-size:15px}
   .sheet{max-width:680px;margin:0 auto}
   #nav button{min-width:82px}
 }
+
+/* ── 대륙 지도 · 워테일즈 결 ───────────────────── */
+.bmscreen{position:relative}
+.bmscreen .pad{max-width:none}
+.bmplate{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;text-align:center;
+  padding:5px 18px 6px;border:1px solid #6b5537;border-top:0;border-radius:0 0 7px 7px;
+  background:linear-gradient(180deg,rgba(14,11,8,.92),rgba(20,15,10,.82));box-shadow:0 6px 18px rgba(0,0,0,.45);
+  pointer-events:none;max-width:min(92%,520px)}
+.bmplate .k{display:block;font-family:Hahmlet,"Apple SD Gothic Neo",serif;font-size:10.5px;letter-spacing:2.5px;color:#c9b086}
+.bmplate b{display:block;font-family:Hahmlet,"Apple SD Gothic Neo",serif;font-size:19px;font-weight:600;color:#f3e6c8;letter-spacing:.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bmplate .d{display:block;font-size:11px;color:#bcae94;letter-spacing:.4px;margin-top:1px}
+.bmwrap{position:relative;margin:0 0 0;border-radius:0;border-top:1px solid #3a2c1e;border-bottom:1px solid #3a2c1e;
+  background:#080706;overflow:hidden;height:min(64vh,600px);touch-action:none;user-select:none}
+.bmwrap .bmmap{display:block;width:100%!important;height:100%!important;max-height:none!important;margin:0!important;border-radius:0!important}
+.bmlabels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.bmlbl{position:absolute;color:#f1ead9;font-family:Hahmlet,"Nanum Myeongjo","Apple SD Gothic Neo",serif;
+  font-weight:600;line-height:1.1;letter-spacing:.2px;white-space:nowrap;
+  text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.6)}
+.bmlbl.site{color:#ddd5c3;font-weight:500;opacity:.92}
+.bmlbl.nat{color:#c9b28a;font-weight:500;letter-spacing:4px;opacity:.72;text-shadow:0 1px 3px #000}
+.bmlbl.me{color:#ffe0a8;font-weight:700;letter-spacing:.5px}
+.bmlbl.me:after{content:"";display:block;margin:3px auto 0;width:34px;height:1px;background:#d9b168;opacity:.8}
+.bmtip{position:absolute;z-index:8;min-width:150px;max-width:230px;padding:7px 10px 8px;border-radius:7px;
+  background:rgba(12,9,6,.94);border:1px solid #7a5f3b;box-shadow:0 8px 24px rgba(0,0,0,.55);
+  opacity:0;transform:translateY(3px);transition:opacity .12s;pointer-events:none}
+.bmtip.on{opacity:1;transform:none}
+.bmtip b{display:block;font-family:Hahmlet,serif;font-size:14px;color:#f6ead0;letter-spacing:.3px}
+.bmtip span{display:block;font-size:11px;color:#bcae94;margin-top:2px}
+.bmtip em{display:block;font-size:11.5px;color:#f0c987;font-style:normal;margin-top:3px;border-top:1px solid #3a2c20;padding-top:3px}
+.bmscale{position:absolute;left:12px;bottom:14px;z-index:6;display:flex;flex-direction:column;gap:3px;pointer-events:none;
+  padding:5px 8px 6px;border-radius:5px;background:rgba(10,8,6,.62);border:1px solid rgba(150,125,90,.45)}
+.bmscale i{display:block;height:0;border-top:1px solid #e8d9b0;position:relative}
+.bmscale i:before,.bmscale i:after{content:"";position:absolute;top:-4px;width:1px;height:8px;background:#e8d9b0}
+.bmscale i:before{left:0}.bmscale i:after{right:0}
+.bmscale span{font-size:9.5px;color:#d8c9a8;letter-spacing:.3px;white-space:nowrap}
+.bmcompass{position:absolute;right:12px;top:12px;z-index:6;width:34px;height:34px;border-radius:50%;
+  border:1px solid rgba(190,165,120,.45);background:rgba(10,8,6,.55);color:#e8d9b0;
+  font-family:Hahmlet,serif;font-size:11px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.bmcompass:before{content:"▲";position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:7px;color:#d9b168}
+.bmctl{display:flex;flex-direction:column;gap:6px;padding:8px 12px 0}
+.bmctl .tmseg{margin:0}
+.bmmeta{color:#b9a98f}
+.bmfoot{padding-top:8px}
+.bmfoot .small{color:#b9a98f}
+@media (max-width:640px){
+  .bmwrap{height:46vh;min-height:250px}
+  .bmplate{top:6px;padding:4px 12px 5px;max-width:94%}
+  .bmplate b{font-size:16px}
+  .bmplate .k{font-size:9.5px;letter-spacing:1.6px}
+  .bmplate .d{font-size:10px}
+  .bmlbl{text-shadow:0 1px 2px #000,0 0 4px #000}
+  .bmctl .pill{min-height:40px}
+}
+@media (min-width:1000px){
+  .bmwrap{height:min(68vh,660px)}
+  .bmscreen{max-width:1180px;margin:0 auto}
+}
+/* 지도 쪽지(길 떠나기) */
+.bmr .bmrstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 4px;
+  border:1px solid #4a3826;border-radius:9px;background:#171209;padding:8px 6px}
+.bmr .bmrstat b{display:block;font-size:17px;color:#f3dfb4;font-family:Hahmlet,serif}
+.bmr .bmrstat span{display:block;font-size:10.5px;color:#b9a98f;margin-top:1px}
+.bmr .bmwarn{color:#e9b98a;border-left:2px solid #8a5a34;padding-left:6px;margin-top:4px}
+.bmr .bmrgo{margin-top:8px}
+.bmr .small{color:#b9a98f}
+.disc.bmr{max-height:82vh;overflow:auto}
+/* 여정 화면 */
+.jv .bmwrap{height:min(46vh,460px)}
+.jvpad{padding-top:8px}
+.jvstats{padding:8px 12px 2px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.jvs{display:flex;align-items:center;gap:6px;font-size:11px;color:#c9b79b}
+.jvs span{width:26px;flex:none}
+.jvs i{flex:1;height:5px;border-radius:3px;background:#241b13;overflow:hidden;border:1px solid #3a2b1e}
+.jvs i b{display:block;height:100%;border-radius:3px}
+.jvs i b.food{background:#c9a05a}.jvs i b.water{background:#6f9fb5}
+.jvs i b.fat{background:#a06a5a}.jvs i b.hp{background:#8fae7a}
+.jvs em{font-style:normal;color:#e6d6b8;min-width:24px;text-align:right}
+.jvmeta{grid-column:1 / -1;display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:#a99a83;border-top:1px solid #33261a;padding-top:4px}
+.jvlog{height:min(24vh,190px);overflow:auto;border:1px solid #3b2d20;border-radius:9px;background:#120e0a;padding:6px 8px}
+.jvrow{display:flex;gap:7px;font-size:12px;line-height:1.45;padding:3px 0;border-bottom:1px solid #22190f}
+.jvrow:last-child{border-bottom:0}
+.jvrow b{flex:none;color:#c9a05a;font-size:10.5px;min-width:40px;padding-top:1px;font-weight:600}
+.jvrow span{color:#e3d6bf}
+.jvrow.dist span{color:#a9c0a0}
+.jvrow.warn span{color:#e9a98a}
+.jvrow.danger span{color:#e88f7a}
+.jvrow.good span{color:#d8c47a}
+.jvrow.camp span{color:#b9a98f}
+.jvrow.arrive span{color:#ffe0a8;font-weight:600}
+.jvrow.weather span{color:#9db6c4}
+.jvrow.place span{color:#cbb98f}
+@media (max-width:640px){
+  .jv .bmwrap{height:40vh;min-height:230px}
+  .jvstats{grid-template-columns:1fr 1fr}
+  .jvlog{height:20vh}
+}
+
+/* ══ 워테일즈식 전장 판 (src/battleui.js) ═══════════════════════ */
+body.inbattle #nav,body.inbattle #hud,body.inbattle #sidepanel,body.inbattle #minimapHost{display:none!important}
+body.inbattle{padding:0!important}
+body.inbattle #app{display:block!important;padding:0!important;max-width:none!important;margin:0!important}
+body.inbattle #screen{padding:0!important;min-height:0!important;height:100dvh;overflow:hidden}
+.battle.btl2{
+  --hA:clamp(112px,19vh,178px); --hF:clamp(96px,17vh,162px);
+  position:relative; display:flex; flex-direction:column; height:100dvh; min-height:0;
+  padding:0; background:#0b0908; overflow:hidden; border-radius:0;
+}
+@media (min-width:1000px){ .battle.btl2{ --hA:clamp(180px,33vh,290px); --hF:clamp(150px,29vh,250px) } }
+.btl2 .btltop{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding:7px 12px;z-index:6;
+  border-bottom:1px solid #2a2119;background:linear-gradient(180deg,#181310,#0d0b09);font-size:11.5px;color:#cbb389;letter-spacing:.3px}
+.btl2 .btname{color:#e8d2a4;font-weight:600;white-space:nowrap}
+.btl2 .btmorale{position:relative;flex:1;height:9px;border:1px solid #3a2c20;border-radius:2px;background:#1a1510;overflow:hidden}
+.btl2 .btmorale>i{display:block;height:100%;background:linear-gradient(90deg,#7d2f22,#b98a2c,#8fae6a);transition:width .5s}
+.btl2 .btmorale b{position:absolute;top:-2px;bottom:-2px;width:1px;background:#e8d9b0;opacity:.55}
+.btl2 .btgold{margin-left:auto;color:#e8c07a;white-space:nowrap}
+
+/* 전장 */
+.btl2 .btlfield{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#0a0807}
+.btl2 .btlfieldin{position:absolute;inset:0;overflow:hidden}
+.btl2 .btlbg{position:absolute;inset:0;overflow:hidden}
+.btl2 .btlbg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 56%}
+.btl2 .btlbg .ovl{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,7,6,.58) 0%,rgba(8,7,6,.06) 34%,rgba(8,7,6,.22) 66%,rgba(7,6,5,.78) 100%)}
+.btl2 .btlbg .hz{position:absolute;left:0;right:0;bottom:0;height:44%;background:linear-gradient(0deg,rgba(6,5,4,.72),rgba(6,5,4,0))}
+.btl2 .btlbg .wx{position:absolute;inset:0}
+.btl2.t-night .btlbg img{filter:saturate(.62) brightness(.62) contrast(1.05) hue-rotate(-8deg)}
+.btl2.t-night .btlbg .ovl{background:linear-gradient(180deg,rgba(8,12,28,.64),rgba(7,10,22,.34) 40%,rgba(6,8,14,.82))}
+.btl2.t-dawn .btlbg img{filter:saturate(.86) brightness(.78) sepia(.06)}
+.btl2.t-dusk .btlbg img{filter:saturate(.92) brightness(.86) sepia(.08) hue-rotate(-4deg)}
+.btl2.w-fog .btlbg img{filter:saturate(.72) brightness(.9)}
+.btl2.w-rain .btlbg .wx{background:linear-gradient(104deg,rgba(206,222,238,.05),rgba(0,0,0,0) 46%),linear-gradient(180deg,rgba(42,56,68,.18),rgba(14,20,26,.1))}
+.btl2.w-snow .btlbg img{filter:saturate(.66) brightness(.86)}
+.btl2 .btlzone{position:absolute;inset:0;width:100%;height:100%;opacity:.55;pointer-events:none}
+.btl2 .btlzone polygon{fill:none;stroke:rgba(226,212,182,.5);stroke-width:1.1;stroke-dasharray:9 7;vector-effect:non-scaling-stroke}
+
+/* 서 있는 사람·짐승 */
+.btl2 .bunits{position:absolute;inset:0}
+.btl2 .unit{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:3}
+.btl2 .unit.foe{z-index:4}
+.btl2 .unit.me{z-index:5}
+.btl2 .unit .figwrap{position:relative;display:flex;align-items:flex-end;justify-content:center}
+.btl2 .unit img.fig{position:relative;z-index:1;height:var(--h,140px);width:auto;display:block;
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.8)) saturate(.95) contrast(1.04)}
+.btl2 .unit .gshadow{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);width:78%;height:14px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,0));z-index:0}
+.btl2 .unit .unm{margin-top:2px;font-size:11px;line-height:1.15;color:#ecdcba;text-shadow:0 1px 4px #000,0 0 10px #000;white-space:nowrap;text-align:center}
+.btl2 .unit .unm em{font-style:normal;font-size:9px;color:#b9a482}
+.btl2 .unit.me .unm{color:#f4e6c4}
+.btl2 .unit.foe .unm{color:#f0cdc0}
+.btl2 .unit .utag{font-size:9px;color:#d8a48c;text-shadow:0 1px 3px #000}
+.btl2 .unit .nextmark{position:absolute;top:-15px;left:50%;transform:translateX(-50%);color:#e2503c;font-size:11px;animation:bnext 1.05s infinite;text-shadow:0 0 8px #000}
+@keyframes bnext{0%,100%{opacity:.45;transform:translate(-50%,0)}50%{opacity:1;transform:translate(-50%,4px)}}
+
+/* 머리 위 두 줄: 방어구(회색) · 체력(붉은색) */
+.btl2 .ubars{position:relative;width:92px;display:flex;flex-direction:column;gap:2px;margin-bottom:5px;z-index:2}
+.btl2 .ub{height:6px;border-radius:1px;overflow:hidden;background:#140f0c;border:1px solid rgba(0,0,0,.6);box-shadow:0 1px 3px rgba(0,0,0,.65)}
+.btl2 .ub i{display:block;height:100%;transition:width .38s ease-out}
+.btl2 .ub.arm{border-color:#59616b}
+.btl2 .ub.arm i{background:linear-gradient(180deg,#d3d8de,#7f858e)}
+.btl2 .ub.hp{border-color:#5e2a22}
+.btl2 .ub.hp i{background:linear-gradient(180deg,#cd5a46,#7d2b22)}
+.btl2 .ubars.ally .ub{box-shadow:0 0 0 1px rgba(120,170,190,.28),0 1px 3px rgba(0,0,0,.6)}
+.btl2 .ubars.foe .ub{box-shadow:0 0 0 1px rgba(196,96,74,.32),0 1px 3px rgba(0,0,0,.6)}
+.btl2 .ubars .unum{position:absolute;right:-3px;top:-12px;font-size:10px;color:#f1e3c2;text-shadow:0 1px 3px #000}
+
+/* 전투 전 배치 */
+.btl2 .dslots{position:absolute;inset:0;z-index:2;pointer-events:none}
+.btl2 .dslot{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;
+  background:none;border:0;font-family:inherit;color:#cfe9f3;pointer-events:auto;cursor:pointer;padding:0}
+.btl2 .dslot .dtile{width:44px;height:44px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:repeating-linear-gradient(45deg,rgba(130,200,225,.42) 0 4px,rgba(130,200,225,.14) 4px 9px);
+  box-shadow:inset 0 0 0 2px rgba(180,225,245,.35);transition:filter .2s,transform .2s}
+.btl2 .dslot b{font-size:10.5px;color:#dff1f8;text-shadow:0 1px 3px #000}
+.btl2 .dslot em{font-style:normal;font-size:8.5px;color:#9fc0cf;text-shadow:0 1px 3px #000}
+.btl2 .dslot.on .dtile{background:repeating-linear-gradient(45deg,rgba(200,240,255,.86) 0 4px,rgba(150,215,240,.38) 4px 9px);
+  box-shadow:inset 0 0 0 2px rgba(235,250,255,.85),0 0 14px rgba(150,220,250,.6);transform:scale(1.08)}
+.btl2 .dslot.s1{left:46%;bottom:5%}
+.btl2 .dslot.s2{left:32%;bottom:11%}
+.btl2 .dslot.s3{left:18%;bottom:18%}
+.btl2 .dhint{position:absolute;left:50%;transform:translateX(-50%);bottom:2px;z-index:2;font-size:9.5px;color:#a9c8d6;
+  background:rgba(10,14,16,.6);border:1px solid rgba(146,196,216,.35);border-radius:2px;padding:2px 8px;white-space:nowrap}
+
+/* 적이 다음에 쓸 기술 · 지형 사건 */
+.btl2 .bfoetip{position:absolute;left:74%;bottom:3%;transform:translateX(-50%);z-index:2;font-size:10px;color:#e6b2a0;
+  background:rgba(26,10,8,.55);border:1px solid rgba(190,90,70,.4);border-radius:2px;padding:2px 8px;white-space:nowrap;text-shadow:0 1px 3px #000}
+.btl2 .bfoetip:empty{display:none}
+.btl2 .bevchip{position:absolute;right:6px;top:6px;z-index:2;font-size:9.5px;color:#cbb389;
+  background:rgba(12,9,7,.66);border:1px solid #4a3a26;border-radius:2px;padding:2px 7px}
+.btl2 .bevchip b{color:#e8c07a}
+
+/* 명령 판 */
+.btl2 .btlpanel{position:relative;flex:0 0 auto;z-index:7;display:flex;flex-direction:column;gap:5px;
+  padding:6px 8px 8px;border-top:1px solid #3a2c20;background:linear-gradient(180deg,#171310,#0b0908);
+  box-shadow:0 -12px 26px rgba(0,0,0,.6)}
+.btl2 .tstrip{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}
+.btl2 .tstrip::-webkit-scrollbar{display:none}
+.btl2 .tlabel{font-size:9px;color:#8f7c5f;letter-spacing:1px;flex:0 0 auto}
+.btl2 .chip{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:36px;padding:2px 3px;flex:0 0 auto;
+  border:1px solid #3a2c20;border-radius:3px;background:#14100d}
+.btl2 .chip .mini{width:26px;height:29px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:#0b0908;border-radius:2px}
+.btl2 .chip .mini img{height:27px;width:auto}
+.btl2 .chip .mini.rnd{height:29px;align-items:center;font-size:14px;color:#8fae6a}
+.btl2 .chip b{font-size:8.5px;color:#b9a482;max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btl2 .chip.ally{border-color:#33505f}
+.btl2 .chip.foe{border-color:#5d2c22}
+.btl2 .chip.me{border-color:#c9a227;background:#241a10;box-shadow:0 0 8px rgba(201,162,39,.35)}
+.btl2 .chip.me b{color:#f0dcae}
+.btl2 .chip.dead{opacity:.32}
+.btl2 .chip.done{opacity:.5}
+.btl2 .tsep{color:#5a4a36;font-size:9px;flex:0 0 auto}
+
+.btl2 .ucard{display:flex;align-items:center;gap:8px;padding:4px 6px;border:1px solid #3a2c20;border-radius:3px;
+  background:linear-gradient(180deg,#1c1712,#100d0a)}
+.btl2 .uport{width:32px;height:40px;flex:0 0 auto;overflow:hidden;border:1px solid #6f5539;border-radius:2px;background:#0b0908}
+.btl2 .uport img{width:100%;height:100%;object-fit:cover;object-position:50% 6%}
+.btl2 .uinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.btl2 .urow{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:#f0dcae}
+.btl2 .urow .usub{font-size:9px;color:#9a8664}
+.btl2 .btlbar{position:relative;height:9px;border-radius:2px;background:#221a14;border:1px solid #3a2c22;overflow:hidden}
+.btl2 .btlbar i{position:absolute;inset:0;height:100%;background:linear-gradient(180deg,#c9ced6,#7f858e);transition:width .4s}
+.btl2 .btlbar.hp i{background:linear-gradient(180deg,#cd5a46,#7d2b22)}
+.btl2 .btlbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;text-shadow:0 1px 2px #000}
+.btl2 .uval{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:8.5px;color:#a99572}
+.btl2 .pips{display:flex;gap:3px}
+.btl2 .pip{width:6px;height:6px;transform:rotate(45deg);background:#33281c;border:1px solid #57432c}
+.btl2 .pip.on{background:#e0a63c;box-shadow:0 0 5px rgba(224,166,60,.75);border-color:#f0c070}
+.btl2 .uval .mp b{color:#9fc4e6}
+
+.btl2 .hline{display:flex;align-items:center;gap:6px;min-height:15px;font-size:10.5px;color:#a99572}
+.btl2 .hline .hl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btl2 .hlog{flex:0 0 auto;font-size:9px;color:#a99572;border:1px solid #3a2c20;background:#14100d;border-radius:2px;padding:1px 7px;font-family:inherit}
+
+.btl2 .hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.btl2 .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  height:52px;border:1px solid #4a3a26;border-radius:3px;background:linear-gradient(180deg,#231a14,#120e0b);
+  color:#e6d6b4;font-family:inherit;cursor:pointer;transition:transform .08s,border-color .15s}
+.btl2 .tile:active{transform:translateY(1px)}
+.btl2 .tile .tic{display:flex}
+.btl2 .tile .tic svg{width:19px;height:19px;fill:none;stroke:#c9a86a;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.btl2 .tile b{font-size:10px;font-weight:600;color:#e8d2a4;line-height:1.05;text-align:center}
+.btl2 .tile s{position:absolute;top:2px;right:4px;font-size:8px;color:#7d6a4a;text-decoration:none}
+.btl2 .tile.ember{border-color:#7d4a2a;background:linear-gradient(180deg,#3d2214,#1a0f09)}
+.btl2 .tile.hour{border-color:#6f5539;background:linear-gradient(180deg,#26211a,#13100d)}
+.btl2 .tile.hour .tic svg{stroke:#e0c384}
+.btl2 .tile.hour b{font-size:9px}
+.btl2.busy .hgrid{opacity:.5;pointer-events:none}
+
+/* 때리는 연출 */
+.btl2 .unit.hit .figwrap img.fig{animation:uhit .42s ease-out}
+@keyframes uhit{0%{transform:translate(0,0)}18%{transform:translate(-3px,2px) rotate(-1deg)}42%{transform:translate(3px,-1px) rotate(.6deg)}100%{transform:translate(0,0)}}
+.btl2 .unit.swing .figwrap{animation:lungeR .5s cubic-bezier(.3,.9,.3,1)}
+@keyframes lungeR{0%{transform:translate(0,0)}30%{transform:translate(20px,-4px)}60%{transform:translate(-3px,0)}100%{transform:translate(0,0)}}
+.btl2 .unit.foe.swing .figwrap{animation:lungeL .5s cubic-bezier(.3,.9,.3,1)}
+@keyframes lungeL{0%{transform:translate(0,0)}30%{transform:translate(-24px,-4px)}60%{transform:translate(3px,0)}100%{transform:translate(0,0)}}
+.btl2 .dmg{position:absolute;left:50%;top:4%;transform:translateX(-50%);z-index:9;pointer-events:none;
+  font-size:22px;font-weight:700;color:#ffd9a6;text-shadow:0 2px 6px #000,0 0 14px rgba(255,130,60,.65);animation:dmgUp 1.05s ease-out forwards}
+.btl2 .dmg.crit{color:#ff9160;font-size:28px;text-shadow:0 2px 8px #000,0 0 18px rgba(255,80,30,.8)}
+.btl2 .dmg.armor{color:#cdd5dd;font-size:17px}
+.btl2 .dmg.win{color:#efe0bd;font-size:13px;letter-spacing:1px}
+@keyframes dmgUp{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}16%{opacity:1;transform:translate(-50%,-4px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-52px) scale(1)}}
+.btl2 .spark{position:absolute;left:50%;top:42%;width:10px;height:10px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,#fff 0%,rgba(255,186,96,.85) 38%,rgba(255,120,40,0) 72%);opacity:0;z-index:8}
+.btl2 .unit.hit .spark{animation:spark .45s ease-out}
+@keyframes spark{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(6.5)}}
+.btl2 .unit.down{opacity:.45}
+.btl2 .unit.down img.fig{filter:grayscale(1) brightness(.7) drop-shadow(0 4px 8px #000);transform:rotate(4deg) translateY(6px)}
+
+/* 결과 */
+.btl2 .bres{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:radial-gradient(60% 50% at 50% 45%,rgba(10,8,6,.5),rgba(6,5,4,.88));animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.btl2 .bressheet{width:min(92%,360px);border:1px solid #6f5539;border-radius:4px;padding:16px;
+  background:linear-gradient(180deg,#1f1813,#0e0b09);box-shadow:0 18px 44px rgba(0,0,0,.75)}
+.btl2 .bressheet h3{font-size:18px;color:#f0dcae;text-align:center;margin-bottom:4px;letter-spacing:1px}
+.btl2 .bressheet .bl{font-size:11px;color:#a99572;text-align:center;margin-bottom:10px}
+.btl2 .brows{display:flex;gap:6px;margin-top:8px}
+.btl2 .brows div{flex:1;border:1px solid #3a2c20;border-radius:3px;padding:6px 4px;text-align:center;background:#14100d;font-size:10px;color:#b9a482}
+.btl2 .brows b{display:block;font-size:14px;color:#e8c07a;margin-top:2px}
+.btl2 .bloot{margin-top:8px;padding-top:8px;border-top:1px solid #2a211a;font-size:10.5px;color:#b9a482}
+.btl2 .bloot b{color:#e0c48a;font-weight:600}
+.btl2 .bacts{display:flex;gap:6px;margin-top:12px}
+.btl2 .bacts .btn{flex:1;font-size:11px}
+.logbox.tall{max-height:52vh;overflow:auto}
+
+@media (min-width:1000px){
+  .btl2 .btlpanel{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px 10px}
+  .btl2 .tstrip{flex:0 0 auto}
+  .btl2 .ucard{flex:1 1 300px;max-width:420px}
+  .btl2 .hgrid{grid-template-columns:repeat(8,62px);margin-left:auto}
+  .btl2 .tile{height:54px}
+  .btl2 .hline{order:9;flex:1 0 100%;min-height:14px}
+  .btl2 .ubars{width:112px}
+  .btl2 .unit .unm{font-size:12.5px}
+  .btl2 .bfoetip{font-size:11.5px}
+  .btl2 .dhint{font-size:11px}
+  .btl2 .dslot .dtile{width:56px;height:56px}
+}
+
+/* 전장 판 다듬기 2 */
+body.inbattle #keyhelp{display:none!important}
+.btl2 .alive{font-size:9.5px;color:#9a8664;white-space:nowrap}
+.btl2 .alive b{color:#dfe9ee;font-size:11px}
+.btl2 .alive.e b{color:#f0c0b0}
+.btl2 .btmorale{height:7px;border-radius:4px;background:#221a13;border-color:#453425}
+.btl2 .btmorale>i{background:linear-gradient(90deg,#8c3223 0%,#b1622a 38%,#c9a227 62%,#7f9a5a 100%);box-shadow:0 0 8px rgba(201,162,39,.35)}
+.btl2 .btmorale b{background:#f2e5c4;width:1px;opacity:.75}
+
+/* 옛 .foe 규칙을 걷어낸다 (남아 있으면 사각 판이 보인다) */
+.btl2 .unit.foe,.btl2 .unit.ally{background:none!important;border:0!important;box-shadow:none!important;
+  overflow:visible!important;padding:0!important;margin:0!important;min-height:0!important;border-radius:0!important}
+.btl2 .unit .ubars{background:none!important;border:0!important;padding:0!important;overflow:visible!important;margin:0 0 4px!important;height:auto!important}
+.btl2 .unit .unm{position:static!important;margin:2px 0 0!important;font-size:11px!important;line-height:1.15!important;background:none!important;padding:0!important}
+.btl2 .unit .utag{position:static;margin-top:1px;font-size:9px;color:#e2a48e;background:rgba(30,10,8,.5);
+  border:1px solid rgba(190,90,70,.35);border-radius:2px;padding:1px 6px;white-space:nowrap;text-shadow:0 1px 3px #000}
+
+/* 전투 전 배치 타일: 글자 없이 바닥에만 */
+.btl2 .dslot .dtile{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.btl2 .dslot .dtile b{font-size:11px;color:#dff4fb;text-shadow:0 1px 4px #000;font-weight:600}
+.btl2 .dslot.s1{left:45%;bottom:4%}
+.btl2 .dslot.s2{left:31%;bottom:10%}
+.btl2 .dslot.s3{left:17%;bottom:17%}
+.btl2 .dslot.on .dtile b{color:#fff}
+.btl2 .dhint b{color:#cfeaf6}
+.btl2 .dhint{font-size:9.5px;bottom:1%;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+
+/* 전장 판 다듬기 3: 타격감 */
+.btl2 .tlabel{white-space:nowrap}
+.btl2 .ubars .unum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:8.5px;line-height:1;color:#ffe9c8;text-shadow:0 1px 2px #000;pointer-events:none}
+.btl2 .ubars .unum{top:auto}
+.btl2 .ub.hp{position:relative}
+.btl2 .unit.hit .figwrap:after{content:'';position:absolute;inset:-6% -4% 0 -4%;z-index:3;pointer-events:none;
+  background:radial-gradient(circle at 50% 42%,rgba(255,238,206,.55),rgba(255,150,80,.18) 45%,transparent 68%);
+  mix-blend-mode:screen;animation:uhitflash .34s ease-out}
+@keyframes uhitflash{0%{opacity:0}22%{opacity:1}100%{opacity:0}}
+.btl2 .dmg{top:26%;font-size:26px}
+.btl2 .dmg.crit{font-size:32px}
+.btl2 .unit .spark{width:12px;height:12px}
+.btl2 .streak{position:absolute;z-index:6;left:38%;width:36%;height:2px;bottom:34%;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,240,210,0),rgba(255,246,222,.95) 42%,rgba(255,190,120,.5) 70%,rgba(255,240,210,0));
+  filter:drop-shadow(0 0 6px rgba(255,220,170,.9));transform-origin:left center;transform:rotate(-6deg) scaleX(.2);
+  animation:streak .34s ease-out forwards}
+.btl2 .streak.back{left:52%;bottom:38%;transform:rotate(4deg) scaleX(.2)}
+@keyframes streak{0%{opacity:0;transform:rotate(-6deg) scaleX(.15)}30%{opacity:1}100%{opacity:0;transform:rotate(-6deg) scaleX(1)}}
+.btl2 .unit.me .gshadow{background:radial-gradient(closest-side,rgba(201,162,39,.4),rgba(0,0,0,.55) 62%,rgba(0,0,0,0))}
+.btl2 .unit.foe .gshadow{background:radial-gradient(closest-side,rgba(190,60,40,.32),rgba(0,0,0,.6) 62%,rgba(0,0,0,0))}
+.btl2 .btlzone{opacity:.7}
+.btl2 .btlzone polygon{stroke:rgba(238,228,204,.55);stroke-dasharray:none;stroke-width:1.4;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
+.btl2 .bevchip{font-size:9px;padding:2px 6px;opacity:.9}
+.btl2 .bevchip b{color:#e6c48a}
+
+/* 전장 판 다듬기 4 */
+.btl2 .btlbg .hz{height:30%;background:linear-gradient(0deg,rgba(6,5,4,.6),rgba(6,5,4,0))}
+.btl2 .bturn{position:absolute;left:8px;top:6px;z-index:3;font-size:10px;letter-spacing:.4px;color:#f0dcae;
+  background:linear-gradient(180deg,rgba(38,29,18,.85),rgba(18,13,9,.85));border:1px solid #6f5539;border-radius:2px;padding:2px 8px}
+.btl2 .ubars .unum{font-size:8.5px;font-weight:700;color:#fff6e2}
+.btl2 .unit .unm{text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.9)}
+
+/* 전장 판 다듬기 5: 인물 크기·간격 */
+.battle.btl2{--hA:clamp(92px,15.5vh,126px);--hF:clamp(100px,16.5vh,136px)}
+@media (min-width:1000px){.battle.btl2{--hA:clamp(150px,25vh,220px);--hF:clamp(160px,26vh,236px)}}
+.btl2 .ubars{width:78px}
+.btl2 .unit .unm{font-size:10px}
+.btl2 .unit .utag{font-size:8.5px;padding:1px 5px}
+.btl2.prebattle .unit.ally .unm,.btl2.prebattle .unit.ally .utag{display:none}
+.btl2.prebattle .unit.me .unm{display:none}
+@media (min-width:1000px){.btl2 .ubars{width:96px}.btl2 .unit .unm{font-size:12px}}
+
+/* 전장 판 다듬기 6 */
+.btl2 .unit.ally .ubars{width:64px}
+.btl2 .unit.ally .ub.hp{border-color:#3c5a68}
+.btl2.done .btlpanel{opacity:1}
+.btl2.done .tstrip{opacity:.5}
+.btl2 .bressheet{border-color:#7a5f3e;box-shadow:0 18px 44px rgba(0,0,0,.8),inset 0 0 0 1px rgba(201,162,39,.14)}
+.btl2 .bressheet h3{font-size:20px;letter-spacing:2px;text-shadow:0 2px 10px rgba(201,162,39,.35)}
+.btl2 .bressheet.win h3:after{content:'';display:block;width:64px;height:1px;margin:8px auto 0;
+  background:linear-gradient(90deg,transparent,#c9a227,transparent)}
+
+/* 전장 판 다듬기 7 */
+.btl2 .unit.ally .ubars{width:56px;margin-bottom:3px}
+.btl2 .unit.ally .ub{height:5px}
+.btl2 .unit.ally .unum{font-size:7.5px}
+.btl2 .unit.ally .unm{font-size:9px}
+
+/* 전장 판 다듬기 8: 머리 위에 붙은 막대 */
+.btl2 .unit.ally .ubars{margin-bottom:-15px}
+.btl2 .unit.ally .unm{margin-top:6px}
+
+/* 전장 판 다듬기 9: 땅에 깔린 칸 (워테일즈의 빗금 칸) */
+.btl2 .figwrap .gtile{position:absolute;left:50%;bottom:-9px;width:74px;height:22px;z-index:0;
+  transform:translateX(-50%) skewX(-26deg);
+  background:repeating-linear-gradient(45deg,rgba(240,246,250,.42) 0 3px,rgba(240,246,250,.08) 3px 8px);
+  border:1px solid rgba(240,246,250,.5);border-radius:1px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.btl2 .unit.foe .figwrap .gtile{background:repeating-linear-gradient(45deg,rgba(226,110,80,.5) 0 3px,rgba(150,50,32,.12) 3px 8px);
+  border-color:rgba(240,150,120,.55)}
+.btl2 .unit.me .figwrap .gtile{background:repeating-linear-gradient(45deg,rgba(232,244,255,.62) 0 3px,rgba(180,220,240,.16) 3px 8px);
+  border-color:rgba(210,238,255,.75);box-shadow:0 0 14px rgba(170,220,250,.4),0 2px 6px rgba(0,0,0,.5)}
+.btl2 .unit.ally .figwrap .gtile{width:62px;height:18px;bottom:-7px}
+.btl2 .unit.foe .figwrap .gtile{width:110px;height:26px;bottom:-11px}
+.btl2.done .unit.foe .figwrap .gtile{opacity:.35}
+.btl2 .unit .gshadow{bottom:-12px}
+.btl2 .btlzone polygon{stroke-width:2;stroke:rgba(245,240,228,.62)}
+.btl2 .dslot .dtile{clip-path:none;transform:skewX(-26deg);border:1px solid rgba(200,235,250,.6);border-radius:1px;
+  background:repeating-linear-gradient(45deg,rgba(150,210,235,.55) 0 4px,rgba(150,210,235,.12) 4px 9px)}
+.btl2 .dslot .dtile b{display:inline-block;transform:skewX(26deg)}
+@media (min-width:1000px){.btl2 .figwrap .gtile{width:96px;height:28px}.btl2 .unit.ally .figwrap .gtile{width:80px;height:24px}.btl2 .unit.foe .figwrap .gtile{width:140px;height:34px}}
+
+/* 전장 판 다듬기 10: 칸을 작고 조용하게 */
+.btl2 .figwrap .gtile{width:44px;height:13px;bottom:-6px;border-width:1px;
+  background:repeating-linear-gradient(45deg,rgba(236,244,250,.3) 0 2px,rgba(236,244,250,.06) 2px 6px);
+  border-color:rgba(236,244,250,.34);box-shadow:none}
+.btl2 .unit.ally .figwrap .gtile{width:36px;height:11px;bottom:-5px}
+.btl2 .unit.me .figwrap .gtile{width:50px;height:15px;background:repeating-linear-gradient(45deg,rgba(226,242,255,.5) 0 2px,rgba(180,220,240,.1) 2px 6px);
+  border-color:rgba(214,240,255,.6);box-shadow:0 0 8px rgba(170,220,250,.25)}
+.btl2 .unit.foe .figwrap .gtile{width:76px;height:18px;bottom:-8px;
+  background:repeating-linear-gradient(45deg,rgba(224,112,84,.36) 0 2px,rgba(150,50,32,.08) 2px 6px);border-color:rgba(234,144,114,.42)}
+.btl2 .unit .gshadow{bottom:-8px}
+@media (min-width:1000px){.btl2 .figwrap .gtile{width:62px;height:18px}.btl2 .unit.ally .figwrap .gtile{width:52px;height:15px}
+  .btl2 .unit.foe .figwrap .gtile{width:100px;height:24px}.btl2 .unit.me .figwrap .gtile{width:68px;height:20px}}
+.btl2 .dslot .dtile{width:34px;height:34px;background:repeating-linear-gradient(45deg,rgba(150,210,235,.34) 0 3px,rgba(150,210,235,.08) 3px 8px);
+  border-color:rgba(190,230,248,.4);box-shadow:none}
+.btl2 .dslot.on .dtile{background:repeating-linear-gradient(45deg,rgba(200,240,255,.62) 0 3px,rgba(150,215,240,.18) 3px 8px);
+  border-color:rgba(232,250,255,.8);box-shadow:0 0 10px rgba(150,220,250,.4);transform:skewX(-26deg) scale(1.05)}
+.btl2 .dslot.s1{left:48%;bottom:4%}
+.btl2 .dslot.s2{left:40%;bottom:10%}
+.btl2 .dslot.s3{left:32%;bottom:16%}
+.btl2 .dslot .dtile b{font-size:9px}
+
+/* 전장 판 다듬기 11: 배치 중에는 칸만 보이게 */
+.btl2.prebattle .unit.ally .gtile,.btl2.prebattle .unit.me .gtile{display:none}
+.btl2 .dslot .dtile{width:30px;height:30px;border-color:rgba(180,225,245,.3);
+  background:repeating-linear-gradient(45deg,rgba(140,200,228,.24) 0 3px,rgba(140,200,228,.05) 3px 8px)}
+.btl2 .dslot.on .dtile{background:repeating-linear-gradient(45deg,rgba(198,238,255,.55) 0 3px,rgba(150,215,240,.14) 3px 8px);
+  border-color:rgba(228,248,255,.7);box-shadow:0 0 10px rgba(150,220,250,.3)}
+.btl2 .dslot .dtile b{opacity:.75}
+.btl2 .dslot.on .dtile b{opacity:1}
+.btl2 .dhint{background:rgba(10,14,16,.5);border-color:rgba(146,196,216,.22);color:#9dbcc9}
+
+/* ── 지도 화면은 폭을 다 쓴다 ─────────────────── */
+html.mapmode #app{display:block;width:100%;max-width:none;margin:0;padding:0;gap:0}
+html.mapmode #hud,html.mapmode #sidepanel{display:none}
+html.mapmode #screen{display:block;width:100%;max-width:none;min-height:0;padding-bottom:86px}
+html.mapmode #nav{max-width:100%;left:0;transform:none;border-radius:0;background:rgba(10,8,6,.96)}
+html.mapmode .bmscreen{max-width:none;margin:0}
+html.mapmode .bmwrap{height:calc(100dvh - 236px);min-height:340px;max-height:none;border-radius:0;border-left:0;border-right:0}
+html.mapmode .bmplate{top:10px}
+html.mapmode .bmctl{padding:8px 14px 0}
+html.mapmode .bmfoot{padding:8px 14px 0}
+html.mapmode .jv .bmwrap{height:calc(100dvh - 400px);min-height:300px}
+html.mapmode .jvstats{padding:8px 14px 0}
+html.mapmode .jvpad{padding:6px 14px 0}
+html.mapmode .jvlog{height:calc(100dvh - 620px);min-height:110px;max-height:220px}
+@media (max-width:640px){
+  html.mapmode .bmwrap{height:calc(100dvh - 250px);min-height:300px}
+  html.mapmode .jv .bmwrap{height:38vh;min-height:240px}
+}
+
+/* 전장 판 다듬기 12 */
+.btl2 .unit .unm{margin-top:8px}
+.btl2 .unit.ally .unm{margin-top:7px}
+.btl2 .unit.foe .utag{background:rgba(24,8,6,.82);border-color:rgba(200,100,80,.5);color:#f0bda8}
+.btl2 .unit.foe .unm{background:rgba(12,6,5,.5);border-radius:2px;padding:0 5px}
+#bmMap,#jvMap{position:relative;width:100%;height:100%}
+
+/* 전장 판 다듬기 13 */
+body.inbattle #toast{bottom:auto;top:auto;left:50%;right:auto;transform:translateX(-50%);
+  margin-bottom:0;bottom:calc(38% + 10px);font-size:12px;padding:5px 12px;max-width:80%;text-align:center}
+.btl2 .unit.foe .unm{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bmwrap:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(125% 95% at 50% 46%,rgba(0,0,0,0) 52%,rgba(0,0,0,.28) 78%,rgba(0,0,0,.6) 100%)}
+.bmhud{position:absolute;left:12px;top:12px;z-index:6;display:flex;gap:8px;align-items:center;padding:5px 9px;border-radius:6px;border:1px solid rgba(150,125,90,.4);background:rgba(10,8,6,.62);font-size:10.5px;color:#d8c9a8;pointer-events:none}
+.bmhud b{color:#f3dfb4;font-weight:600}
+.bmhud i{font-style:normal;color:#b9a98f}
+
+/* 전장 판 다듬기 14: 동료 개인 차례 */
+.btl2 .chip.ally.todo{border-color:#8fc0d8;box-shadow:0 0 0 1px rgba(150,205,230,.5),0 0 10px rgba(120,190,220,.35);cursor:pointer;animation:todopulse 1.2s infinite}
+@keyframes todopulse{0%,100%{box-shadow:0 0 0 1px rgba(150,205,230,.35),0 0 6px rgba(120,190,220,.2)}50%{box-shadow:0 0 0 1px rgba(170,220,245,.7),0 0 14px rgba(120,190,220,.5)}}
+.btl2.waiting .hgrid{opacity:.42;pointer-events:none}
+.btl2.waiting .hline .hl{color:#bcdbe8}
+.btl2 .chip.ally.todo b{color:#d6eef8}
+.btl2.waiting .hgrid{opacity:1;pointer-events:auto}
+.btl2.waiting .hgrid .tile:not(.hour){opacity:.4;pointer-events:none}
+.btl2.waiting .hgrid .tile.hour{box-shadow:0 0 10px rgba(224,195,132,.3)}
+
+/* 전장 판 다듬기 15 */
+body.inbattle #toast{top:52px;bottom:auto;left:50%;transform:translateX(-50%);font-size:12px;padding:4px 12px;max-width:78%;text-align:center}
+.btl2.start .btlfieldin{animation:btlzoom .95s cubic-bezier(.2,.8,.3,1)}
+@keyframes btlzoom{0%{transform:scale(1.09);filter:brightness(1.28) saturate(1.05)}55%{filter:brightness(1.06)}100%{transform:scale(1);filter:none}}
+.btl2.start .bturn{animation:bturnin .7s ease-out}
+@keyframes bturnin{0%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}
+.btl2 .bres{background:radial-gradient(62% 52% at 50% 45%,rgba(10,8,6,.38),rgba(6,5,4,.8))}
+.btl2 .unit.hit.h-rock .figwrap:after{background:radial-gradient(circle at 50% 42%,rgba(230,235,240,.5),rgba(200,210,220,.16) 46%,transparent 68%)}
+
+/* 전장 판 다듬기 16: 배치 칸을 가볍게 */
+.btl2 .dslot .dtile{width:26px;height:26px;border-color:rgba(170,220,244,.32);
+  background:repeating-linear-gradient(45deg,rgba(150,210,235,.42) 0 3px,rgba(150,210,235,.1) 3px 8px)}
+.btl2 .dslot .dtile b{font-size:0}
+.btl2 .dslot .dtile b:first-letter{font-size:9px;color:#dff2fb}
+.btl2 .dslot.on .dtile{width:32px;height:32px;background:repeating-linear-gradient(45deg,rgba(206,240,255,.7) 0 3px,rgba(150,215,240,.2) 3px 8px);
+  border-color:rgba(236,252,255,.85);box-shadow:0 0 12px rgba(160,225,252,.45)}
+.btl2 .dslot.on .dtile b{font-size:10px;color:#fff}
+.btl2 .dslot.s1{left:48%;bottom:2.5%}
+.btl2 .dslot.s2{left:40%;bottom:7.5%}
+.btl2 .dslot.s3{left:32%;bottom:12.5%}
+.btl2 .dhint{bottom:.5%}
