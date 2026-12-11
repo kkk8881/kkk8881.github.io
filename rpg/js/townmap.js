@@ -1175,7 +1175,8 @@
   };
   function sceneBg(id, name) {
     var src = BG[id]; if (!src) return '';
-    return '<div class="tmscene"><img src="' + src + '" loading="lazy" decoding="async" alt=""><i class="far"></i><i class="near"></i>' +
+    var night = (G && G.hour !== undefined) && (G.hour >= 20 || G.hour < 6);
+    return '<div class="tmscene' + (night ? ' night' : '') + '"><img src="' + src + '" loading="lazy" decoding="async" alt=""><i class="far"></i><i class="near"></i>' +
       '<span>' + es(name || '') + '</span></div>';
   }
   window.tmSceneBg = sceneBg;
