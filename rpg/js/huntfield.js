@@ -377,7 +377,10 @@
       '<button class="go" onclick="A(\'hfEngage\')">' + (t.k === 'hunt' ? '사냥한다' : '싸운다') + '</button>' +
       '<button class="back" onclick="A(\'hfLeave\')">물러난다</button>';
     var pos = hfPos(G.place), ph = sizeOf(pos.y) * 1.34, vw = viewW(), cam = UI.hfCam || 0;
-    host.style.left = cl(pos.x, cam + vw * 0.28, cam + vw * 0.72) + '%';
+    var ss = stageSize(), pw = host.offsetWidth || 320;
+    var centerPx = (pos.x - cam) / vw * ss.w;
+    var lx = cl(centerPx, pw / 2 + 10, Math.max(pw / 2 + 10, ss.w - pw / 2 - 10));
+    host.style.left = (cam + lx / ss.w * vw) + '%';
     host.style.bottom = (pos.y + ph + 2).toFixed(1) + '%';
     host.classList.add('on');
     var node = document.querySelector('#hfBeasts .hft[data-k="' + t.k + '"][data-id="' + t.id + '"]');
