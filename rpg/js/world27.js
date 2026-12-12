@@ -606,7 +606,7 @@
     sc.actors.push(a);
     var it = {
       key: 'w27|' + p.uid, kind: 'npc', id: p.uid, x: home.x, y: home.y, stand: 1.55,
-      label: titleOfP(p) + ' ' + p.name, sub: '말을 건다',
+      label: titleOfP(p) + ' ' + p.name + ' · ' + p.lv + '단계', sub: '말을 건다',
       tone: p.faction === rec.rival ? '#ffc0a8' : '#dfe8f2', mini: false, w27: 1, follow: a, h: a.h
     };
     sc.items.push(it);
