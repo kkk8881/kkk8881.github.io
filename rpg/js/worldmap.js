@@ -137,7 +137,8 @@
           if (bad) continue;
           bx = cx; by = cy; placed.push(bb); break;
         }
-        if (bx === null) { bx = x; by = y + 21; placed.push({ x: bx - tw / 2 - 4, y: by - 10, w: tw + 8, h: 14 }); }
+        /* 자리가 없으면 이름을 접는다 (겹쳐 쓰지 않는다). 지금 있는 곳만은 남긴다 */
+        if (bx === null) { if (id !== G.place) return; bx = x; by = y + 21; }
         s += '<rect x="' + r1(bx - tw / 2 - 4) + '" y="' + r1(by - 10) + '" width="' + r1(tw + 8) + '" height="14" rx="3" fill="rgba(12,9,7,' + (open ? .72 : .55) + ')"/>';
         s += '<text x="' + r1(bx) + '" y="' + r1(by + 1) + '" text-anchor="middle" font-size="' + r1(9.6 * zf) + '" font-weight="700" fill="' + (open ? '#f6e7cd' : '#a89880') + '">' + name + '</text>';
       }
@@ -291,7 +292,10 @@
     var local = (UI.view === 'region' || UI.view === 'dun2');
     b.innerHTML = local ? (UI.mapOpen === 0 || UI.tmTab === '글 목록' ? '지도<br><i>펼치기</i>' : '지도<br><i>접기</i>') : '지도<br><i>크게</i>';
     var btl = UI.view === 'battle' || UI.view === 'seabattle' || UI.view === 'bandbattle';
-    b.style.display = (G && !btl && UI.view !== 'hunt' && ['title','path','hero','bigmap'].indexOf(UI.view) < 0) ? 'flex' : 'none';
+    /* 목록·가방·상점처럼 글과 숫자가 빽빽한 화면에서는 접어 둔다 */
+    var hideOn = ['title', 'path', 'hero', 'bigmap', 'bag', 'shop', 'craft', 'forge', 'kitchen', 'board', 'tmboard',
+      'village', 'townup', 'trade', 'bounty', 'faith', 'menu', 'settings', 'start', 'create', 'story', 'inside', 'mine'];
+    b.style.display = (G && !btl && UI.view !== 'hunt' && hideOn.indexOf(UI.view) < 0) ? 'flex' : 'none';
   }
   ACT.tmMapBtn = function () {
     if (UI.view === 'dun2') { UI.mapOpen = (UI.mapOpen === 0) ? 1 : 0; if (G.settings) G.settings.mapOn = UI.mapOpen; render(); return; }
@@ -314,7 +318,7 @@
       if (!host) return;
       if (!G || UI.view === 'title' || UI.view === 'path') { host.innerHTML = ''; return; }
       if (G.settings && G.settings.mapOff) { host.innerHTML = ''; return; }
-      var miniOk = ['world', 'wwalk', 'tower', 'camp'].indexOf(UI.view) >= 0;
+      var miniOk = ['wwalk', 'tower', 'camp'].indexOf(UI.view) >= 0;
       if (!miniOk) { host.innerHTML = ''; return; }
       host.innerHTML = '<div class="mini wmmini"><button class="minitab" onclick="UI.wmList=0;go(\'map\')">세계 지도</button>' +
         '<div class="wmminibody" onclick="go(\'map\')">' + drawWorld({ mini: true }) + '</div>' +

@@ -344,6 +344,13 @@ ACT.fight = function (id) { startBattle(id, { back: 'region' }); };
 ACT.boss = function (id) { startBattle(id, { back: 'region', boss: 1 }); };
 ACT.hunt = function (id) { startBattle(id, { hunt: 1, mode: 'hunt', back: 'region' }); };
 
+/* 물건 갈래에 맞는 작은 붓그림 아이콘 */
+function itemIco(kind) {
+  var f = ({ '재료': 'ic-mat', '먹을 것': 'ic-food', '요리': 'ic-cook', '도구': 'ic-tool',
+    '무기': 'ic-weapon', '방어구': 'ic-armor', '장신구': 'ic-potion' })[kind] || 'ic-mat';
+  return '<img class="icimg" src="img/item/' + f + '.webp" alt="">';
+}
+window.itemIco = itemIco;
 /* ── 가방 ─────────────────────────────────── */
 function renderBag(sc) {
   var tab = UI.bagTab || '전체';
@@ -357,7 +364,7 @@ function renderBag(sc) {
       if (it.kind === '먹을 것' || it.kind === '요리') act = '<button class="btn sm" onclick="A(\'eat\',\'' + x.id + '\')">먹기</button>';
       else if (it.gear) act = '<button class="btn sm" onclick="A(\'equip\',\'' + x.id + '\')">장착</button>';
       else if (it.tool) act = '<button class="btn sm" onclick="A(\'useTool\',\'' + x.id + '\')">도구</button>';
-      return '<div class="item"><span class="ic">' + (it.kind === '무기' ? '⚔' : it.kind === '방어구' ? '🛡' : it.kind === '요리' ? '🍲' : '◆') + '</span><span class="grow"><span class="nm">' + it.name + '</span><span class="ds">' + it.desc + (G.qual[x.id] ? ' · ' + G.qual[x.id] : '') + (G.enh[x.id] ? ' · +' + G.enh[x.id] : '') + '</span></span><span class="ct">' + x.n + '</span>' + act + '</div>';
+      return '<div class="item"><span class="ic">' + itemIco(it.kind) + '</span><span class="grow"><span class="nm">' + it.name + '</span><span class="ds">' + it.desc + (G.qual[x.id] ? ' · ' + G.qual[x.id] : '') + (G.enh[x.id] ? ' · +' + G.enh[x.id] : '') + '</span></span><span class="ct">' + x.n + '</span>' + act + '</div>';
     }).join('') : '<div class="empty">비어 있다</div>') +
     '<button class="btn ghost wide mt10" onclick="go(\'region\')">돌아간다</button></div>';
 }
@@ -642,7 +649,7 @@ function renderShop(sc) {
   sc.innerHTML = '<div class="pad"><div class="sechead"><span>' + r.name + ' 상점</span></div>' +
     '<div class="row" style="gap:6px;margin-bottom:10px"><button class="pill ' + (tab === '사기' ? 'gold' : '') + '" onclick="UI.shopTab=\'사기\';render()">사기</button><button class="pill ' + (tab === '팔기' ? 'gold' : '') + '" onclick="UI.shopTab=\'팔기\';render()">팔기</button><button class="btn sm" onclick="A(\'sellAll\')">재료 모두 팔기</button></div>' +
     list.map(function (x) {
-      return '<div class="item"><span class="ic">◆</span><span class="grow"><span class="nm">' + x.it.name + '</span><span class="ds">' + x.it.desc + '</span></span><span class="ct">' + priceOf(x.id, tab === '사기') + '</span>' +
+      return '<div class="item"><span class="ic">' + itemIco(x.it.kind) + '</span><span class="grow"><span class="nm">' + x.it.name + '</span><span class="ds">' + x.it.desc + '</span></span><span class="ct">' + priceOf(x.id, tab === '사기') + '</span>' +
         '<button class="btn sm" onclick="A(\'' + (tab === '사기' ? 'buy' : 'sell') + '\',\'' + x.id + '\')">' + (tab === '사기' ? '사기' : '팔기') + '</button></div>';
     }).join('') + '<button class="btn ghost wide mt10" onclick="go(\'region\')">돌아간다</button></div>';
 }

@@ -66,7 +66,8 @@
         roofType: opt.roofType || 'gable', sign: opt.sign || null, door: 'R',
         wallTex: opt.wallTex || (opt.stone ? 'stone' : 'plaster'), roofTex: opt.roofTex || 'tile',
         awning: opt.awning || null, chimney: opt.chimney === undefined ? (opt.type === 'house' ? 1 : 0) : opt.chimney,
-        frame: opt.frame, lit: opt.lit, banner: opt.banner, crenel: opt.crenel
+        frame: opt.frame, lit: opt.lit, banner: opt.banner, crenel: opt.crenel,
+        art: opt.art || opt.type
       };
       if (opt.mirror) { b.mirror = 1; var t = b.w; b.w = b.d; b.d = t; }
       L.actors.push({ kind: 'build', build: b, x: bx, y: by, dir: 1 });
@@ -94,7 +95,7 @@
       type: 'shop', w: 4.4, d: 3.8, h: 2.8, rh: 1.4, sign: 'coin', awning: 'rgba(150,58,48,.9)',
       name: '잡화 상점', sub: '물건을 사고판다', frame: 1
     });
-    put('kitchen', 15.4, 24.4, { type: 'house', w: 3.6, d: 3.2, h: 2.5, rh: 1.3, name: '부엌 · 주방', sub: '요리와 재료 손질', chimney: 1, sign: 'mug2' });
+    put('kitchen', 15.4, 24.4, { type: 'house', art: 'house_a', w: 3.6, d: 3.2, h: 2.5, rh: 1.3, name: '부엌 · 주방', sub: '요리와 재료 손질', chimney: 1, sign: 'mug2' });
     put('hall', 19.4, 24.6, {
       type: 'hall', w: 6.4, d: 5.0, h: 3.9, rh: 1.9, roofType: 'hip', stone: 1,
       name: '관청', sub: '마을 살림 · 게시물', banner: 1, roofTex: 'slate', frame: 0
@@ -103,21 +104,21 @@
       type: 'temple', w: 4.6, d: 4.4, h: 3.3, rh: 1.7, roofType: 'hip', stone: 1, roofTex: 'slate',
       name: '신전', sub: '기도하고 빌린다', frame: 0
     });
-    put('house1', 31.6, 24.4, { type: 'house', w: 3.6, d: 3.2, h: 2.5, name: '주민의 집', sub: '노크한다' });
-    put('house3', 35.8, 24.4, { type: 'house', w: 3.4, d: 3.0, h: 2.4, name: '주민의 집', sub: '노크한다' });
+    put('house1', 31.6, 24.4, { type: 'house', art: 'house_b', w: 3.6, d: 3.2, h: 2.5, name: '주민의 집', sub: '노크한다' });
+    put('house3', 35.8, 24.4, { type: 'house', art: 'house_c', w: 3.4, d: 3.0, h: 2.4, name: '주민의 집', sub: '노크한다' });
 
     /* ── 동쪽 줄: 광장을 향해 서쪽을 향한 문 ── */
     put('forge', 33.2, 6.4, {
       type: 'smith', w: 5.0, d: 4.2, h: 2.6, rh: 1.3, mirror: 1, sign: 'anvil', chimney: 1,
       name: '대장간', sub: '쇠를 두들긴다 · 제작', wall: '#b9a888'
     });
-    put('store', 33.2, 14.4, { type: 'house', w: 4.4, d: 4.0, h: 2.9, mirror: 1, wallTex: 'plank', name: '창고', sub: '짐을 맡긴다' });
-    put('house2', 33.2, 20.0, { type: 'house', w: 3.4, d: 3.0, mirror: 1, name: '주민의 집', sub: '노크한다' });
+    put('store', 33.2, 14.4, { type: 'house', art: 'store', w: 4.4, d: 4.0, h: 2.9, mirror: 1, wallTex: 'plank', name: '창고', sub: '짐을 맡긴다' });
+    put('house2', 33.2, 20.0, { type: 'house', art: 'house_a', w: 3.4, d: 3.0, mirror: 1, name: '주민의 집', sub: '노크한다' });
 
     /* 부두(항구) */
     if (reg.fish && reg.fish.length) {
       put('dock', 38.6, 33.4, {
-        type: 'house', w: 3.8, d: 3.2, h: 2.4, rh: 1.1, wallTex: 'plank', sign: 'fish',
+        type: 'house', art: 'house_c', w: 3.8, d: 3.2, h: 2.4, rh: 1.1, wallTex: 'plank', sign: 'fish',
         name: '부두 창고', sub: '배를 띄운다 · 낚시'
       });
       L.water = [{ x: 38.5, y: 39.5, r: 4.2 }];
@@ -240,6 +241,7 @@
 
   function tpl(sc) {
     var place = G.place, r = REG[place] || { name: '마을' };
+    if (window.ISOBUILD && ISOBUILD.preload) ISOBUILD.preload();
     var d = scene(place);
     var night = isNight();
     var light = night ? 'night' : (G.hour < 8 ? 'dawn' : (G.hour >= 17 ? 'dusk' : 'day'));

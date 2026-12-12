@@ -106,9 +106,10 @@
     var W = R.W, H = R.H;
     var actors = [], items = [], sol = [];
     /* 벽: 북쪽·동쪽·서쪽 */
-    actors.push({ kind: 'build', build: { type: 'wall', len: W, h: 3.0, axis: 'x' }, x: 0, y: H - 1.0, dir: 1 });
-    actors.push({ kind: 'build', build: { type: 'wall', len: H, h: 3.0, axis: 'y' }, x: W - 1.0, y: 0, dir: 1 });
-    actors.push({ kind: 'build', build: { type: 'wall', len: H, h: 3.0, axis: 'y' }, x: 0, y: 0, dir: 1 });
+    var wtex = R.floor === 'stone' ? 'stone' : 'plank';
+    actors.push({ kind: 'build', build: { type: 'wall', inner: 1, tex: wtex, len: W, h: 3.0, axis: 'x' }, x: 0, y: H - 1.0, dir: 1 });
+    actors.push({ kind: 'build', build: { type: 'wall', inner: 1, tex: wtex, len: H, h: 3.0, axis: 'y' }, x: W - 1.0, y: 0, dir: 1 });
+    actors.push({ kind: 'build', build: { type: 'wall', inner: 1, tex: wtex, len: H, h: 3.0, axis: 'y' }, x: 0, y: 0, dir: 1 });
     sol.push({ x: 0, y: H - 1.0, w: W, h: 1.0 });
     sol.push({ x: W - 1.0, y: 0, w: 1.0, h: H });
 
@@ -158,6 +159,7 @@
 
   function tpl(sc) {
     var kind = roomKind();
+    if (window.ISOBUILD && ISOBUILD.preload) ISOBUILD.preload();
     var R = build(kind);
     var night = isNight();
     var light = night ? 'night' : (G.hour < 8 ? 'dawn' : (G.hour >= 17 ? 'dusk' : 'day'));
@@ -183,7 +185,7 @@
     SCN = ISO.mount({
       stage: document.getElementById('isoStage'), mode: 'inside', region: G.place,
       W: R.W, H: R.H, items: R.items, actors: R.actors, pave: [{ x: -1, y: -1, w: R.W + 2, h: R.H + 2, kind: R.floor }],
-      marks: [], light: light, night: night, clock: 1, speed: 2.2, labels: true, noMini: true, zoom: .92, anchor: .5,
+      marks: [], light: light, night: night, clock: 1, speed: 2.2, labels: true, noMini: true, zoom: .92, anchor: .5, backdrop: '#171310',
       start: UI.insideStart || { x: R.W / 2, y: R.H * 0.42 },
       party: { members: partyMembers() },
       onItem: function (it) { insideArrive(it); },

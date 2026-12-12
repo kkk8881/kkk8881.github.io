@@ -90,7 +90,7 @@
       rootSrc: o.ground || null, clock: o.clock || null,
       support: o.support || null, scroll: 0, dark: !!o.dark,
       mine: o.mine || null, pave: (o.pave || []).slice(), marks: (o.marks || []).slice(),
-      foot: [], sun: (o.sun === false) ? 0 : 1, light: o.light || (o.night ? 'night' : o.dusk ? 'dusk' : 'day'),
+      foot: [], backdrop: o.backdrop || null, sun: (o.sun === false) ? 0 : 1, light: o.light || (o.night ? 'night' : o.dusk ? 'dusk' : 'day'),
       camLook: 0, busy: 0
     };
     S = sc;
@@ -128,14 +128,14 @@
   /* ── 땅·길·장식 ─────────────────────────────── */
   /* 들판 바닥은 밝은 낮 천(-d)을 깔고, 밤·저녁은 빛 처리에서 어둡게 만든다 */
   var TEXALIAS = { steppe: 'grass', plains: 'grass', sand: 'dirt', ruin: 'dirt', coast: 'dirt', ash: 'dirt', stone: 'dirt', temple: 'dirt' };
-  function groundTex(terr) {
+  function groundTex(terr, dark) {
     var t = TEXALIAS[terr] || terr;
-    return img('img/iso/ground-' + t + '-d.jpg');
+    return img('img/iso/ground-' + t + (dark ? '.jpg' : '-d.jpg'));
   }
   function buildGround(sc, o) {
     var terr = o.groundTex || GROUND[sc.region] || 'plains', terr2 = o.groundTex2 || GROUND2[sc.region] || 'steppe';
-    sc.g1 = groundTex(terr);
-    sc.g2 = groundTex(terr2);
+    sc.g1 = groundTex(terr, o.darkGround);
+    sc.g2 = groundTex(terr2, o.darkGround);
     sc.texName = TEXALIAS[terr] || terr;
     sc.base = DAYBASE[sc.texName] || '#6a5c46';
     preload(o.preload || []);
@@ -194,6 +194,15 @@
     return { x: sc.cam.x + (u + v) / 2, y: sc.cam.y + (v - u) / 2 };
   }
   function pxOf(sc, m) { return m * scaleOf(sc) * 1.25; }
+  function fade(col, a) {
+    var c = String(col || '#ffffff').replace('#', '');
+    if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+    return 'rgba(' + parseInt(c.substr(0, 2), 16) + ',' + parseInt(c.substr(2, 2), 16) + ',' + parseInt(c.substr(4, 2), 16) + ',' + a + ')';
+  }
+  function hexRgb(h) {    var c = String(h || '#6d7448').replace('#', '');
+    if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+    return parseInt(c.substr(0, 2), 16) + ',' + parseInt(c.substr(2, 2), 16) + ',' + parseInt(c.substr(4, 2), 16);
+  }
   function depthF(sc, sy) {
     var f = 1 - (sy - sc.h * sc.anchor) / sc.h * 0.20;
     return clamp(f, 0.78, 1.14);
@@ -348,7 +357,7 @@
     if (g.reset) { try { g.reset(); } catch (e) { } }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    g.fillStyle = sc.base; g.fillRect(0, 0, w, h);
+    g.fillStyle = sc.backdrop || sc.base; g.fillRect(0, 0, w, h);
 
     var s = scaleOf(sc), shx = 0, shy = 0;
     if (sc.shake > 0) { shx = (Math.random() - 0.5) * sc.shake * 9; shy = (Math.random() - 0.5) * sc.shake * 9; }
@@ -440,29 +449,63 @@
       }
     }
 
+    /* 실내: 방 바깥은 어둠으로 덮는다 */
+    if (sc.backdrop) {
+      g.fillStyle = sc.backdrop; g.globalAlpha = 1;
+      g.fillRect(-300, -300, sc.W + 600, sc.H + 600);
+    }
     /* 돌길·마당 (마을) */
     if (sc.pave && sc.pave.length) {
+      var gb = hexRgb(sc.base || '#6d7448');
       for (var ci = 0; ci < sc.pave.length; ci++) {
         var pv = sc.pave[ci];
         var pim = img(pv.kind === 'dirt' ? 'img/iso/pave-dirt.jpg' : pv.kind === 'plank' ? 'img/iso/planks.jpg' : pv.kind === 'stone' ? 'img/iso/wallstone.jpg' : 'img/iso/pave-cobble.jpg');
         g.save();
         g.beginPath(); g.rect(pv.x, pv.y, pv.w, pv.h); g.clip();
-        g.fillStyle = pv.kind === 'dirt' ? 'rgba(120,100,74,.92)' : pv.kind === 'plank' ? 'rgba(96,70,44,.95)' : pv.kind === 'stone' ? 'rgba(96,90,80,.95)' : 'rgba(96,88,76,.95)';
+        g.fillStyle = pv.kind === 'dirt' ? 'rgba(146,122,88,.98)' : pv.kind === 'plank' ? 'rgba(120,88,56,.98)' : pv.kind === 'stone' ? 'rgba(126,118,104,.98)' : 'rgba(150,140,120,.98)';
         g.fillRect(pv.x, pv.y, pv.w, pv.h);
         if (pim && pim.__ok) {
-          var PT = pv.kind === 'plank' ? 6.2 : 7.4;
+          var PT = pv.kind === 'plank' ? 3.0 : 7.4;
           var ax = Math.floor(pv.x / PT) * PT, ay = Math.floor(pv.y / PT) * PT;
           for (var py2 = ay; py2 < pv.y + pv.h; py2 += PT) {
             for (var px2 = ax; px2 < pv.x + pv.w; px2 += PT) {
-              g.globalAlpha = 0.9;
-              g.drawImage(pim, px2, py2, PT + 0.08, PT + 0.08);
+              g.globalAlpha = 1;
+              var mir = (((Math.round(px2 / PT) + Math.round(py2 / PT)) % 2) + 2) % 2 === 0;
+              if (mir) {
+                g.save(); g.translate(px2 + PT / 2, py2 + PT / 2); g.scale(-1, 1);
+                g.drawImage(pim, -PT / 2, -PT / 2, PT + 0.1, PT + 0.1); g.restore();
+              } else {
+                g.drawImage(pim, px2, py2, PT + 0.1, PT + 0.1);
+              }
             }
           }
           g.globalAlpha = 1;
+          /* 볕이 드는 밝은 결 */
+          g.fillStyle = 'rgba(255,236,196,.10)';
+          g.fillRect(pv.x, pv.y, pv.w, pv.h);
         }
+        /* 가장자리를 잔디에 부드럽게 폅는길: 이웃한 돌길에 붙은 변은 그냥 둔다 */
+        var F = 1.15;
+        function feather(x0, y0, x1, y1, rx, ry, rw, rh) {
+          var lg = g.createLinearGradient(x0, y0, x1, y1);
+          lg.addColorStop(0, 'rgba(' + gb + ',.92)');
+          lg.addColorStop(.55, 'rgba(' + gb + ',.45)');
+          lg.addColorStop(1, 'rgba(' + gb + ',0)');
+          g.fillStyle = lg; g.fillRect(rx, ry, rw, rh);
+        }
+        function pavedAt(px, py) {
+          for (var q = 0; q < sc.pave.length; q++) {
+            if (q === ci) continue;
+            var o = sc.pave[q];
+            if (px > o.x - .05 && px < o.x + o.w + .05 && py > o.y - .05 && py < o.y + o.h + .05) return 1;
+          }
+          return 0;
+        }
+        if (!sc.backdrop && !pavedAt(pv.x - .6, pv.y + pv.h * .5)) feather(pv.x, 0, pv.x + F, 0, pv.x, pv.y, F, pv.h);
+        if (!sc.backdrop && !pavedAt(pv.x + pv.w + .6, pv.y + pv.h * .5)) feather(pv.x + pv.w, 0, pv.x + pv.w - F, 0, pv.x + pv.w - F, pv.y, F, pv.h);
+        if (!sc.backdrop && !pavedAt(pv.x + pv.w * .5, pv.y - .6)) feather(0, pv.y, 0, pv.y + F, pv.x, pv.y, pv.w, F);
+        if (!sc.backdrop && !pavedAt(pv.x + pv.w * .5, pv.y + pv.h + .6)) feather(0, pv.y + pv.h, 0, pv.y + pv.h - F, pv.x, pv.y + pv.h - F, pv.w, F);
         g.restore();
-        g.strokeStyle = 'rgba(52,44,34,.55)'; g.lineWidth = 0.16;
-        g.strokeRect(pv.x, pv.y, pv.w, pv.h);
       }
     }
 
@@ -629,12 +672,14 @@
     }
     /* 걸어서 */
     var src = leaderSrc(sc);
+    var him0 = img(src);
+    if (!him0 || !him0.__ok) return;
     var halo = g.createRadialGradient(pos.x, pos.y - hsp(sc) * 0.5, 2, pos.x, pos.y - hsp(sc) * 0.5, hsp(sc) * 0.95);
     halo.addColorStop(0, 'rgba(255,214,150,.16)');
     halo.addColorStop(1, 'rgba(255,214,150,0)');
     g.fillStyle = halo;
     g.beginPath(); g.arc(pos.x, pos.y - hsp(sc) * 0.5, hsp(sc) * 0.95, 0, 6.2832); g.fill();
-    var im = img(src);
+    var im = him0;
     var hpx = pxOf(sc, 1.82) * f * (sc.heroScale || 1);
     var bob = p.moving ? Math.abs(Math.sin(p.phase)) * 2.1 : Math.sin(sc.t * 1.6) * 0.5;
     shadow(g, pos.x, pos.y, 13 * f, 0.46);
@@ -654,6 +699,7 @@
     pos.x += shx || 0; pos.y += shy || 0;
     var f = depthF(sc, pos.y);
     var im = img(m.src);
+    if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (m.h || 1.7)) * f;
     var bob = m.moving ? Math.abs(Math.sin(m.phase || 0)) * 1.8 : Math.sin(sc.t * 1.3 + m.x) * 0.4;
     shadow(g, pos.x, pos.y, hpx * 0.2, 0.4);
@@ -667,6 +713,7 @@
     if (a.paint) { try { a.paint(g, sc, a, pos); } catch (e) { console && console.error && console.error(e); } return; }
     var f = depthF(sc, pos.y);
     var im = img(a.src);
+    if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (a.h || 1.8)) * f;
     var bob = a.moving ? Math.abs(Math.sin(a.phase || 0)) * 1.5 : 0;
     if (a.kind !== 'bush' && a.kind !== 'rock') shadow(g, pos.x, pos.y, hpx * (a.kind === 'tree' ? 0.34 : 0.2), a.kind === 'tree' ? 0.42 : 0.36);
@@ -678,6 +725,7 @@
     if (it.paint) { try { it.paint(g, sc, it, pos); } catch (e) { } return; }
     var f = depthF(sc, pos.y);
     var im = img(it.src);
+    if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (it.h || 1.5)) * f;
     var bob = it.bob ? Math.sin(sc.t * 1.7 + it.x * 2) * 1.2 : 0;
     shadow(g, pos.x, pos.y, hpx * (it.shadow == null ? 0.22 : it.shadow), it.alpha ? 0.3 : 0.4);
@@ -693,6 +741,41 @@
   /* ── 광산 바위 ──────────────────────────────── */
   function drawRock(sc, g, rk) {
     var cell = sc.mine.cell;
+    /* 붓그림 바위: 칸 하나를 덮는 덩어리로 세운다 */
+    if (rk.spr && window.ISOBUILD && window.ISOBUILD.spr) {
+      var cx0 = toScreen(sc, rk.x + cell * .5, rk.y + cell * .5);
+      var S0 = scaleOf(sc);
+      var hs = hash(rk.key || (rk.i + '|' + rk.j));
+      var bw = cell * (1.42 + (hs % 40) / 100);
+      var wpx = bw * AX * S0;
+      var flip = ((hs >> 5) % 2) === 1;
+      var ok = window.ISOBUILD.spr(g, rk.spr, cx0.x + (((hs >> 9) % 20) / 20 - .5) * S0 * .25, cx0.y + S0 * .3, wpx, flip, 1);
+      if (ok) {
+        /* 광맥 빛 */
+        if (rk.vein && !/stone|coal/i.test(rk.oreName || '')) {
+          var gp = g.createRadialGradient(cx0.x, cx0.y - S0 * .55, 0, cx0.x, cx0.y - S0 * .55, S0 * 1.25);
+          gp.addColorStop(0, fade(rk.vein, .32));
+          gp.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gp;
+          g.beginPath(); g.arc(cx0.x, cx0.y - S0 * .55, S0 * 1.25, 0, 6.2832); g.fill();
+        }
+        /* 금 간 자국 */
+        if (rk.hp != null && rk.hp0 && rk.hp < rk.hp0) {
+          var t = 1 - rk.hp / rk.hp0;
+          g.strokeStyle = 'rgba(8,6,4,' + (0.5 + t * 0.4) + ')';
+          g.lineWidth = Math.max(1, S0 * .05 * (1 + t));
+          for (var ci2 = 0; ci2 < 2 + Math.floor(t * 3); ci2++) {
+            var ang2 = ci2 * 1.7 + rk.seed;
+            g.beginPath();
+            g.moveTo(cx0.x + Math.cos(ang2) * S0 * .12, cx0.y - S0 * .45 + Math.sin(ang2) * S0 * .12);
+            g.lineTo(cx0.x + Math.cos(ang2) * S0 * (.3 + t * .3), cx0.y - S0 * .45 + Math.sin(ang2) * S0 * (.3 + t * .3));
+            g.stroke();
+          }
+        }
+        return;
+      }
+    }
+    return;   /* 그림이 없으면 아무것도 그리지 않는다 (도형 대신) */
     var x0 = rk.x, y0 = rk.y;
     var jx = 0, jy = 0;
     var a = toScreen(sc, x0 + jx, y0 + jy), b = toScreen(sc, x0 + cell - jx * .6, y0 + jy * .4), c = toScreen(sc, x0 + cell - jy * .5, y0 + cell - jx * .5), d = toScreen(sc, x0 + jy * .4, y0 + cell - jy * .6);
@@ -773,6 +856,7 @@
   }
 
   /* ── 이름표 ─────────────────────────────────── */
+  /* 가까이 있는 것만, 겹치지 않게 한두 개씩만 띄운다 */
   function drawLabels(sc, g) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     var shown = [];
@@ -781,38 +865,45 @@
       var it = sc.items[i];
       if (it.gone || !it.label) continue;
       var d = Math.hypot(it.x - p.x, it.y - p.y);
-      if (d > 8.5) continue;
+      if (d > 5.6) continue;
+      /* 그림이 아직 안 온 인물은 이름표도 띄우지 않는다 */
+      if (it.follow && it.follow.src) {
+        var fim = img(it.follow.src);
+        if (!fim || !fim.__ok) continue;
+      }
       var pos = toScreen(sc, it.x, it.y);
       var f = depthF(sc, pos.y);
       var hpx = pxOf(sc, (it.h || 1.5)) * f;
-      shown.push({ pos: pos, hpx: hpx, it: it, d: d, a: it.sub });
+      shown.push({ pos: pos, hpx: hpx, it: it, d: d });
     }
-    var boxes = [];
-    for (var k = 0; k < shown.length; k++) {
+    shown.sort(function (a, b) { return a.d - b.d; });
+    var boxes = [], drawn = 0;
+    for (var k = 0; k < shown.length && drawn < 4; k++) {
       var sh = shown[k];
-      if (boxes.some(function (b) { return Math.abs(b.x - sh.pos.x) < 90 && Math.abs(b.y - sh.pos.y) < 22; })) continue;
-      var alpha = clamp(1.35 - sh.d / 8.5, 0.55, 0.98);
-      var fs = sc.w < 520 ? 10.5 : 11.5;
+      var alpha = clamp(1.5 - sh.d / 5.6, 0.62, 1);
+      var fs = sc.w < 520 ? 11 : 12;
       g.font = '600 ' + fs + 'px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
       var tw = g.measureText(sh.it.label).width;
-      var pad = 5;
+      var pad = 6;
       var bw = tw + pad * 2, bh = fs + 9;
-      var bx = sh.pos.x - bw / 2, by = sh.pos.y - sh.hpx - bh - 6;
-      if (bx < 2) bx = 2; if (bx + bw > sc.w - 2) bx = sc.w - 2 - bw;
+      var bx = sh.pos.x - bw / 2, by = sh.pos.y - sh.hpx - bh - 8;
+      if (bx < 3) bx = 3; if (bx + bw > sc.w - 3) bx = sc.w - 3 - bw;
       if (by < 4) by = 4;
-      boxes.push({ x: bx + bw / 2, y: by + bh / 2 });
+      var hit = false;
+      for (var bI = 0; bI < boxes.length; bI++) {
+        var b0 = boxes[bI];
+        if (bx < b0.x + b0.w + 3 && bx + bw + 3 > b0.x && by < b0.y + b0.h + 3 && by + bh + 3 > b0.y) { hit = true; break; }
+      }
+      if (hit) continue;
+      boxes.push({ x: bx, y: by, w: bw, h: bh });
+      drawn++;
       g.globalAlpha = alpha;
-      g.fillStyle = 'rgba(12,10,7,.62)';
+      g.fillStyle = 'rgba(12,10,7,.60)';
       roundRect(g, bx, by, bw, bh, 5); g.fill();
-      g.strokeStyle = 'rgba(201,162,39,.30)'; g.lineWidth = 1;
+      g.strokeStyle = 'rgba(201,162,39,.34)'; g.lineWidth = 1;
       roundRect(g, bx, by, bw, bh, 5); g.stroke();
       g.fillStyle = sh.it.tone || '#f0e2c4';
       g.fillText(sh.it.label, bx + bw / 2, by + bh / 2 + 0.5);
-      if (sh.a) {
-        g.font = '500 ' + (fs - 1.5) + 'px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
-        g.fillStyle = 'rgba(214,198,166,.75)';
-        g.fillText(sh.a, bx + bw / 2, by + bh + 7);
-      }
       g.globalAlpha = 1;
     }
   }
@@ -840,12 +931,13 @@
     var h = sc.h, w = sc.w, L = sc.light || (sc.night ? 'night' : sc.dusk ? 'dusk' : 'day');
     if (sc.dark) {
       g.globalCompositeOperation = 'multiply';
-      g.fillStyle = 'rgba(12,10,8,.30)'; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(10,8,6,.58)'; g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = 'source-over';
       var mp = toScreen(sc, sc.party.x, sc.party.y);
-      var mg = g.createRadialGradient(mp.x, mp.y - 22, 8, mp.x, mp.y - 22, Math.max(w, h) * 0.72);
-      mg.addColorStop(0, 'rgba(255,206,132,.62)');
-      mg.addColorStop(0.35, 'rgba(255,176,86,.28)');
+      var mr = Math.min(w, h) * 0.52;
+      var mg = g.createRadialGradient(mp.x, mp.y - 26, 6, mp.x, mp.y - 26, mr);
+      mg.addColorStop(0, 'rgba(255,196,118,.42)');
+      mg.addColorStop(0.45, 'rgba(232,150,70,.16)');
       mg.addColorStop(1, 'rgba(0,0,0,0)');
       g.globalCompositeOperation = 'screen';
       g.fillStyle = mg; g.fillRect(0, 0, w, h);

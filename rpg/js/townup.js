@@ -190,7 +190,7 @@
         type: opt.type || 'house', w: opt.w || 4.0, d: opt.d || 3.4, h: opt.h || 2.6, rh: opt.rh || 1.5,
         wall: '#cdbb95', roof: '#7a4632', wood: '#5a4128', roofType: opt.roofType || 'gable',
         sign: opt.sign || null, door: 'R', wallTex: opt.wallTex || 'plaster', roofTex: 'tile',
-        chimney: opt.chimney || 0, lit: opt.lit
+        chimney: opt.chimney || 0, lit: opt.lit, art: opt.art || opt.type
       };
       if (opt.mirror) { b.mirror = 1; var tt = b.w; b.w = b.d; b.d = tt; }
       L.actors.push({ kind: 'build', build: b, x: bx, y: by, dir: 1 });
@@ -203,7 +203,7 @@
       }
     }
     /* 오두막 */
-    put('hut', 15.0, 14.4, { type: 'house', w: 3.6, d: 3.2, h: 2.4, rh: 1.3, name: '오두막', sub: '쉬어 간다', chimney: 1 });
+    put('hut', 15.0, 14.4, { type: 'house', art: 'house_a', w: 3.6, d: 3.2, h: 2.4, rh: 1.3, name: '오두막', sub: '쉬어 간다', chimney: 1 });
     /* 자리: 아직 안 세운 것 */
     var plots = [
       ['inn', 9.0, 14.4, { w: 5.0, d: 4.2, h: 3.2, rh: 1.7, sign: 'mug', name: '여관', sub: '잠을 청한다', lit: 1, chimney: 1 }],
@@ -215,19 +215,28 @@
       var k = p[0];
       if (t.built[k]) {
         var o = p[3];
-        put(k, p[1], p[2], { type: o.type || (k === 'forge' ? 'smith' : 'house'), w: o.w, d: o.d, h: o.h, rh: o.rh, sign: o.sign, name: o.name, sub: o.sub, lit: o.lit, chimney: o.chimney, wallTex: o.wallTex, roofType: o.roofType, crenel: o.crenel });
+        put(k, p[1], p[2], { type: o.type || (k === 'forge' ? 'smith' : 'house'), art: k === 'forge' ? 'smith' : k === 'guard' ? 'guardpost' : k, w: o.w, d: o.d, h: o.h, rh: o.rh, sign: o.sign, name: o.name, sub: o.sub, lit: o.lit, chimney: o.chimney, wallTex: o.wallTex, roofType: o.roofType, crenel: o.crenel });
       } else {
         L.items.push({
           key: 'plot|' + k, kind: 'plot', plot: k, x: p[1] + 2, y: p[2] - 0.6, stand: 1.2,
           label: '빈터 · ' + MY_BUILD[k].n, sub: '여기에 세운다', tone: '#e8d8b0', mini: false,
           paint: function (g, sc, it, pos) {
             var S = window.ISO ? ISO.scale() : 22;
-            g.strokeStyle = 'rgba(226,206,160,.55)'; g.lineWidth = Math.max(1.5, S * .05);
-            g.setLineDash([S * .16, S * .12]);
-            g.strokeRect(pos.x - S * .55, pos.y - S * .3, S * 1.1, S * .6);
-            g.setLineDash([]);
-            g.fillStyle = 'rgba(226,206,160,.18)';
-            g.fillRect(pos.x - S * .55, pos.y - S * .3, S * 1.1, S * .6);
+            /* 다져진 흙바닥 */
+            var gr = g.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, S * 1.15);
+            gr.addColorStop(0, 'rgba(120,94,62,.55)');
+            gr.addColorStop(.6, 'rgba(104,84,56,.30)');
+            gr.addColorStop(1, 'rgba(104,84,56,0)');
+            g.fillStyle = gr;
+            g.beginPath(); g.ellipse(pos.x, pos.y, S * 1.15, S * .52, 0, 0, 6.2832); g.fill();
+            g.fillStyle = 'rgba(158,140,110,.20)';
+            for (var i = 0; i < 5; i++) {
+              g.beginPath();
+              g.ellipse(pos.x + Math.cos(i * 1.9) * S * (.4 + i * .1), pos.y + Math.sin(i * 2.3) * S * .18, S * .1, S * .05, 0, 0, 6.2832);
+              g.fill();
+            }
+            /* 세울 자리 표지: 작은 나무 팻말 */
+            if (window.ISOBUILD) window.ISOBUILD.town(g, sc, {}, { x: pos.x, y: pos.y - S * .1 }, 'board', 0, 0);
           }
         });
       }

@@ -191,7 +191,8 @@
     SCN = ISO.mount({
       stage: stage, mode: 'mine', region: (b && b.region) || G.place, w: COLS * CELL, h: ROWS * CELL,
       start: { x: 6.5 * CELL, y: 1.2 * CELL }, zoom: window.innerWidth < 520 ? 0.82 : 1.0, anchor: 0.55,
-      items: items, actors: actors, dark: true, weights: 1,
+      items: items, actors: actors, dark: true, darkGround: 1, weights: 1,
+      preload: ['img/town/rock_a.webp', 'img/town/rock_b.webp', 'img/town/rock_ore.webp', 'img/town/rock_crystal.webp'],
       ground: null, groundTex: 'cave', groundTex2: 'rock', noMini: false, speed: 2.3,
       party: { members: [{ src: 'img/btl/ally-guard.png', h: 1.7, gap: 1.1, dir: 1 }] },
       onItem: function (it) { mineItem(it); }
@@ -210,6 +211,9 @@
         var src = g.rock[key];
         if (!src) { rk.open = 1; return; }
         rk.hp = src.hp; rk.hp0 = src.hp0; rk.vein = oreCol(src.vein); rk.seed = src.seed; rk.key = key;
+        rk.oreName = src.vein;
+        rk.spr = ({ crystal: 'rock_crystal', jade: 'rock_crystal', heartstone: 'rock_crystal', starmetal: 'rock_crystal', moontear: 'rock_crystal', obsidian: 'rock_crystal',
+          ore: 'rock_ore', copper: 'rock_ore', silver: 'rock_ore', goldstone: 'rock_ore', ironbar: 'rock_ore', coal: 'rock_b', stone: 'rock_a' })[src.vein] || 'rock_b';
       });
       sc.onMine = function (rk) { strike(rk); };
     }

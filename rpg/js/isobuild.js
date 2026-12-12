@@ -9,6 +9,7 @@
 
   function img(src) { return window.ISO ? ISO.img(src) : null; }
   function num(v, d) { return (v == null ? d : v); }
+  function hash(s) { var x = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = (x * 16777619) >>> 0; } return x >>> 0; }
   function shade(hex, f) {
     var c = hex.replace('#', '');
     if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
@@ -40,7 +41,16 @@
     if (!g.__pat) g.__pat = {};
     var k = im.src + '|' + Math.round(uRep * 4) + '|' + Math.round(vRep * 4);
     var pat = g.__pat[k];
-    if (!pat) { pat = g.createPattern(im, 'repeat'); g.__pat[k] = pat; }
+    if (!pat) {
+      pat = g.createPattern(im, 'repeat');
+      /* 그림 한 장이 u·v 의 1단위가 되게 맞춘다 (이래야 무늬가 보인다) */
+      try {
+        if (pat && pat.setTransform && window.DOMMatrix) {
+          pat.setTransform(new DOMMatrix([1 / (im.naturalWidth || 512), 0, 0, 1 / (im.naturalHeight || 512), 0, 0]));
+        }
+      } catch (e) { }
+      g.__pat[k] = pat;
+    }
     g.fillStyle = pat;
     g.fillRect(0, 0, uRep, vRep);
     g.restore();
@@ -50,6 +60,77 @@
     g.globalCompositeOperation = 'source-over';
     g.fillStyle = rgba(col, a); g.fillRect(-4000, -4000, 12000, 12000);
     g.restore();
+  }
+
+  /* ── 붓그림 시설물: 미리 그려 둔 투명 그림을 그 자리에 세운다 ──
+     건물은 바닥 자리(w·d)의 남쪽 모서리에 발을 붙이고, 시설물은
+     정해진 폭(span)에 맞춰 세운다. 그림이 아직 안 왔으면 false를
+     돌려주어 예전 방식(도형)으로 그린다. */
+  var TOWN = {
+    inn: { f: 'inn.webp', k: .92 }, shop: { f: 'shop.webp', k: .94 }, hall: { f: 'hall.webp', k: .84 },
+    temple: { f: 'temple.webp', k: .86 }, smith: { f: 'smith.webp', k: .94 },
+    house_a: { f: 'house_a.webp', k: .94 }, house_b: { f: 'house_b.webp', k: .94 }, house_c: { f: 'house_c.webp', k: .95 },
+    store: { f: 'store.webp', k: .92 }, guardpost: { f: 'guardpost.webp', k: .88 },
+    fountain: { f: 'fountain.webp', span: 3.4 },
+    well: { f: 'well.webp', span: 2.7 },
+    stall: { f: 'stall_red.webp', span: 3.9 },
+    stall2: { f: 'stall_blue.webp', span: 3.9 },
+    board: { f: 'board.webp', span: 2.6 },
+    lamp: { f: 'lamp.webp', span: 2.0 },
+    gate: { f: 'gate.webp', span: 8.6 },
+    bed: { f: 'bed.webp', span: 2.9 }, table: { f: 'table.webp', span: 2.0 },
+    hearth: { f: 'hearth.webp', span: 2.8 }, anvil: { f: 'anvil.webp', span: 1.3 },
+    counter: { f: 'counter.webp', span: 3.4 }, shelf: { f: 'shelf.webp', span: 2.2 },
+    desk: { f: 'desk.webp', span: 2.1 }, chest: { f: 'chest.webp', span: 1.4 },
+    barrel: { f: 'barrel.webp', span: .95 }, crate: { f: 'crate.webp', span: 1.1 },
+    stool: { f: 'stool.webp', span: .85 }, pot: { f: 'pot.webp', span: .8 },
+    rack: { f: 'rack.webp', span: 2.2 },
+    rock_a: { f: 'rock_a.webp' }, rock_b: { f: 'rock_b.webp' },
+    rock_ore: { f: 'rock_ore.webp' }, rock_crystal: { f: 'rock_crystal.webp' },
+    wallseg: { f: 'wallseg.webp' }
+  };
+  function townImg(t) {
+    var e = TOWN[t]; if (!e) return null;
+    var im = img('img/town/' + e.f);
+    return (im && im.__ok) ? im : null;
+  }
+  /* 화면 좌표에 붓그림 한 장을 세운다 (폭 wpx) */
+  function sprAt(g, name, sx, sy, wpx, flip, alpha) {
+    var im = townImg(name);
+    if (!im || !wpx) return false;
+    var hpx = wpx * im.naturalHeight / im.naturalWidth;
+    g.save();
+    g.translate(sx, sy);
+    if (flip) g.scale(-1, 1);
+    g.globalAlpha = alpha == null ? 1 : alpha;
+    try { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; } catch (e) { }
+    g.drawImage(im, -wpx * .5, -hpx, wpx, hpx);
+    g.restore();
+    return true;
+  }
+  function drawTown(g, sc, a, pos, t, w, d) {
+    var e = TOWN[t];
+    if (!e) return false;
+    var im = townImg(t);
+    if (!im) return false;
+    var S = ISO.scale(), k = (e.k || 1) * ((a.build && a.build.scale) || 1);
+    var span = e.span ? e.span : ((w || 3) + (d || 3));
+    var wpx = span * AX * S * k;
+    var hpx = wpx * im.naturalHeight / im.naturalWidth;
+    var bx = pos.x + ((w || 0) - (d || 0)) * AX * S * .5 + (e.dx || 0) * S * k;
+    var by = pos.y + (e.dy || 0) * S;
+    /* 바닥 그늘: 그림이 땅에 붙어 보이게 */
+    var sr = wpx * (e.spread || .34);
+    var gr = g.createRadialGradient(bx, by - hpx * .01, 0, bx, by - hpx * .01, sr);
+    gr.addColorStop(0, 'rgba(18,13,8,.34)');
+    gr.addColorStop(.55, 'rgba(18,13,8,.20)');
+    gr.addColorStop(1, 'rgba(18,13,8,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(bx, by - hpx * .01, sr, sr * .40, 0, 0, 6.2832); g.fill();
+    try { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; } catch (e2) { }
+    g.globalAlpha = 1;
+    g.drawImage(im, bx - wpx * .5, by - hpx, wpx, hpx);
+    return true;
   }
 
   /* ── 건물 한 채를 천에 구워 둔다 ───────────────────── */
@@ -352,6 +433,7 @@
   function paintBuild(g, sc, a, pos) {
     if (!window.ISO) return;
     if (!a.build || !a.build.w || !a.build.d || a.build.h == null) return;
+    if (a.build.art !== 'box' && drawTown(g, sc, a, pos, a.build.art || a.build.type, a.build.w, a.build.d)) return;
     var S = ISO.scale() * (a.build.scale || 1);
     if (!S) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -385,40 +467,95 @@
   function paintWall(g, sc, a, pos) {
     var b = a.build;
     var S = ISO.scale();
+    /* 바깥 성벽: 붓그림 벽 토막을 이어 붙인다 */
+    if (!b.inner) {
+      var wim = townImg('wallseg');
+      if (wim && wim.__ok && b.len > .5) {
+        var bay = Math.min(6.5, Math.max(2.2, (b.h || 2.2) / .59));
+        var n = Math.max(1, Math.round(b.len / bay));
+        var step = b.len / n;
+        var wpx = step * AX * S * 1.04;
+        var hpx = wpx * wim.naturalHeight / wim.naturalWidth;
+        var flip = b.axis === 'y';
+        var dxs = (flip ? -1 : 1) * step * AX * S, dys = -step * AY * S;
+        for (var wi2 = n - 1; wi2 >= 0; wi2--) {
+          var sx2 = pos.x + wi2 * dxs, sy2 = pos.y + wi2 * dys;
+          if (!flip) {
+            g.drawImage(wim, sx2, sy2 - hpx, wpx, hpx);
+          } else {
+            g.save(); g.translate(sx2, sy2); g.scale(-1, 1);
+            g.drawImage(wim, 0, -hpx, wpx, hpx); g.restore();
+          }
+        }
+        return;
+      }
+    }
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var key = ['wall', b.len, b.h, b.axis || 'x', Math.round(S * 2), dpr, sc.light].join('|');
+    var key = ['wall', b.len, b.h, b.axis || 'x', Math.round(S * 2), dpr, sc.light, b.inner ? 1 : 0, b.tex || ''].join('|');
     var c = CACHE[key];
     if (!c) {
       var st0 = img('img/iso/wallstone.jpg');
       if (!st0 || !st0.__ok) return;
-      var ZS = S * 1.16, len = b.len, th = .95, hh = b.h;
+      var ZS = S * 1.16, len = b.len, th = b.inner ? .45 : .95, hh = b.h;
       var swap = b.axis === 'y';
       function P(x, y, z) { if (swap) { var t0 = x; x = y; y = t0; } return [(x - y) * AX * S, -(x + y) * AY * S - (z || 0) * ZS]; }
-      var minX = -th * AX * S - 8, maxX = len * AX * S + 8;
+      var minX = swap ? -(len + th) * AX * S - 8 : -th * AX * S - 8;
+      var maxX = swap ? th * AX * S + 8 : len * AX * S + 8;
       var minY = -(len + th) * AY * S - (hh + .7) * ZS - 8, maxY = 8;
       var cv = document.createElement('canvas');
       cv.width = Math.ceil((maxX - minX) * dpr); cv.height = Math.ceil((maxY - minY) * dpr);
       var g2 = cv.getContext('2d');
       g2.setTransform(dpr, 0, 0, dpr, -minX * dpr, -minY * dpr);
       qfill(g2, [P(-.1, -.1, 0), P(len + .1, -.1, 0), P(len + .1, th + .1, 0), P(-.1, th + .1, 0)], 'rgba(14,10,6,.22)');
-      var st = img('img/iso/wallstone.jpg');
-      tex(g2, [P(0, 0, hh), P(len, 0, hh), P(len, th, hh), P(0, th, hh)], st, len / 1.3, th / 1.3);
-      shadeQuad(g2, [P(0, 0, hh), P(len, 0, hh), P(len, th, hh), P(0, th, hh)], '#d8cbb0', .30);
-      tex(g2, [P(0, 0, 0), P(len, 0, 0), P(len, 0, hh), P(0, 0, hh)], st, len / 1.3, hh / 1.3);
+      var st = img(b.tex === 'plank' ? 'img/iso/planks.jpg' : b.inner && b.tex !== 'stone' ? 'img/iso/plaster.jpg' : 'img/iso/wallstone.jpg');
+      var rep = b.inner ? 2.2 : 3.1;
+      tex(g2, [P(0, 0, hh), P(len, 0, hh), P(len, th, hh), P(0, th, hh)], st, len / rep, th / rep);
+      shadeQuad(g2, [P(0, 0, hh), P(len, 0, hh), P(len, th, hh), P(0, th, hh)], '#efe2c4', .12);
+      tex(g2, [P(0, 0, 0), P(len, 0, 0), P(len, 0, hh), P(0, 0, hh)], st, len / rep, hh / rep);
       shadeQuad(g2, [P(0, 0, 0), P(len, 0, 0), P(len, 0, hh), P(0, 0, hh)], '#ffe3b4', .10);
       shadeQuad(g2, [P(0, 0, 0), P(len, 0, 0), P(len, 0, hh), P(0, 0, hh)], '#2a1c10', .16);
-      tex(g2, [P(0, th, 0), P(0, 0, 0), P(0, 0, hh), P(0, th, hh)], st, th / 1.3, hh / 1.3);
+      tex(g2, [P(0, th, 0), P(0, 0, 0), P(0, 0, hh), P(0, th, hh)], st, th / rep, hh / rep);
       shadeQuad(g2, [P(0, th, 0), P(0, 0, 0), P(0, 0, hh), P(0, th, hh)], '#241708', .44);
-      /* 성가퀴 */
+      /* 실내 벽: 널판 걸레받이와 기둥 */
+      if (b.inner) {
+        var wain = .55;
+        qfill(g2, [P(0, 0, 0), P(len, 0, 0), P(len, 0, wain), P(0, 0, wain)], 'rgba(66,44,26,.92)');
+        qfill(g2, [P(0, 0, wain), P(len, 0, wain), P(len, 0, wain + .07), P(0, 0, wain + .07)], 'rgba(120,86,54,.85)');
+        var bx0 = Math.max(1.6, len / 5);
+        for (var bx = bx0; bx < len - .5; bx += bx0) {
+          qfill(g2, [P(bx, 0, 0), P(bx + .16, 0, 0), P(bx + .16, 0, hh), P(bx, 0, hh)], 'rgba(58,38,22,.55)');
+        }
+        qfill(g2, [P(0, 0, hh), P(len, 0, hh), P(len, 0, hh - .16), P(0, 0, hh - .16)], 'rgba(48,32,18,.55)');
+        c = CACHE[key] = { cv: cv, w: maxX - minX, h: maxY - minY, ox: -minX, oy: -minY };
+      }
+      /* 성가퀴: 세월에 닳아 높낮이가 제각각 */
       var step = 1.15;
-      for (var x = 0; x < len - .4; x += step) {
-        var q1 = P(x, 0, hh), q2 = P(x + .62, 0, hh), q3 = P(x + .62, 0, hh + .62), q4 = P(x, 0, hh + .62);
-        var w1 = P(x, th, hh), w2 = P(x + .62, th, hh), w3 = P(x + .62, th, hh + .62), w4 = P(x, th, hh + .62);
-        qfill(g2, [q2, w2, w3, q3], 'rgba(140,132,118,.96)');
-        qfill(g2, [q1, q2, q3, q4], 'rgba(172,162,144,.98)');
-        qfill(g2, [q4, q3, w3, w4], 'rgba(126,118,104,.96)');
-        g2.strokeStyle = 'rgba(40,32,22,.45)'; g2.lineWidth = 1;
+      var wi = 0;
+      if (!b.inner) for (var x = 0; x < len - .4; x += step) {
+        var hv = hash((b.axis || 'x') + '|' + Math.round(len * 10) + '|' + wi);
+        wi++;
+        var chz = .42 + ((hv % 100) / 100) * .34;
+        if ((hv >> 9) % 11 === 0) continue;          /* 무너진 자리 */
+        var q1 = P(x, 0, hh), q2 = P(x + .62, 0, hh), q3 = P(x + .62, 0, hh + chz), q4 = P(x, 0, hh + chz);
+        var w1 = P(x, th, hh), w2 = P(x + .62, th, hh), w3 = P(x + .62, th, hh + chz), w4 = P(x, th, hh + chz);
+        qfill(g2, [q2, w2, w3, q3], 'rgba(120,112,100,.97)');
+        qfill(g2, [q1, q2, q3, q4], 'rgba(158,150,134,.98)');
+        qfill(g2, [q4, q3, w3, w4], 'rgba(110,102,90,.97)');
+        g2.strokeStyle = 'rgba(40,32,22,.4)'; g2.lineWidth = 1;
         qpath(g2, [q1, q2, q3, q4]); g2.stroke();
+      }
+      /* 벽에 낀 이끼와 자란 풀 */
+      for (var mI = 0; !b.inner && mI < Math.max(3, Math.round(len / 2.6)); mI++) {
+        var mh = hash('moss|' + len + '|' + mI);
+        var mu = ((mh % 1000) / 1000) * (len - .4) + .2;
+        var mz = .1 + ((mh >> 7) % 100) / 100 * (hh * .55);
+        var mp = P(mu, 0, mz);
+        var mr = S * (.18 + ((mh >> 3) % 100) / 100 * .16);
+        var mg = g2.createRadialGradient(mp[0], mp[1], 0, mp[0], mp[1], mr * 1.6);
+        mg.addColorStop(0, 'rgba(58,76,38,.55)');
+        mg.addColorStop(1, 'rgba(58,76,38,0)');
+        g2.fillStyle = mg;
+        g2.beginPath(); g2.ellipse(mp[0], mp[1], mr * 1.6, mr * 1.15, 0, 0, 6.2832); g2.fill();
       }
       c = CACHE[key] = { cv: cv, w: maxX - minX, h: maxY - minY, ox: -minX, oy: -minY };
     }
@@ -428,6 +565,9 @@
   /* ── 작은 시설물: 우물·분수·가로등·게시판·마차·시장 좌판 ── */
   function paintProp(g, sc, a, pos) {
     var S = ISO.scale(), b = a.build || {}, t = b.type;
+    var art = b.art || t;
+    if (art === 'stall') art = b.awning && /56,86,120|blue/.test(b.awning) ? 'stall2' : 'stall';
+    if (drawTown(g, sc, a, pos, art, 2.2, 1.4)) return;
     var ZS = S * 1.16;
     var night = sc.light === 'night';
     function P(x, y, z) { return [pos.x + (x - y) * AX * S, pos.y - (x + y) * AY * S - (z || 0) * ZS]; }
@@ -707,6 +847,13 @@
   }
   function paintFurn(g, sc, a, pos) {
     var S = ISO.scale(), b = a.build || {}, t = b.type, ZS = S * 1.16;
+    if (drawTown(g, sc, a, pos, b.art || t, 1, .8)) {
+      if (t === 'hearth') {
+        var fp0 = [pos.x, pos.y - S * .25];
+        fireGlow(g, fp0[0], fp0[1], S * 1.5, sc.t);
+      }
+      return;
+    }
     function P(x, y, z) { return [pos.x + (x - y) * AX * S, pos.y - (x + y) * AY * S - (z || 0) * ZS]; }
     var wood = b.wood || '#6b4a2e';
     if (t === 'bed') {
@@ -812,6 +959,10 @@
       return paintBuild(g, sc, a, pos);
     },
     clear: function () { CACHE = {}; CN = 0; },
+    town: function (g, sc, a, pos, t, w, d) { return drawTown(g, sc, a || {}, pos, t, w, d); },
+    spr: function (g, name, sx, sy, wpx, flip, alpha) { return sprAt(g, name, sx, sy, wpx, flip, alpha); },
+    hasTown: function (t) { return !!townImg(t); },
+    preload: function () { for (var k in TOWN) { try { img('img/town/' + TOWN[k].f); } catch (e) { } } },
     _bake: function (b) { return bake(window.ISO.scene(), b, ISO.scale(), 1, 'day'); }
   };
 })();
