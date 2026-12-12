@@ -163,3 +163,54 @@
     return { count: list.length, on: want(), names: list };
   };
 })();
+
+/* ── 전투 소리 잇기 ───────────────────────────
+   때리고, 쏘고, 비술을 펴고, 막고, 포박하고, 이기고 지는 순간에
+   그 자리에서 소리를 만든다. */
+(function () {
+  'use strict';
+  if (window.ACT) {
+    var a = ACT;
+    function wrapAct(k, mk) {
+      if (!a[k]) return;
+      var old = a[k];
+      a[k] = function () { try { mk.apply(this, arguments); } catch (e) { } return old.apply(this, arguments); };
+    }
+    wrapAct('bAttack', function () {
+      var B = UI.battle, w0 = (G && ITEMS[G.equip.weapon]) || null;
+      var bow = w0 && /활/.test(w0.name);
+      sfx(bow ? 'arrow' : 'slash');
+      setTimeout(function () { sfx('hit', { gain: .7 }); }, 90);
+    });
+    wrapAct('bGuard', function () { sfx('block'); });
+    wrapAct('bCapture', function () { sfx('grapple'); });
+    wrapAct('bFlee', function () { sfx('run'); });
+    wrapAct('headStrike', function () { sfx('stab'); });
+    wrapAct('weakPrompt', function () { sfx('ui'); });
+    wrapAct('bItem', function () { sfx('ui'); });
+  }
+  if (window.useSkillBattle) {
+    var _us = useSkillBattle;
+    useSkillBattle = function (id) {
+      var s = window.SKILLS && SKILLS[id];
+      if (s) {
+        if (s.heal || s.shield) sfx('magic', { gain: .8 });
+        else if (s.kind === '얼음') sfx('magic');
+        else sfx('magic');
+      }
+      return _us.apply(this, arguments);
+    };
+  }
+  if (window.winBattle) {
+    var _win = winBattle;
+    winBattle = function () { try { sfx('victory'); } catch (e) { } return _win.apply(this, arguments); };
+  }
+  if (window.loseBattle) {
+    var _lose = loseBattle;
+    loseBattle = function () { try { sfx('defeat'); } catch (e) { } return _lose.apply(this, arguments); };
+  }
+  if (window.enemyTurn) {
+    var _et = enemyTurn;
+    enemyTurn = function () { try { sfx('hit', { gain: .6 }); } catch (e) { } return _et.apply(this, arguments); };
+  }
+})();
