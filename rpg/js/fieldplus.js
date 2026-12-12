@@ -182,6 +182,13 @@
   if (window.ISO && ISO.mount) {
     var _im = ISO.mount;
     ISO.mount = function (o) {
+      var oldItem = o && o.onItem;
+      if (o) o.onItem = function (it) {
+        try {
+          if (it && it.kind === 'corpse') { window.corpseOpen(it); return; }
+        } catch (e) { }
+        if (oldItem) return oldItem.apply(this, arguments);
+      };
       var sc = _im.call(ISO, o);
       try {
         if (o && (o.mode === 'field') && window.corpseItems) {

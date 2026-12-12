@@ -6214,7 +6214,8 @@ if(c.taken.skin&&c.taken.meat&&c.taken.search){var i=arr.indexOf(c);if(i>=0)arr.
 closeModal();try{if(window.autoSave)autoSave();}catch(e){}
 render();};var _day0=null;setInterval(function(){if(!G||!G.corpses)return;if(_day0===G.day)return;_day0=G.day;Object.keys(G.corpses).forEach(function(p){G.corpses[p]=(G.corpses[p]||[]).filter(function(c){return G.day-c.day<3;});});},3500);if(window.ACT&&ACT.bEnd){var _end=ACT.bEnd;ACT.bEnd=function(){var B=UI.battle;var foe=B&&B.foe?B.foe.id:'';var won=!!(G&&G.hp>0&&(!window.aliveFoes||!aliveFoes().length));var view=UI.view;var place=G?G.place:'';var r=_end.apply(this,arguments);if(won&&foe&&(view==='hunt'||view==='region')&&MON[foe]){try{var p=(UI.hfPos&&UI.hfPos['hf|'+place])||null;var x=p?p.x+(Math.random()-.5):20,y=p?p.y+(Math.random()-.5):20;corpseAdd(foe,x,y);toast('쓰러진 '+(MON[foe].name||'짐승')+'이(가) 그 자리에 남았다 · 짚으면 벗기고 뒤질 수 있다');}catch(e){}}
 return r;};}
-if(window.ISO&&ISO.mount){var _im=ISO.mount;ISO.mount=function(o){var sc=_im.call(ISO,o);try{if(o&&(o.mode==='field')&&window.corpseItems){corpseItems().forEach(function(it){sc.items.push(it);});}}catch(e){}
+if(window.ISO&&ISO.mount){var _im=ISO.mount;ISO.mount=function(o){var oldItem=o&&o.onItem;if(o)o.onItem=function(it){try{if(it&&it.kind==='corpse'){window.corpseOpen(it);return;}}catch(e){}
+if(oldItem)return oldItem.apply(this,arguments);};var sc=_im.call(ISO,o);try{if(o&&(o.mode==='field')&&window.corpseItems){corpseItems().forEach(function(it){sc.items.push(it);});}}catch(e){}
 return sc;};}
 var FISH_MAX=6;function fishDay(){if(!G.fishDay||G.fishDay.day!==G.day)G.fishDay={day:G.day,n:0};return G.fishDay;}
 window.fishLeft=function(){return Math.max(0,FISH_MAX-fishDay().n);};if(window.fishCast){var _cast=fishCast;fishCast=function(where){var d=fishDay();if(d.n>=FISH_MAX)return{ok:false,msg:'오늘은 낚시를 다 했다 · '+FISH_MAX+'번 · 자고 나면 다시 찬다'};var r=_cast(where);if(r&&r.ok){d.n++;try{if(window.sfx)sfx('splash');}catch(e){}}
