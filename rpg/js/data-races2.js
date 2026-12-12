@@ -20,7 +20,15 @@
 
   /* 종족 그림 */
   var _fig = window.raceFigUrl;
-  var NEW_FIG = { automaton: 'img/art/race-automaton.png', demonkin: 'img/art/race-demonkin.png' };
+  var NEW_FIG = {
+    automaton: 'img/art/race-automaton.png', demonkin: 'img/art/race-demonkin.png',
+    beastwolf: 'img/art/race-beastwolf.png', beastfox: 'img/art/race-beastfox.png', beastbird: 'img/art/race-beastbird.png',
+    beastcat: 'img/art/race-beastfox.png', beastbear: 'img/art/race-beastwolf.png', beakrabbit: 'img/art/race-beastfox.png',
+    beastrabbit: 'img/art/race-beastfox.png', beastturtle: 'img/art/race-beastwolf.png', beastsnake: 'img/art/race-beastbird.png',
+    dragonred: 'img/art/race-dragonkin.png', dragonblue: 'img/art/race-dragonkin.png', dragongreen: 'img/art/race-dragonkin.png',
+    dragonwhite: 'img/art/race-dragonkin.png', dragonblack: 'img/art/race-dragonkin.png',
+    merfolk: 'img/art/race-merfolk.png'
+  };
   window.raceFigUrl = function (id) {
     if (NEW_FIG[id] && window.__figReady !== false) return NEW_FIG[id];
     return _fig ? _fig(id) : 'img/btl/hero.png';
@@ -49,17 +57,17 @@
       good: '세공과 광산', bad: '물을 무서워한다', races: ['hilldwarf', 'deepdwarf', 'firedwarf'], town: 'dwarfhome'
     },
     {
-      id: 'beastkin', name: '수인족', sub: '짐승의 피가 흐르는 사람', art: 'img/btl/wolf.png',
+      id: 'beastkin', name: '수인족', sub: '짐승의 피가 흐르는 사람', art: 'img/art/race-beastwolf.png',
       desc: '늑대·여우·매의 피를 이었다. 어린 수인에서 늑대 전사·여우 궁수·매 정찰병으로 갈라진다.',
       good: '후각과 빠른 발', bad: '혼자 오래 못 있다', races: ['beastwolf', 'beastfox', 'beastbird', 'beastcat', 'beastbear', 'beastrabbit'], town: 'orccamp'
     },
     {
-      id: 'dragonkin', name: '용인족', sub: '비늘과 숨결의 종족', art: 'img/btl/dragon.png',
+      id: 'dragonkin', name: '용인족', sub: '비늘과 숨결의 종족', art: 'img/art/race-dragonkin.png',
       desc: '용의 피가 반쯤 남았다. 비늘 방패병·화염 술사로 갈라져 고룡 기사·적룡 대마법사가 된다.',
       good: '숨결과 비늘', bad: '오만하다', races: ['dragonred', 'dragonblue', 'dragongreen', 'dragonwhite', 'dragonblack'], town: 'plains'
     },
     {
-      id: 'merfolk', name: '어인족', sub: '물속에서 온 종족', art: 'img/btl/ghost.png',
+      id: 'merfolk', name: '어인족', sub: '물속에서 온 종족', art: 'img/art/race-merfolk.png',
       desc: '물에서 나와 물가를 지킨다. 파도 창병·심해 주술사로 갈라져 산호 수호장·심해 군주가 된다.',
       good: '물과 노래', bad: '마른 곳에서 약하다', races: ['merfolk'], town: 'piratecove'
     },

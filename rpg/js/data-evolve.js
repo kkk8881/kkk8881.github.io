@@ -168,35 +168,35 @@
   ]);
 
   /* ══ 수인족 (늑대·여우·매) ═══════════════════ */
-  L('beastkin', '어린 수인', 'beastkin', 'img/btl/wolf.png', [
+  L('beastkin', '어린 수인', 'beastkin', 'img/art/race-beastwolf.png', [
     N('bk1', '어린 수인', '', { b: { agi: 2 }, d: '짐승의 귀와 꼬리를 가진 사람. 아직 어느 쪽도 되지 못했다.', sk: { n: '날카로운 감각', k: '바람', p: 1.1, mp: 3 } }),
     N('bk2a', '늑대 전사', 'bk1', { lv: 8, m: ['combat', 18], b: { hp: 16, atk: 5, agi: 3 }, sk: { n: '늑대 이빨', k: '흙', p: 1.7, mp: 6 }, add: 'cape:#5a4a3a', d: '무리에서 싸우는 법을 배웠다. 이빨과 검을 함께 쓴다.' }),
-    N('bk2b', '여우 궁수', 'bk1', { lv: 8, m: ['hunt', 18], b: { atk: 4, agi: 5 }, sk: { n: '속임수 화살', k: '바람', p: 1.6, mp: 6 }, add: 'hood:#8a5a2a', d: '바람을 읽고 쏜다. 한 발로 두 마리를 노린다.' }),
-    N('bk2c', '매 정찰병', 'bk1', { lv: 8, m: ['hunt', 14], b: { agi: 6, atk: 3 }, sk: { n: '먼 눈', k: '바람', p: 1.3, mp: 5 }, add: 'wings:1|aura:#a8c8e0', d: '날개를 펴고 하늘에서 길을 살핀다. 적의 수를 세어 온다.' }),
+    N('bk2b', '여우 궁수', 'bk1', { lv: 8, m: ['hunt', 18], b: { atk: 4, agi: 5 }, sk: { n: '속임수 화살', k: '바람', p: 1.6, mp: 6 }, add: 'hood:#8a5a2a', d: '바람을 읽고 쏜다. 한 발로 두 마리를 노린다.', art: 'img/art/race-beastfox.png'}),
+    N('bk2c', '매 정찰병', 'bk1', { lv: 8, m: ['hunt', 14], b: { agi: 6, atk: 3 }, sk: { n: '먼 눈', k: '바람', p: 1.3, mp: 5 }, add: 'wings:1|aura:#a8c8e0', d: '날개를 펴고 하늘에서 길을 살핀다. 적의 수를 세어 온다.', art: 'img/art/race-beastbird.png'}),
     N('bk3a', '광포한 늑대왕', 'bk2a', { lv: 20, m: ['combat', 55], trial: '무리 시험', b: { hp: 34, atk: 9, def: 5 }, sk: { n: '광포한 물기', k: '흙', p: 2.6, mp: 14, drain: 1 }, art: 'img/art/ev-wolfking.png', add: 'cape:#7a2a2a|crown:#8a6a3a|s:1.2', d: '무리의 왕. 이빨에 피가 마르지 않는다.' }),
     N('bk3b', '구미호 술사', 'bk2b', { lv: 20, m: ['gather', 50], trial: '아홉 꼬리 시험', b: { mp: 34, atk: 7 }, sk: { n: '꼬리 불꽃', k: '불', p: 2.4, mp: 18 }, art: 'img/art/ev-gumiho.png', add: 'aura:#e0a060|s:1.1', d: '꼬리가 아홉으로 늘었다. 사람을 홀리는 노래를 부른다.' }),
-    N('bk3c', '하늘매 명사수', 'bk2c', { lv: 20, m: ['hunt', 55], trial: '절벽 시험', b: { atk: 8, agi: 9 }, sk: { n: '하늘을 가르는 화살', k: '바람', p: 2.5, mp: 15, pierce: 1 }, add: 'wings:1|aura:#cfe8ff|s:1.12', d: '하늘에서 쏜 화살이 땅의 눈을 맞힌다.' })
+    N('bk3c', '하늘매 명사수', 'bk2c', { lv: 20, m: ['hunt', 55], trial: '절벽 시험', b: { atk: 8, agi: 9 }, sk: { n: '하늘을 가르는 화살', k: '바람', p: 2.5, mp: 15, pierce: 1 }, add: 'wings:1|aura:#cfe8ff|s:1.12', d: '하늘에서 쏜 화살이 땅의 눈을 맞힌다.', art: 'img/art/race-beastbird.png'})
   ]);
 
   /* ══ 용인족 ══════════════════════════════════ */
-  L('dragonkin', '어린 용인', 'dragonkin', 'img/btl/dragon.png', [
+  L('dragonkin', '어린 용인', 'dragonkin', 'img/art/race-dragonkin.png', [
     N('dk1', '어린 용인', '', { b: { hp: 12, atk: 2, def: 2 }, d: '비늘이 아직 부드럽다. 숨결에 아주 작은 불티가 섞인다.', sk: { n: '작은 숨결', k: '불', p: 1.2, mp: 4 } }),
-    N('dk2a', '비늘 방패병', 'dk1', { lv: 8, m: ['combat', 18], b: { hp: 24, def: 6 }, sk: { n: '비늘 벽', k: '흙', p: .8, mp: 6, shield: 3 }, add: 's:1.12', d: '비늘을 세워 방패로 쓴다. 용인 가운데 가장 단단하다.' }),
-    N('dk2b', '화염 숨결 술사', 'dk1', { lv: 8, m: ['gather', 18], b: { atk: 5, mp: 14 }, sk: { n: '화염 숨결', k: '불', p: 1.9, mp: 9 }, add: 'aura:#d06a30', d: '숨결에 불을 붙였다. 돌도 하얗게 달군다.' }),
+    N('dk2a', '비늘 방패병', 'dk1', { lv: 8, m: ['combat', 18], b: { hp: 24, def: 6 }, sk: { n: '비늘 벽', k: '흙', p: .8, mp: 6, shield: 3 }, add: 's:1.12', d: '비늘을 세워 방패로 쓴다. 용인 가운데 가장 단단하다.', art: 'img/art/race-dragonkin.png'}),
+    N('dk2b', '화염 숨결 술사', 'dk1', { lv: 8, m: ['gather', 18], b: { atk: 5, mp: 14 }, sk: { n: '화염 숨결', k: '불', p: 1.9, mp: 9 }, add: 'aura:#d06a30', d: '숨결에 불을 붙였다. 돌도 하얗게 달군다.', art: 'img/art/race-dragonkin.png'}),
     N('dk3a', '고룡 기사', 'dk2a', { lv: 20, m: ['combat', 55], trial: '고룡의 시험', b: { hp: 40, atk: 9, def: 10 }, sk: { n: '용의 일격', k: '불', p: 2.2, mp: 16, pierce: 1 }, art: 'img/art/ev-dragonknight.png', add: 's:1.2|aura:#c08040', d: '비늘이 판금처럼 굳었다. 검과 방패가 한 몸이 된다.' }),
     N('dk3b', '적룡 대마법사', 'dk2b', { lv: 20, m: ['gather', 55], trial: '불의 시험', b: { atk: 8, mp: 36 }, sk: { n: '용의 불기둥', k: '불', p: 2.8, mp: 22 }, add: 'aura:#e04a30|wings:1|s:1.12', d: '붉은 용의 피가 끓는다. 비술과 숨결이 한 줄기로 뻗는다.' }),
-    N('dk3c', '푸른 용창병', 'dk2a', { lv: 20, m: ['combat', 45], quest: 'clan', b: { hp: 32, atk: 8, def: 6, agi: 4 }, sk: { n: '파도 창', k: '물', p: 2.3, mp: 14 }, add: 'aura:#4a8ac0', d: '물의 비늘을 두른 창병. 파도를 타고 내려온다.' }),
-    N('dk3d', '폭풍 용기사', 'dk2b', { lv: 20, m: ['combat', 50], quest: 'clan', b: { atk: 9, agi: 6, hp: 28 }, sk: { n: '번개 숨결', k: '번개', p: 2.5, mp: 18, pierce: 1 }, add: 'wings:1|aura:#7aa0e0', d: '구름을 부르는 숨결. 창 끝에 번개가 맺힌다.' })
+    N('dk3c', '푸른 용창병', 'dk2a', { lv: 20, m: ['combat', 45], quest: 'clan', b: { hp: 32, atk: 8, def: 6, agi: 4 }, sk: { n: '파도 창', k: '물', p: 2.3, mp: 14 }, add: 'aura:#4a8ac0', d: '물의 비늘을 두른 창병. 파도를 타고 내려온다.', art: 'img/art/race-dragonkin.png'}),
+    N('dk3d', '폭풍 용기사', 'dk2b', { lv: 20, m: ['combat', 50], quest: 'clan', b: { atk: 9, agi: 6, hp: 28 }, sk: { n: '번개 숨결', k: '번개', p: 2.5, mp: 18, pierce: 1 }, add: 'wings:1|aura:#7aa0e0', d: '구름을 부르는 숨결. 창 끝에 번개가 맺힌다.', art: 'img/art/race-dragonkin.png'})
   ]);
 
   /* ══ 어인족 ══════════════════════════════════ */
-  L('merfolk', '물가 전사', 'merfolk', 'img/btl/ghost.png', [
+  L('merfolk', '물가 전사', 'merfolk', 'img/art/race-merfolk.png', [
     N('mf1', '물가 전사', '', { b: { hp: 12, atk: 2, agi: 2 }, d: '물에서 나와 물가를 지키는 이. 오래 마른 곳에서는 힘이 준다.', sk: { n: '물 창', k: '물', p: 1.3, mp: 3 } }),
-    N('mf2a', '파도 창병', 'mf1', { lv: 8, m: ['combat', 18], b: { atk: 5, agi: 4 }, sk: { n: '파도 찌르기', k: '물', p: 1.8, mp: 6 }, add: 'aura:#4a8ac0', d: '파도를 등지고 창을 세운다. 물이 함께 밀려온다.' }),
-    N('mf2b', '심해 주술사', 'mf1', { lv: 8, m: ['gather', 18], b: { mp: 18, atk: 3 }, sk: { n: '소금 물결', k: '물', p: 1.6, mp: 8 }, add: 'aura:#5a9aa0|hood:#2a4a5a', d: '깊은 물의 노래를 부른다. 듣는 이는 물을 마신 듯하다.' }),
+    N('mf2a', '파도 창병', 'mf1', { lv: 8, m: ['combat', 18], b: { atk: 5, agi: 4 }, sk: { n: '파도 찌르기', k: '물', p: 1.8, mp: 6 }, add: 'aura:#4a8ac0', d: '파도를 등지고 창을 세운다. 물이 함께 밀려온다.', art: 'img/art/race-merfolk.png'}),
+    N('mf2b', '심해 주술사', 'mf1', { lv: 8, m: ['gather', 18], b: { mp: 18, atk: 3 }, sk: { n: '소금 물결', k: '물', p: 1.6, mp: 8 }, add: 'aura:#5a9aa0|hood:#2a4a5a', d: '깊은 물의 노래를 부른다. 듣는 이는 물을 마신 듯하다.', art: 'img/art/race-merfolk.png'}),
     N('mf3a', '산호 수호장', 'mf2a', { lv: 20, m: ['combat', 55], trial: '산호 시험', b: { hp: 38, atk: 8, def: 8 }, sk: { n: '산호 벽', k: '물', p: 1.4, mp: 14, shield: 4 }, art: 'img/art/ev-coralguard.png', add: 's:1.18|aura:#d08a8a', d: '산호로 만든 갑옷. 부서져도 바다가 다시 붙여 준다.' }),
     N('mf3b', '심해 군주', 'mf2b', { lv: 20, m: ['gather', 55], trial: '심해 시험', b: { mp: 40, atk: 8 }, sk: { n: '심해의 손', k: '물', p: 2.7, mp: 22 }, art: 'img/art/ev-deeplord.png', add: 'crown:#c0c0a0|s:1.22|aura:#3a6a9a', d: '해구의 것이 이름을 부른다. 물밖에서도 발밑에 물이 고인다.' }),
-    N('mf3c', '노래하는 파도', 'mf2b', { lv: 20, m: ['gather', 45], quest: 'song', b: { mp: 32, agi: 6 }, sk: { n: '파도 노래', k: '물', p: 2.0, mp: 16, fear: 1 }, add: 'aura:#a0d0e0', d: '노래로 폭풍을 잠재운다. 배가 이 노래를 들으면 닻을 내린다.' })
+    N('mf3c', '노래하는 파도', 'mf2b', { lv: 20, m: ['gather', 45], quest: 'song', b: { mp: 32, agi: 6 }, sk: { n: '파도 노래', k: '물', p: 2.0, mp: 16, fear: 1 }, add: 'aura:#a0d0e0', d: '노래로 폭풍을 잠재운다. 배가 이 노래를 들으면 닻을 내린다.', art: 'img/art/race-merfolk.png'})
   ]);
 
   /* ══ 자동인형 ════════════════════════════════ */
