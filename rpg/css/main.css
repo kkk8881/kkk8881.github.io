@@ -2597,8 +2597,13 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 .btl2 .tgtmark{position:absolute;top:-14px;left:50%;transform:translateX(-50%);z-index:6;
   font-size:8.5px;font-weight:700;color:#ffe9d2;background:rgba(140,42,30,.92);border:1px solid rgba(255,150,110,.6);
   border-radius:3px;padding:1px 5px;white-space:nowrap;text-shadow:0 1px 2px #000}
-.btl2 .stagchip{position:absolute;top:-12px;left:50%;transform:translateX(-50%);z-index:5;
-  font-size:8px;color:#ffd9a0;background:rgba(60,26,12,.85);border:1px solid rgba(220,160,90,.5);border-radius:3px;padding:0 4px;white-space:nowrap}
+.btl2 .stagchip{position:absolute;top:auto;bottom:7%;right:-6px;left:auto;transform:none;z-index:6;
+  font-size:8px;color:#ffe6c0;background:rgba(60,26,12,.92);border:1px solid rgba(230,170,100,.7);border-radius:3px;padding:1px 4px;white-space:nowrap;
+  box-shadow:0 1px 3px rgba(0,0,0,.6);text-shadow:0 1px 2px #000}
+.btl2.multi .unit.foe .stagchip{right:-3px;bottom:6%;font-size:7.5px}
+/* 지원 아군: 내가 누르지 않아도 스스로 싸운다 */
+.btl2 .chip .auto{display:block;font-style:normal;font-size:7px;line-height:1.1;color:#9fd0c4;opacity:.95}
+.btl2 .chip.ally.guest{border-color:#3d5f57}
 
 /* 표적 줄 */
 .btl2 .btarget{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;padding:1px 0 2px}

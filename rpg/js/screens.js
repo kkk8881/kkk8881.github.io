@@ -333,7 +333,9 @@ ACT.bEnd = function () {
   if (G.hp <= 0) { G.hp = 1; G.place = 'village'; back = 'region'; }
   UI.battle = null;
   autoSave();
-  go(back === 'city' ? 'city' : back === 'tower' ? 'tower' : back === 'camp' ? 'camp' : 'region');
+  /* 전투가 붙기 전에 있던 화면으로 돌아간다 (마을로 튕기지 않는다) */
+  var BACK_OK = { region: 1, hunt: 1, field: 1, mine: 1, dun2: 1, dungeon: 1, map: 1, camp: 1, city: 1, tower: 1, evolve: 1, practice: 1, bigmap: 1 };
+  go(BACK_OK[back] ? back : 'region');
 };
 
 /* ── 사냥 선택 ─────────────────────────────── */

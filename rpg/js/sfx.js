@@ -61,6 +61,9 @@
     src.start(t0); src.stop(t0 + (o.dur || .18) + .03);
   }
 
+  /* 조금씩 높낮이를 섮어 같은 소리가 되풀이되지 않게 한다 */
+  function rj(p) { return 1 + (Math.random() * 2 - 1) * (p == null ? .06 : p); }
+
   var SOUNDS = {
     /* ── 전투 ── */
     slash: function (c) { hiss(c, { f: 2600, f2: 700, dur: .16, gain: .16, q: .8 }); tone(c, { f: 900, f2: 300, dur: .10, type: 'triangle', gain: .08 }); },
@@ -83,6 +86,114 @@
       [659, 784, 988, 1318].forEach(function (f, i) { tone(c, { f: f, dur: .28, at: i * .09, type: 'triangle', gain: .09 }); });
       hiss(c, { f: 2000, f2: 5000, dur: .4, gain: .04, q: 2 });
     },
+    /* ── 병장기(장착한 무기)별 타격 ──
+       같은 무기라도 높낮이를 조금씩 섮어 매번 같게 들리지 않는다. */
+    sword: function (c) {                                  /* 검: 날카로운 쇠 베기 */
+      var k = rj(.05);
+      hiss(c, { f: 2500 * k, f2: 650 * k, dur: .15, gain: .17, q: .85 });
+      tone(c, { f: 1850 * k, f2: 900 * k, dur: .17, type: 'triangle', gain: .055 });
+      tone(c, { f: 3400 * k, f2: 2200 * k, dur: .1, at: .02, type: 'sine', gain: .03 });
+    },
+    axe: function (c) {                                    /* 도끼: 묵직하게 쪼개기 */
+      var k = rj(.06);
+      hiss(c, { f: 1500 * k, f2: 320 * k, dur: .24, gain: .2, q: .7 });
+      tone(c, { f: 190 * k, f2: 70 * k, dur: .2, type: 'square', gain: .13, lp: 620 });
+      tone(c, { f: 760 * k, f2: 380 * k, dur: .12, at: .01, type: 'triangle', gain: .05 });
+    },
+    spear: function (c) {                                  /* 창: 빠른 찌르기 바람소리 */
+      var k = rj(.07);
+      hiss(c, { f: 3600 * k, f2: 1100 * k, dur: .1, gain: .15, q: 1.8 });
+      tone(c, { f: 1350 * k, f2: 620 * k, dur: .07, type: 'square', gain: .045 });
+    },
+    mace: function (c) {                                   /* 둔기·망치: 둔탁한 타격 */
+      var k = rj(.05);
+      tone(c, { f: 130 * k, f2: 52 * k, dur: .24, type: 'triangle', gain: .2, lp: 520 });
+      hiss(c, { f: 800 * k, f2: 180 * k, dur: .2, gain: .14, type: 'lowpass' });
+      tone(c, { f: 330 * k, f2: 210 * k, dur: .1, at: .02, type: 'sine', gain: .05 });
+    },
+    dagger: function (c) {                                 /* 단검: 짧고 빠른 스침 */
+      var k = rj(.09);
+      hiss(c, { f: 4200 * k, f2: 1900 * k, dur: .07, gain: .13, q: 2.4 });
+      tone(c, { f: 2300 * k, f2: 1400 * k, dur: .05, type: 'triangle', gain: .035 });
+    },
+    bow: function (c) {                                    /* 활: 시위 튕김 + 화살 날기 */
+      var k = rj(.06);
+      tone(c, { f: 260 * k, f2: 150 * k, dur: .1, type: 'sawtooth', gain: .1, lp: 1400 });
+      tone(c, { f: 780 * k, f2: 520 * k, dur: .07, at: .01, type: 'triangle', gain: .05 });
+      hiss(c, { f: 4300 * k, f2: 900 * k, dur: .2, at: .04, gain: .11, q: 2.2 });
+    },
+    shield: function (c) {                                 /* 방패: 단단한 쇠 울림 */
+      var k = rj(.05);
+      tone(c, { f: 640 * k, f2: 300 * k, dur: .12, type: 'square', gain: .1 });
+      tone(c, { f: 1180 * k, f2: 980 * k, dur: .26, at: .01, type: 'sine', gain: .05 });
+      hiss(c, { f: 5200 * k, f2: 2400 * k, dur: .1, gain: .09, q: 4 });
+    },
+    staff: function (c) {                                  /* 지팡이: 낮게 울리는 나무 소리 + 비술 */
+      var k = rj(.06);
+      tone(c, { f: 240 * k, f2: 120 * k, dur: .18, type: 'triangle', gain: .1, lp: 900 });
+      tone(c, { f: 620 * k, f2: 930 * k, dur: .22, at: .03, type: 'sine', gain: .06 });
+      hiss(c, { f: 2400 * k, f2: 5000 * k, dur: .24, at: .05, gain: .05, q: 3 });
+    },
+    /* ── 문 ── */
+    doorOpen: function (c) {                               /* 나무 문: 삐걱 열린다 */
+      tone(c, { f: 210 * rj(.05), f2: 290, dur: .34, type: 'sawtooth', gain: .045, lp: 1100 });
+      hiss(c, { f: 420, f2: 900, dur: .3, gain: .05, q: 2.2 });
+      tone(c, { f: 120, f2: 80, dur: .12, at: .3, type: 'triangle', gain: .07 });
+    },
+    doorClose: function (c) {                              /* 나무 문: 닫히고 쿵 */
+      hiss(c, { f: 380, f2: 160, dur: .16, gain: .06, q: 1.6 });
+      tone(c, { f: 130 * rj(.05), f2: 62, dur: .2, at: .1, type: 'triangle', gain: .12, lp: 520 });
+      tone(c, { f: 520, f2: 340, dur: .07, at: .1, type: 'square', gain: .04 });
+    },
+    gate: function (c) {                                   /* 성문: 무거운 문짝이 끌리고 철이 울린다 */
+      var k = rj(.04);
+      hiss(c, { f: 260 * k, f2: 620, dur: .55, gain: .08, q: 3 });
+      tone(c, { f: 88 * k, f2: 55, dur: .5, at: .16, type: 'sawtooth', gain: .12, lp: 420 });
+      tone(c, { f: 640 * k, f2: 420 * k, dur: .3, at: .5, type: 'triangle', gain: .06 });
+      tone(c, { f: 78 * k, f2: 46, dur: .3, at: .62, type: 'sine', gain: .12 });
+    },
+    /* ── 짐승·몬스터 울음 ── */
+    howl: function (c) {                                   /* 늑대: 길게 올라가는 울음 */
+      tone(c, { f: 300 * rj(.04), f2: 540, dur: .45, type: 'sawtooth', gain: .06, lp: 1300 });
+      tone(c, { f: 430, f2: 300, dur: .5, at: .4, type: 'sawtooth', gain: .05, lp: 1100 });
+      hiss(c, { f: 620, f2: 320, dur: .7, gain: .03, type: 'lowpass' });
+    },
+    growl: function (c) {                                  /* 으르렁 */
+      tone(c, { f: 105 * rj(.05), f2: 76, dur: .42, type: 'sawtooth', gain: .08, lp: 620 });
+      hiss(c, { f: 300, f2: 180, dur: .48, gain: .07, type: 'lowpass' });
+    },
+    snort: function (c) {                                  /* 멧돼지: 씩씩거림 */
+      hiss(c, { f: 820 * rj(.06), f2: 300, dur: .16, gain: .12, q: .8 });
+      hiss(c, { f: 700, f2: 260, dur: .15, at: .24, gain: .1, q: .8 });
+      tone(c, { f: 150, f2: 90, dur: .18, at: .02, type: 'square', gain: .05, lp: 700 });
+    },
+    roar: function (c) {                                   /* 곰·큰 짐승: 묵직한 포효 */
+      tone(c, { f: 145 * rj(.04), f2: 78, dur: .7, type: 'sawtooth', gain: .1, lp: 820 });
+      tone(c, { f: 220, f2: 105, dur: .6, at: .06, type: 'square', gain: .06, lp: 700 });
+      hiss(c, { f: 900, f2: 200, dur: .8, gain: .08, type: 'lowpass' });
+    },
+    chirp: function (c) {                                  /* 사슴·토끼·새 */
+      tone(c, { f: 2400 * rj(.07), f2: 3100, dur: .07, type: 'sine', gain: .05 });
+      tone(c, { f: 2800, f2: 2200, dur: .08, at: .11, type: 'sine', gain: .04 });
+    },
+    goblin: function (c) {                                 /* 고블린·오크: 거친 괴성 */
+      tone(c, { f: 520 * rj(.07), f2: 880, dur: .12, type: 'square', gain: .06, lp: 2500 });
+      tone(c, { f: 700, f2: 420, dur: .14, at: .12, type: 'sawtooth', gain: .06, lp: 2200 });
+      hiss(c, { f: 1800, f2: 900, dur: .3, gain: .05, q: 1.5 });
+    },
+    rumble: function (c) {                                 /* 용·거인: 낮은 울림 */
+      tone(c, { f: 68 * rj(.05), f2: 40, dur: 1.1, type: 'sine', gain: .16, lp: 320 });
+      tone(c, { f: 110, f2: 58, dur: .9, at: .1, type: 'triangle', gain: .08, lp: 420 });
+      hiss(c, { f: 280, f2: 90, dur: 1.2, gain: .06, type: 'lowpass' });
+    },
+    rattle: function (c) {                                 /* 해골: 뼈 부딪는 소리 */
+      for (var i = 0; i < 5; i++) tone(c, { f: 900 + Math.random() * 700, dur: .05, at: i * .06, type: 'square', gain: .04 });
+    },
+    wail: function (c) {                                   /* 유령: 긴 곡소리 */
+      tone(c, { f: 440 * rj(.05), f2: 220, dur: 1.0, type: 'sine', gain: .06 });
+      hiss(c, { f: 1200, f2: 400, dur: 1.1, gain: .05, q: 2 });
+    },
+
     /* ── 행동·이동 ── */
     step: function (c) { hiss(c, { f: 420, f2: 180, dur: .07, gain: .035, type: 'lowpass' }); },
     run: function (c) { hiss(c, { f: 620, f2: 220, dur: .08, gain: .05, type: 'lowpass' }); tone(c, { f: 120, f2: 70, dur: .07, gain: .04 }); },
@@ -119,6 +230,45 @@
     } catch (e) { }
   };
   window.sfxList = function () { return Object.keys(SOUNDS); };
+
+  /* 장착한 병장기 → 그 무기에 맞는 소리 이름 */
+  window.weaponSfxKey = function (which) {
+    var id = '';
+    try { id = (window.G && G.equip && G.equip[which || 'weapon']) || ''; } catch (e) { }
+    var it = (window.ITEMS && ITEMS[id]) || null;
+    if (!it) return '';
+    var kd = String(it.kind || ''), nm = String(it.name || ''), slot = String(it.slot2 || '');
+    /* 병장기·방패만. '검은 나무' 같은 재료는 걸러 낸다 */
+    if (!/무기|방패|병장기/.test(kd) && slot !== 'shield') return '';
+    if (/방패/.test(nm)) return 'shield';
+    if (/활|석궁/.test(nm)) return 'bow';
+    if (/창|폴암|할버드|미늘창|투창/.test(nm)) return 'spear';
+    if (/도끼/.test(nm)) return 'axe';
+    if (/망치|둔기|철퇴|곤봉|몽둥이|해머|메이스/.test(nm)) return 'mace';
+    if (/단검|비수|단도|나이프/.test(nm)) return 'dagger';
+    if (/지팡이|스태프|완드|홀/.test(nm)) return 'staff';
+    if (/검|세이버|카타나|레이피어|곡도/.test(nm)) return 'sword';
+    return 'slash';
+  };
+
+  /* 몬스터 그림 갈래 → 울음소리 */
+  var CRY = {
+    wolf: 'howl', fox: 'growl', cat: 'growl', seal: 'chirp', goat: 'chirp',
+    bear: 'roar', snowbear: 'roar', troll: 'roar', treant: 'rumble',
+    boar: 'snort', lizard: 'snort', frog: 'snort', slime: 'snort',
+    goblin: 'goblin', orc: 'goblin', human: 'goblin', bandit: 'goblin', raider: 'goblin', pirate: 'goblin', knight: 'goblin', wizard: 'goblin',
+    skeleton: 'rattle', graves: 'rattle', bug: 'rattle', crab: 'rattle', spider: 'rattle',
+    ghost: 'wail', spirit: 'wail', mask: 'wail', eye: 'wail', queen: 'wail', witch: 'wail', siren: 'wail', wisp: 'wail',
+    dragon: 'rumble', demon: 'rumble', golem: 'rumble', ruins: 'rumble', gargoyle: 'rumble',
+    serpent: 'growl', snake: 'growl',
+    deer: 'chirp', rabbit: 'chirp', bird: 'chirp', falcon: 'chirp', hare: 'chirp'
+  };
+  /* 짐승·몬스터의 울음: 그림 갈래로 고른다 */
+  window.sfxCry = function (art) {
+    var key = CRY[String(art || '').toLowerCase()] || 'growl';
+    window.sfx(key, { gain: .9 });
+    return key;
+  };
 
   /* 소리 켜기/끄기 */
   window.sfxOn = function () { return want(); };
@@ -177,12 +327,14 @@
       a[k] = function () { try { mk.apply(this, arguments); } catch (e) { } return old.apply(this, arguments); };
     }
     wrapAct('bAttack', function () {
-      var B = UI.battle, w0 = (G && ITEMS[G.equip.weapon]) || null;
-      var bow = w0 && /활/.test(w0.name);
-      sfx(bow ? 'arrow' : 'slash');
+      var key = (window.weaponSfxKey && weaponSfxKey('weapon')) || 'slash';
+      sfx(key);
       setTimeout(function () { sfx('hit', { gain: .7 }); }, 90);
     });
-    wrapAct('bGuard', function () { sfx('block'); });
+    wrapAct('bGuard', function () {
+      var has = (window.weaponSfxKey && (weaponSfxKey('shield') === 'shield' || weaponSfxKey('armor') === 'shield'));
+      sfx(has ? 'shield' : 'block');
+    });
     wrapAct('bCapture', function () { sfx('grapple'); });
     wrapAct('bFlee', function () { sfx('run'); });
     wrapAct('headStrike', function () { sfx('stab'); });
@@ -211,6 +363,43 @@
   }
   if (window.enemyTurn) {
     var _et = enemyTurn;
-    enemyTurn = function () { try { sfx('hit', { gain: .6 }); } catch (e) { } return _et.apply(this, arguments); };
+    enemyTurn = function () {
+      try {
+        sfx('hit', { gain: .6 });
+        var B = UI.battle, f = B && (B.foes ? B.foes[B.target] : B.foe);
+        if (f && Math.random() < .25) window.sfxCry(f.art || f.id);
+      } catch (e) { }
+      return _et.apply(this, arguments);
+    };
+  }
+  /* 전투가 붙을 때 그 짐승의 울음 */
+  if (window.startBattle) {
+    var _sb = window.startBattle;
+    window.startBattle = function (id) {
+      var r = _sb.apply(this, arguments);
+      try {
+        var m = window.MON && MON[id];
+        if (UI.battle && UI.battle.raidSide) { /* 습격은 무리의 괴성 */ }
+        window.sfxCry((m && m.art) || id);
+      } catch (e) { }
+      return r;
+    };
+  }
+  /* 문을 열고 닫고, 성문을 드나들 때 */
+  if (window.go) {
+    var _go = window.go;
+    window.go = function (v) {
+      var was = (window.UI && UI.view) || '';
+      var r = _go.apply(this, arguments);
+      try {
+        if (v !== was) {
+          if (v === 'inside') sfx(UI && UI.insideKind === 'gate' ? 'gate' : 'doorOpen');
+          else if (was === 'inside') sfx('doorClose');
+          else if (v === 'region' && (was === 'hunt' || was === 'field' || was === 'map')) sfx('gate');
+          else if ((v === 'hunt' || v === 'field') && was === 'region') sfx('gate');
+        }
+      } catch (e) { }
+      return r;
+    };
   }
 })();

@@ -64,7 +64,17 @@
     var arr = corpses();
     if (arr.length >= 6) arr.shift();
     arr.push({ id: 'c' + Date.now().toString(36), mon: monId, name: m ? m.name : '짐승', x: x, y: y, day: G.day, taken: {} });
-    return arr[arr.length - 1];
+    var c = arr[arr.length - 1];
+    /* 이미 들판이 떠 있으면 그 자리에 바로 세운다 (다시 열 때까지 기다리지 않는다) */
+    try {
+      var sc = (window.ISO && ISO.scene) ? ISO.scene() : null;
+      if (sc && sc.items && UI.view === 'hunt') {
+        var it = null;
+        corpseItems().forEach(function (x2) { if (x2.corpse === c) it = x2; });
+        if (it) sc.items.push(it);
+      }
+    } catch (e) { }
+    return c;
   };
   window.corpseItems = function () {
     /* 들판에 세울 사체 그림: 가까운 짐승 그림을 눕혀 둔다 */
@@ -162,14 +172,17 @@
     ACT.bEnd = function () {
       var B = UI.battle;
       var foe = B && B.foe ? B.foe.id : '';
+      var back = B && B.back;
       var won = !!(G && G.hp > 0 && (!window.aliveFoes || !aliveFoes().length));
-      var view = UI.view;
+      /* 들판에서 싸웠으면 그 자리에 사체를 남긴다 (전투 화면에서는 view가 'battle'이다) */
+      var inField = (back === 'hunt' || UI.view === 'hunt');
       var place = G ? G.place : '';
       var r = _end.apply(this, arguments);
-      if (won && foe && (view === 'hunt' || view === 'region') && MON[foe]) {
+      if (won && foe && inField && MON[foe]) {
         try {
-          var p = (UI.hfPos && UI.hfPos['hf|' + place]) || null;
-          var x = p ? p.x + (Math.random() - .5) : 20, y = p ? p.y + (Math.random() - .5) : 20;
+          var sc0 = (window.ISO && ISO.scene && UI.view === 'hunt') ? ISO.scene() : null;
+          var p = (sc0 && sc0.party) ? { x: sc0.party.x, y: sc0.party.y } : ((UI.hfPos && UI.hfPos['hf|' + place]) || null);
+          var x = p ? p.x + (Math.random() - .5) * 1.6 : 20, y = p ? p.y + (Math.random() - .5) * 1.6 : 20;
           corpseAdd(foe, x, y);
           toast('쓰러진 ' + (MON[foe].name || '짐승') + '이(가) 그 자리에 남았다 · 짚으면 벗기고 뒤질 수 있다');
         } catch (e) { }

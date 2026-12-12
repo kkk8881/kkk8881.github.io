@@ -409,6 +409,7 @@
         if (d < 7.2 && !it.hunt) {
           it.hunt = 1;
           toast(nameOf(it.id) + '이(가) 기척을 느끼고 달려든다');
+          try { if (window.sfxCry) sfxCry((window.MON && MON[it.id] && MON[it.id].art) || it.id); } catch (e) { }
         }
         if (it.hunt && d > 0.9) {
           var sp = (it.spd || 1.7) * dt;

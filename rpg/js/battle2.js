@@ -32,15 +32,25 @@
       }
     }
     if (B.deployed) box.classList.remove('deploying');
-    // 동료 개인 턴
+    // 동료 개인 턴: 내가 고용한 동료만 손으로 움직인다. 지원 아군은 저희끼리 싸운다.
     if (B.allies && B.allies.length && !B.done) {
+      var own = [], guests = [];
+      B.allies.forEach(function (a, i) { (a.kind === 'guest' ? guests : own).push({ a: a, i: i }); });
       var row = document.createElement('div');
       row.className = 'btlhud';
-      row.innerHTML = '<div class="row between"><b style="font-size:12.5px;color:#f0dcae">동료 차례</b><span class="small">한 명씩 골라 움직인다</span></div>' +
-        '<div class="grid3 mt6">' + B.allies.map(function (a, i) {
-          return '<button class="btn sm' + (a.hp <= 0 ? ' ghost' : '') + '" onclick="A(\'allyAct\',' + i + ')">' + esc(a.name) + '<br><span class="small">' + Math.max(0, Math.round(a.hp)) + '/' + Math.round(a.hpMax) + '</span></button>';
-        }).join('') + '</div>';
-      box.insertBefore(row, box.firstChild);
+      var h2 = '';
+      if (own.length) {
+        h2 += '<div class="row between"><b style="font-size:12.5px;color:#f0dcae">동료 차례</b><span class="small">한 명씩 골라 움직인다</span></div>' +
+          '<div class="grid3 mt6">' + own.map(function (o) {
+            var a = o.a;
+            return '<button class="btn sm' + (a.hp <= 0 ? ' ghost' : '') + '" onclick="A(\'allyAct\',' + o.i + ')">' + esc(a.name) + '<br><span class="small">' + Math.max(0, Math.round(a.hp)) + '/' + Math.round(a.hpMax) + '</span></button>';
+          }).join('') + '</div>';
+      }
+      if (guests.length) {
+        h2 += '<div class="small mt6">지원 아군 · ' + guests.map(function (o) { return esc(o.a.name); }).join(' · ') + ' · 스스로 싸운다</div>';
+      }
+      row.innerHTML = h2;
+      if (h2) box.insertBefore(row, box.firstChild);
     }
     // 결과: 모두 수리
     if (B.done && B.won) {

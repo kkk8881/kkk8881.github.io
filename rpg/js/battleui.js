@@ -123,7 +123,34 @@
   /* ── 상태 ─────────────────────────────────────────── */
   function busy() {
     var B = UI.battle;
-    return !!(B && (B._pendingEnemy || B._pendingFoe));
+    return !!(B && (B._pendingEnemy || B._pendingFoe || B._guestBusy));
+  }
+  /* 지원 아군(마을 경비병·순찰병처럼 고용한 동료가 아닌 사람)은
+     내 손을 기다리지 않고 저희끼리 적을 골라 싸운다. */
+  function guestWaiting() {
+    var B = UI.battle;
+    if (!B || B.done) return [];
+    return (B.allies || []).filter(function (a) { return a.kind === 'guest' && a.hp > 0 && !a.acted; });
+  }
+  function guestActOnce() {
+    var B = UI.battle; if (!B || B.done) return null;
+    var left = guestWaiting(); if (!left.length) return null;
+    var a = left[0];
+    a.acted = 1; B.deployed = 1;
+    var pool = (window.aliveFoes ? aliveFoes() : (B.foes || []).filter(function (f) { return f.hp > 0; }));
+    if (!pool.length) return a.name;
+    /* 가장 약한 적부터, 가끔은 아무나 고른다 */
+    var tf = pool.slice().sort(function (x, y) { return x.hp - y.hp; })[Math.random() < .7 ? 0 : Math.floor(Math.random() * pool.length)] || pool[0];
+    var fi = (B.foes || []).indexOf(tf);
+    if (fi >= 0) B.target = fi;
+    if (a.hp <= a.maxHp * .35 && Math.random() < .35) {
+      pushLog(a.name + '이(가) 방패를 세우고 몸을 지킨다.', 'me');
+    } else {
+      var d = Math.max(1, Math.round((a.atk * 1.05 - tf.def * .4) * (0.9 + Math.random() * .2)));
+      hurtFoe(d);
+      pushLog(a.name + '이(가) ' + tf.name + '을(를) 스스로 공격했다 · ' + d + ' 피해', 'me');
+    }
+    return a.name;
   }
   function moraleOf(B) {
     var alive = 1 + (B.allies || []).filter(function (a) { return a.hp > 0; }).length;
@@ -165,10 +192,12 @@
     var chips = [];
     chips.push('<span class="chip me on" title="내 차례"><i class="mini"><img src="' + (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png') + '" alt=""></i><b>나</b></span>');
     (B.allies || []).forEach(function (a, i) {
-      var canAct = B.waiting && !B.done && a.hp > 0 && !a.acted;
-      chips.push('<span class="chip ally' + (a.hp <= 0 ? ' dead' : (a.acted ? ' done' : '')) + (canAct ? ' todo' : '') + '"' +
+      var guest = a.kind === 'guest';
+      var canAct = !guest && B.waiting && !B.done && a.hp > 0 && !a.acted;
+      chips.push('<span class="chip ally' + (a.hp <= 0 ? ' dead' : (a.acted ? ' done' : '')) + (guest ? ' guest' : '') + (canAct ? ' todo' : '') + '"' +
         (canAct ? ' onclick="A(\'allyAct\',' + i + ')" title="' + esc(a.name) + '의 차례"' : '') + '>' +
-        '<i class="mini"><img src="' + allyFig(a, i) + '" alt=""></i><b>' + esc(a.name) + '</b></span>');
+        '<i class="mini"><img src="' + allyFig(a, i) + '" alt=""></i><b>' + esc(a.name) + '</b>' +
+        (guest && a.hp > 0 ? '<i class="auto">스스로</i>' : '') + '</span>');
     });
     (B.foes || [B.foe]).forEach(function (f, i) {
       var on = B.target === i;
@@ -381,7 +410,7 @@
       foeTags(B, NF, slotsN) +
 
       slots +
-      '<div class="bturn">' + (B.done ? '싸움 끝' : (B.waiting && !B.waitingSoft ? '동료 차례 · 누구를 움직일까' : '내 차례 · ' + (B.round || 1) + '번째 수')) + '</div>' +
+      '<div class="bturn">' + (B.done ? '싸움 끝' : (B._guestBusy ? '지원 아군이 스스로 싸운다' : (B.waiting && !B.waitingSoft ? '동료 차례 · 누구를 움직일까' : '내 차례 · ' + (B.round || 1) + '번째 수'))) + '</div>' +
       '<div class="bevchip">' + (B.ev ? '<b>' + esc(B.ev.n) + '</b> ' + (B.ev.cd <= 1 ? '이번 수' : B.ev.cd + '수 뒤') : '') + '</div>' +
       '</div></div>' +
       '<div class="btlpanel">' +
@@ -451,7 +480,23 @@
   window.turnEnd = function () {
     var B = UI.battle;
     if (!B || B.done) return;
-    var left = (B.allies || []).filter(function (a) { return a.hp > 0 && !a.acted; });
+    /* 지원 아군 차례: 누르지 않아도 한 사람씩 스스로 싸우고 다음으로 넘어간다 */
+    if (!B._guestBusy && guestWaiting().length) {
+      B._guestBusy = 1;
+      B.waiting = 0;
+      try { render(); } catch (e) { }
+      setTimeout(function () {
+        B._guestBusy = 0;
+        if (UI.battle !== B || B.done) return;
+        try { guestActOnce(); } catch (e) { }
+        if (window.aliveFoes && !aliveFoes().length) { try { winBattle(); } catch (e) { } return; }
+        try { render(); } catch (e) { }
+        window.turnEnd();
+      }, 420);
+      return;
+    }
+    if (B._guestBusy) return;
+    var left = (B.allies || []).filter(function (a) { return a.hp > 0 && !a.acted && a.kind !== 'guest'; });
     if (left.length && !B._allActed) {
       if (!B.waiting) {
         B.waiting = 1; B.waitingSoft = 1;
@@ -511,6 +556,7 @@
     if (busy()) { toast('아직 상대가 움직이는 중이다'); return; }
     var a = (B.allies || [])[i];
     if (!a || a.hp <= 0) { toast('그 동료는 쓰러졌다'); return; }
+    if (a.kind === 'guest') { toast(a.name + '은(는) 알아서 싸운다'); return; }
     if (a.acted) { toast('이번 수에 이미 움직였다'); return; }
     B.deployed = 1; a.acted = 1;
     var tf = (window.foeNow ? foeNow() : B.foe);

@@ -37,7 +37,8 @@
     if (back === 'practice') { go('practice'); return; }
     if (back === 'tower') { go('tower'); return; }
     if (back === 'city') { go('city'); return; }
-    go('region');
+    /* 그 밖에는 이미 ACT.bEnd가 전투 전 화면(들판·던전·광산·마을)으로 되돌렸다.
+       여기서 마을로 덮어쓰지 않는다. */
   };
 
   /* 첫 안내 */
