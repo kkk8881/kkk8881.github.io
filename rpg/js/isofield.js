@@ -781,7 +781,7 @@
       var it = sc.items[i];
       if (it.gone || !it.label) continue;
       var d = Math.hypot(it.x - p.x, it.y - p.y);
-      if (d > 13) continue;
+      if (d > 8.5) continue;
       var pos = toScreen(sc, it.x, it.y);
       var f = depthF(sc, pos.y);
       var hpx = pxOf(sc, (it.h || 1.5)) * f;
@@ -791,7 +791,7 @@
     for (var k = 0; k < shown.length; k++) {
       var sh = shown[k];
       if (boxes.some(function (b) { return Math.abs(b.x - sh.pos.x) < 90 && Math.abs(b.y - sh.pos.y) < 22; })) continue;
-      var alpha = clamp(1.25 - sh.d / 13, 0.15, 0.95);
+      var alpha = clamp(1.35 - sh.d / 8.5, 0.55, 0.98);
       var fs = sc.w < 520 ? 10.5 : 11.5;
       g.font = '600 ' + fs + 'px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
       var tw = g.measureText(sh.it.label).width;
