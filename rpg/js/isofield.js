@@ -2191,13 +2191,31 @@
 
   function walkToItem(sc, it) {
     var p = sc.party;
+    var stand = (it.stand || 1.5);
     var dx = p.x - it.x, dy = p.y - it.y;
     var d = Math.hypot(dx, dy) || 1;
-    var stand = (it.stand || 1.5);
-    var tx = it.x + dx / d * stand, ty = it.y + dy / d * stand;
-    if (sc.mine && !walkableCell(sc, tx, ty)) { tx = it.x; ty = it.y + stand; }
+    var cands = [{ x: it.x + dx / d * stand, y: it.y + dy / d * stand }];
+    /* 나무에 둘러싸인 자리도 설 곳을 찾아간다 */
+    for (var a = 0; a < 8; a++) {
+      var ang = a / 8 * 6.2832;
+      cands.push({ x: it.x + Math.cos(ang) * stand, y: it.y + Math.sin(ang) * stand });
+    }
+    var best = null, bd = 1e9;
+    for (var i = 0; i < cands.length; i++) {
+      var c = cands[i];
+      var cx = clamp(c.x, 0.8, sc.W - 0.8), cy = clamp(c.y, 0.8, sc.H - 0.8);
+      if (solidAt(sc, cx, cy)) continue;
+      if (sc.mine && !walkableCell(sc, cx, cy)) continue;
+      var dd = Math.hypot(cx - p.x, cy - p.y);
+      if (dd < bd) { bd = dd; best = { x: cx, y: cy }; }
+    }
+    if (!best) {
+      var tx0 = it.x + dx / d * stand, ty0 = it.y + dy / d * stand;
+      if (sc.mine && !walkableCell(sc, tx0, ty0)) { tx0 = it.x; ty0 = it.y + stand; }
+      best = { x: tx0, y: ty0 };
+    }
     sc.pending = it;
-    sc.tx = clamp(tx, 0.8, sc.W - 0.8); sc.ty = clamp(ty, 0.8, sc.H - 0.8);
+    sc.tx = clamp(best.x, 0.8, sc.W - 0.8); sc.ty = clamp(best.y, 0.8, sc.H - 0.8);
   }
 
   /* ── 광산 칸 ────────────────────────────────── */
@@ -2341,6 +2359,7 @@
       rk.open = 1;
     },
     rockAt: function (i, j) { return S ? rockAt(S, i, j) : null; },
+    walkToItem: function (it) { if (S && it) { S.pending = it; walkToItem(S, it); } },
     ready: function () { return S ? !S.gateAt : true; },
     cellOf: function (x, y) { return S ? cellOf(S, x, y) : null; },
     walkable: function (x, y) { return S ? walkableCell(S, x, y) : false; }

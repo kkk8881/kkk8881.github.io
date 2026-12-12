@@ -967,12 +967,12 @@
   }
   ACT.hfGoItem = function (key) {
     var it = findItem(key); if (!it || !SCN) return;
+    if (window.ISO && ISO.walkToItem) { ISO.walkToItem(it); return; }
     var p = SCN.party, dx = p.x - it.x, dy = p.y - it.y, d = Math.hypot(dx, dy) || 1;
     var st = it.stand || 1.5;
     SCN.pending = it;
     SCN.tx = cl(it.x + dx / d * st, 1, SCN.W - 1);
     SCN.ty = cl(it.y + dy / d * st, 1, SCN.H - 1);
-    if (UI.view !== 'hunt' && UI.view !== 'region') { /* 화면 밖에서 부르면 화면을 연다 */ }
   };
   function talk(it) {
     if (window.npcOpen) {
