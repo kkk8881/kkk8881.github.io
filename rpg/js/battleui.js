@@ -23,6 +23,7 @@
   };
   function monFig(art) { return 'img/btl/' + (FIG[art] || 'raider') + '.png'; }
   function allyFig(a, i) {
+    if (a && a.fig) return a.fig;
     if (a && a.kind === 'beast') return 'img/btl/wolf.png';
     if (a && a.kind === 'slave') return 'img/btl/' + (FIG[a.sp] || 'raider') + '.png';
     var nm = (a && a.name) || '';
