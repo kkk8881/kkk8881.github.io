@@ -342,7 +342,7 @@
       if (side === 'guard') {
         startBattle(lead, { back: UI.view === 'region' ? 'region' : 'hunt', raidSide: 'guard' });
         if (UI.battle) {
-          UI.battle.foe.name = nameOf(lead) + ' 무리';
+          window.btlRaidTitle && btlRaidTitle(nameOf(lead) + ' 무리');
           UI.battle.raidSide = 'guard';
           UI.battle.allies.push({ kind: 'guest', id: 'rg1', name: GW, hp: 54, maxHp: 54, atk: 12, def: 5, fig: GS });
           UI.battle.allies.push({ kind: 'guest', id: 'rg2', name: GW, hp: 54, maxHp: 54, atk: 12, def: 5, fig: GS });
@@ -350,7 +350,7 @@
       } else {
         startBattle('guard', { back: UI.view === 'region' ? 'region' : 'hunt', raidSide: 'mob' });
         if (UI.battle) {
-          UI.battle.foe.name = '마을 경비병 무리';
+          window.btlRaidTitle && btlRaidTitle('마을 경비병 무리', 'human');
           UI.battle.foe.art = 'human';
           UI.battle.raidSide = 'mob';
           UI.battle.allies.push({ kind: 'guest', id: 'rm1', name: nameOf(lead), hp: 46, maxHp: 46, atk: 11, def: 3, fig: figOf(lead) });
@@ -1039,7 +1039,7 @@
     try {
       startBattle('guard', { back: UI.view === 'region' ? 'region' : 'hunt', raidSide: 'mob' });
       if (UI.battle) {
-        UI.battle.foe.name = '마을 경비병 무리';
+        window.btlRaidTitle && btlRaidTitle('마을 경비병 무리', 'human');
         UI.battle.foe.art = 'human';
         UI.battle.allies.push({ kind: 'guest', id: 'mk1', name: '내 무리', hp: 44, maxHp: 44, atk: 10, def: 3, fig: figOf(MON && G.monster && G.monster.art ? G.monster.art : 'goblin') });
       }
@@ -1142,7 +1142,7 @@
     if (how === 'force') {
       try {
         startBattle('bandit', { back: 'hunt' });
-        if (UI.battle && UI.battle.foe) { UI.battle.foe.name = '성문 경비병 무리'; }
+        if (UI.battle && UI.battle.foe) { window.btlRaidTitle && btlRaidTitle('성문 경비병 무리', 'human'); }
         if (UI.battle) UI.battle.passKey = key;
         if (window.moralInit) { var m = moralInit(); m.wanted = Math.min(5, m.wanted + 1); m.bounty = (m.bounty || 0) + 20; }
         G.flags.wanted = 1;
@@ -1164,7 +1164,7 @@
       if (side === 'guard') {
         startBattle('bandit', { back: 'hunt' });
         if (UI.battle) {
-          UI.battle.foe.name = '강도단 무리';
+          window.btlRaidTitle && btlRaidTitle('강도단 무리');
           UI.battle.sideChoice = 'guard';
           UI.battle.allies.push({ kind: 'guest', id: 'g1', name: '마을 경비병', hp: 52, maxHp: 52, atk: 11, def: 4, fig: 'img/btl/ally-guard.png' });
           UI.battle.allies.push({ kind: 'guest', id: 'g2', name: '마을 경비병', hp: 52, maxHp: 52, atk: 11, def: 4, fig: 'img/btl/ally-guard.png' });
@@ -1172,7 +1172,7 @@
       } else {
         startBattle('bandit', { back: 'hunt' });
         if (UI.battle) {
-          UI.battle.foe.name = '마을 경비병 무리';
+          window.btlRaidTitle && btlRaidTitle('마을 경비병 무리', 'human');
           UI.battle.foe.art = 'human';
           UI.battle.sideChoice = 'raid';
           UI.battle.allies.push({ kind: 'guest', id: 'r1', name: '강도', hp: 46, maxHp: 46, atk: 10, def: 2, fig: 'img/btl/raider.png' });

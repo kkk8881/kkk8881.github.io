@@ -181,6 +181,30 @@
 
   /* ── 땅·길·장식 ─────────────────────────────── */
   /* 들판 바닥은 밝은 낮 천(-d)을 깔고, 밤·저녁은 빛 처리에서 어둡게 만든다 */
+  /* 바닥 결: 종족 실내까지 같은 표를 쓴다 */
+  function paveTex(kind) {
+    if (kind === 'dirt') return 'img/iso/pave-dirt.jpg';
+    if (kind === 'plank') return 'img/iso/planks.jpg';
+    if (kind === 'stone') return 'img/iso/wallstone.jpg';
+    if (kind === 'hide') return 'img/iso/tex-hide.jpg';
+    if (kind === 'leaf') return 'img/iso/tex-leaf.jpg';
+    if (kind === 'obsidian') return 'img/iso/tex-obsidian.jpg';
+    if (kind === 'bone') return 'img/iso/tex-bone.jpg';
+    if (kind === 'ship') return 'img/iso/planks.jpg';
+    return 'img/iso/pave-cobble.jpg';
+  }
+  function paveTint(kind) {
+    if (kind === 'dirt') return 'rgba(104,86,62,.98)';
+    if (kind === 'plank') return 'rgba(88,64,40,.98)';
+    if (kind === 'stone') return 'rgba(88,82,72,.98)';
+    if (kind === 'hide') return 'rgba(86,62,42,.98)';
+    if (kind === 'leaf') return 'rgba(52,68,38,.98)';
+    if (kind === 'obsidian') return 'rgba(42,40,46,.98)';
+    if (kind === 'bone') return 'rgba(72,66,54,.98)';
+    if (kind === 'ship') return 'rgba(84,60,38,.98)';
+    return 'rgba(98,92,84,.98)';
+  }
+
   var TEXALIAS = { steppe: 'grass', plains: 'grass', sand: 'dirt', ruin: 'dirt', coast: 'dirt', ash: 'dirt', stone: 'dirt', temple: 'dirt' };
   function groundTex(terr, dark) {
     var t = TEXALIAS[terr] || terr;
@@ -310,7 +334,7 @@
     if (sc.tx != null) {
       var dx = sc.tx - p.x, dy = sc.ty - p.y;
       var d = Math.hypot(dx, dy);
-      var sp = p.speed * (sc.mount === 'horse' ? 2.1 : sc.mount === 'fly' ? 2.6 : sc.mount === 'cart' ? 0.85 : 1);
+      var sp = p.speed * (sc.mount === 'horse' ? 2.1 : sc.mount === 'fly' ? 2.6 : sc.mount === 'cart' ? 0.85 : 1) * (window.weightSpeedMul ? weightSpeedMul() : 1);
       if (d < 0.06) {
         p.x = sc.tx; p.y = sc.ty; sc.tx = null; sc.ty = null; p.moving = 0;
         if (sc.pending) { var it = sc.pending; sc.pending = null; if (sc.onItem) sc.onItem(it); }
@@ -543,10 +567,10 @@
       var gb = hexRgb(sc.base || '#6d7448');
       for (var ci = 0; ci < sc.pave.length; ci++) {
         var pv = sc.pave[ci];
-        var pim = img(pv.kind === 'dirt' ? 'img/iso/pave-dirt.jpg' : pv.kind === 'plank' ? 'img/iso/planks.jpg' : pv.kind === 'stone' ? 'img/iso/wallstone.jpg' : 'img/iso/pave-cobble.jpg');
+        var pim = img(paveTex(pv.kind));
         g.save();
         g.beginPath(); g.rect(pv.x, pv.y, pv.w, pv.h); g.clip();
-        g.fillStyle = pv.kind === 'dirt' ? 'rgba(104,86,62,.98)' : pv.kind === 'plank' ? 'rgba(88,64,40,.98)' : pv.kind === 'stone' ? 'rgba(88,82,72,.98)' : 'rgba(98,92,84,.98)';
+        g.fillStyle = paveTint(pv.kind);
         g.fillRect(pv.x, pv.y, pv.w, pv.h);
         if (pim && pim.__ok) {
           var PT = pv.kind === 'plank' ? 3.0 : 7.4;
@@ -1288,10 +1312,10 @@
       var gb = hexRgb(sc.base || '#6d7448');
       for (var ci = 0; ci < sc.pave.length; ci++) {
         var pv = sc.pave[ci];
-        var pim = img(pv.kind === 'dirt' ? 'img/iso/pave-dirt.jpg' : pv.kind === 'plank' ? 'img/iso/planks.jpg' : pv.kind === 'stone' ? 'img/iso/wallstone.jpg' : 'img/iso/pave-cobble.jpg');
+        var pim = img(paveTex(pv.kind));
         g.save();
         g.beginPath(); g.rect(pv.x, pv.y, pv.w, pv.h); g.clip();
-        g.fillStyle = pv.kind === 'dirt' ? 'rgba(104,86,62,.98)' : pv.kind === 'plank' ? 'rgba(88,64,40,.98)' : pv.kind === 'stone' ? 'rgba(88,82,72,.98)' : 'rgba(98,92,84,.98)';
+        g.fillStyle = paveTint(pv.kind);
         g.fillRect(pv.x, pv.y, pv.w, pv.h);
         if (pim && pim.__ok) {
           var PT = pv.kind === 'plank' ? 3.0 : 7.4;

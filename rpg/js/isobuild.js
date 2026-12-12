@@ -99,7 +99,18 @@
     orc_totem: { f: 'orc_totem.webp', span: 2.6 },
     bone_hut: { f: 'bone_hut.webp', k: .9 }, skull_totem: { f: 'skull_totem.webp', span: 2.8 },
     bone_gate: { f: 'bone_gate.webp', k: .78, span: 9.2, k: 1 }, monster_pit: { f: 'monster_pit.webp', span: 7.6 },
-    free_gate: { f: 'free_gate.webp', k: .78, span: 9.4, k: 1 }
+    free_gate: { f: 'free_gate.webp', k: .78, span: 9.4, k: 1 },
+    /* ── 종족 실내 살림 ── */
+    bone_pile: { f: 'bone_pile.webp', span: 2.0 },
+    hide_rug: { f: 'hide_rug.webp', span: 2.7 },
+    leaf_bed: { f: 'leaf_bed.webp', span: 2.6 },
+    spirit_lamp: { f: 'spirit_lamp.webp', span: 1.1 },
+    dwarf_furnace: { f: 'dwarf_furnace.webp', span: 3.4 },
+    captain_desk: { f: 'captain_desk.webp', span: 2.6 },
+    hammock: { f: 'hammock.webp', span: 2.6 },
+    trophy_rack: { f: 'trophy_rack.webp', span: 2.2 },
+    cauldron: { f: 'cauldron.webp', span: 1.6 },
+    monster_tent: { f: 'monster_tent.webp', span: 5.4 }
   };
   function townImg(t) {
     var e = TOWN[t]; if (!e) return null;
@@ -131,6 +142,10 @@
     var hpx = wpx * im.naturalHeight / im.naturalWidth;
     var bx = pos.x + ((w || 0) - (d || 0)) * AX * S * .5 + (e.dx || 0) * S * k;
     var by = pos.y + (e.dy || 0) * S;
+    if (!isFinite(wpx) || !isFinite(hpx) || !isFinite(bx) || !isFinite(by) || wpx <= 0) {
+      if (!window.__townWarn || window.__townWarn < 6) { window.__townWarn = (window.__townWarn || 0) + 1; console.warn('town draw skipped', t, w, d, S, pos && pos.x, pos && pos.y); }
+      return true;
+    }
     /* 바닥 그늘: 그림이 땅에 붙어 보이게 */
     var sr = wpx * (e.spread || .34);
     var gr = g.createRadialGradient(bx, by - hpx * .01, 0, bx, by - hpx * .01, sr);
@@ -144,6 +159,14 @@
     g.drawImage(im, bx - wpx * .5, by - hpx, wpx, hpx);
     return true;
   }
+
+  /* ── 벽·바닥 천 조각: 종족마다 다른 결 ──────────── */
+  var WALLTEX = {
+    stone: 'img/iso/wallstone.jpg', plank: 'img/iso/planks.jpg', plaster: 'img/iso/plaster.jpg',
+    hide: 'img/iso/tex-hide.jpg', leaf: 'img/iso/tex-leaf.jpg', obsidian: 'img/iso/tex-obsidian.jpg',
+    bone: 'img/iso/tex-bone.jpg', ship: 'img/iso/planks.jpg'
+  };
+  window.ISOTEX = WALLTEX;
 
   /* ── 건물 한 채를 천에 구워 둔다 ───────────────────── */
   function bake(sc, b, S, dpr, light) {
@@ -519,7 +542,7 @@
       var g2 = cv.getContext('2d');
       g2.setTransform(dpr, 0, 0, dpr, -minX * dpr, -minY * dpr);
       qfill(g2, [P(-.1, -.1, 0), P(len + .1, -.1, 0), P(len + .1, th + .1, 0), P(-.1, th + .1, 0)], 'rgba(14,10,6,.22)');
-      var st = img(b.tex === 'plank' ? 'img/iso/planks.jpg' : b.inner && b.tex !== 'stone' ? 'img/iso/plaster.jpg' : 'img/iso/wallstone.jpg');
+      var st = img(WALLTEX[b.tex] || 'img/iso/wallstone.jpg');
       var rep = b.inner ? 2.2 : 3.1;
       tex(g2, [P(0, 0, hh), P(len, 0, hh), P(len, th, hh), P(0, th, hh)], st, len / rep, th / rep);
       shadeQuad(g2, [P(0, 0, hh), P(len, 0, hh), P(len, th, hh), P(0, th, hh)], '#efe2c4', .12);

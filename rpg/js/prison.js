@@ -77,9 +77,14 @@
     try { unlockAch('slavemaster'); } catch (e) { }
     try { questProgress('slave', '', 1); } catch (e) { }
     pushLog('『' + f.name + '』을(를) 사로잡았다!', 'sys');
-    f.hp = 0;
-    B.foeStagger = 0;
-    try { if (typeof winBattle === 'function') winBattle(); } catch (e) { }
+    f.hp = 0; f.captured = 1; f.down = true;
+    if (window.aliveFoes && aliveFoes().length) {
+      pushLog('남은 적 ' + aliveFoes().length + '명과 계속 싸운다.', 'sys');
+      if (window.foePickNext) foePickNext();
+      try { if (typeof turnEnd === 'function') turnEnd(); } catch (e) { }
+    } else {
+      try { if (typeof winBattle === 'function') winBattle(); } catch (e) { }
+    }
     setTimeout(function () { captureMenu(rec.id); }, 420);
   };
 

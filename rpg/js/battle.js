@@ -1,22 +1,67 @@
 /* ── 전투 ─────────────────────────────────── */
 var BSTAT = { poison: ['중독', '독이 퍼진다'], burn: ['화상', '불티가 붙었다'], freeze: ['빙결', '얼어붙었다'], bleed: ['출혈', '피가 흐른다'] };
 
+/* ── 여럿이 싸운다: 적 하나가 아니라 적 여럿이 저마다 서서 ─────
+   저마다 위치·체력·방어구·차례를 가진다. 표적을 골라 때리고,
+   하나씩 쓰러뜨리며, 기진맥진한 개체를 골라 포박한다. */
+function packSizeOf(monId, base, opt) {
+  if (opt.count) return Math.max(1, Math.min(6, opt.count | 0));
+  if (opt.boss || opt.hunt) return 1;
+  if (opt.raidSide) return 3;
+  if ((base.rank || '일반') !== '일반') return 1;
+  var s = String(monId || '') + ' ' + String(base.art || '');
+  var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+  if (/wolf|bandit|raider|human|goblin|skeleton|pirate|guard|blacksmith|orc|smuggler/i.test(s)) return 2 + (h % 3);   /* 2~4 */
+  if (/bat|slime|bug|rat|frog|spider|wisp/i.test(s)) return 3 + (h % 3);                                            /* 3~5 */
+  return 1 + (h % 2);
+}
+/* 지역 난이도와 내 단계에 맞춘 적 단계: 초반 땅에 22단계가 튀어나오지 않는다 */
+function foeLevelFor(base, opt) {
+  var regLv = (window.REG && REG[G.place] && REG[G.place].lv) || 1;
+  var plv = G.level || 1;
+  var cap = Math.max(regLv, plv + 2);
+  cap = Math.min(cap, plv + 5);                                         /* 내 단계에서 너무 멀리 튀지 않는다 */
+  if (regLv <= 5) cap = Math.min(cap, Math.max(4, plv + 1));        /* 마을 주변·초반 땅: 1~4단계 */
+  if (opt.floor) cap = Math.max(cap, plv + 1 + opt.floor * 2);       /* 던전은 내려갈수록 강해진다 */
+  if (opt.boss) cap += 3;
+  if (opt.keepLv) cap = 999;
+  return Math.max(1, Math.min(base.lv || 1, cap));
+}
+
+function makeFoe(monId, base, opt, lvScale, lv, idx, count) {
+  var hp = Math.round(base.hp * lvScale * (opt.elite ? 1.4 : 1));
+  var atk = Math.round(base.atk * lvScale), def = Math.round(base.def * lvScale);
+  var pack = count > 1 ? (1 + (count - 1) * 0.22) : 1;
+  hp = Math.max(6, Math.round(hp / pack));
+  atk = Math.max(2, Math.round(atk / (1 + (count - 1) * 0.10)));
+  def = Math.max(0, Math.round(def / (1 + (count - 1) * 0.06)));
+  var armorMax = Math.max(2, Math.round(def * 2 + 4));
+  var nm = base.name;
+  if (count > 1) nm = base.name + ' ' + (idx + 1);
+  return {
+    id: monId, uid: 'f' + idx, name: nm, baseName: base.name, lv: lv, hp: hp, maxHp: hp,
+    atk: atk, def: def, agi: base.agi, moves: base.moves || [ATK('공격')], rank: base.rank || '일반',
+    capturable: base.capturable !== false, art: base.art, drops: base.drops || [],
+    exp: Math.max(1, Math.round(base.exp * lvScale)), gold: Math.max(1, Math.round(base.gold * lvScale)),
+    elem: base.elem, hunt: !!opt.hunt, floor: opt.floor || 0, family: base.family, heads: base.heads,
+    weak: base.weak, elemWeak: base.elemWeak || base.weak, behavior: base.behavior, regen: base.regen, rule: base.rule,
+    shaman: base.shaman, desc: base.desc, armor: armorMax, armorMax: armorMax,
+    stagger: 0, defending: 0, status: {}, next: null, captured: false, down: false,
+    posIdx: idx, total: count
+  };
+}
+
 function startBattle(monId, opt) {
   UI.btlArmorSeed = 1;
   opt = opt || {};
   var base = MON[monId];
   if (!base) { toast('몬스터를 찾지 못했다'); return; }
-  var lvScale = opt.floor ? 1 + opt.floor * 0.09 : 1;
-  var hp = Math.round(base.hp * lvScale * (opt.elite ? 1.4 : 1));
-  var foe = {
-    id: monId, name: opt.floor ? ('탑 ' + opt.floor + '층 · ' + base.name) : base.name, lv: base.lv + (opt.floor || 0),
-    hp: hp, maxHp: hp, atk: Math.round(base.atk * lvScale), def: Math.round(base.def * lvScale), agi: base.agi,
-    moves: base.moves || [ATK('공격')], rank: base.rank || '일반', capturable: base.capturable !== false,
-    art: base.art, drops: base.drops || [], exp: Math.round(base.exp * lvScale), gold: Math.round(base.gold * lvScale),
-    elem: base.elem, hunt: !!opt.hunt, floor: opt.floor || 0,
-    family: base.family, heads: base.heads, weak: base.weak, elemWeak: base.weak, behavior: base.behavior, regen: base.regen, rule: base.rule, shaman: base.shaman,
-    desc: base.desc
-  };
+  var n = packSizeOf(monId, base, opt);
+  var lv = foeLevelFor(base, opt);
+  var lvScale = (base.lv ? lv / base.lv : 1) * (opt.floor ? 1 + opt.floor * 0.0 : 1);
+  lvScale = Math.max(.18, lvScale);
+  var foes = [];
+  for (var fi = 0; fi < n; fi++) foes.push(makeFoe(monId, base, opt, lvScale, lv, fi, n));
   var allies = [];
   (G.party || []).forEach(function (id) {
     if (!COMPS[id]) return;
@@ -31,22 +76,68 @@ function startBattle(monId, opt) {
     var st = slaveStat(s), sp = SLAVESP[s.sp];
     allies.push({ kind: 'slave', id: s.id, name: slaveName(s), hp: Math.max(1, s.hp), maxHp: st.hp, atk: st.atk, def: st.def, sp: s.sp, loyalty: s.loyalty });
   });
-  UI.battle = {
-    foe: foe, log: [], round: 1, allies: allies, guard: 0, shield: 0,
-    status: {}, foeStatus: {}, mode: opt.mode || (opt.hunt ? 'hunt' : 'battle'),
-    boss: !!opt.boss, tower: opt.floor || 0, done: false, enraged: 0,
-    nextMove: null, foeDefending: 0,
-    foeArmor: Math.max(4, Math.round(Math.round(base.def * lvScale) * 2 + 4)), foeArmorMax: Math.max(4, Math.round(Math.round(base.def * lvScale) * 2 + 4)), reward: { exp: 0, gold: 0, items: [] }, back: opt.back || 'region',
-    turn: 0
+  var B = {
+    foes: foes, target: 0, log: [], round: 1, allies: allies, guard: 0, shield: 0,
+    status: {}, mode: opt.mode || (opt.hunt ? 'hunt' : 'battle'),
+    boss: !!opt.boss, tower: opt.floor || 0, done: false, enraged: 0, lost: false,
+    nextMove: null, reward: { exp: 0, gold: 0, items: [] }, back: opt.back || 'region',
+    turn: 0, packN: n, foeSum: base.name
   };
-  UI.battle.order = battleOrder();
-  UI.battle.nextMove = chooseMove(foe);
-  pushLog('『' + foe.name + '』이(가) 나타났다.', 'sys');
-  codexMon(foe.id);
+  /* B.foe 는 늘 지금 고른 표적을 가리킨다 (예전 전투 코드와도 맞물린다) */
+  Object.defineProperty(B, 'foe', { get: function () { return this.foes[this.target] || this.foes[0]; }, enumerable: true, configurable: true });
+  Object.defineProperty(B, 'foeStagger', {
+    get: function () { var f = this.foes[this.target]; return f ? f.stagger : 0; },
+    set: function (v) { var f = this.foes[this.target]; if (f) f.stagger = v; }, configurable: true
+  });
+  Object.defineProperty(B, 'foeArmor', {
+    get: function () { var f = this.foes[this.target]; return f ? f.armor : 0; },
+    set: function (v) { var f = this.foes[this.target]; if (f) f.armor = v; }, configurable: true
+  });
+  Object.defineProperty(B, 'foeArmorMax', {
+    get: function () { var f = this.foes[this.target]; return f ? f.armorMax : 1; },
+    set: function (v) { var f = this.foes[this.target]; if (f) f.armorMax = v; }, configurable: true
+  });
+  Object.defineProperty(B, 'foeStatus', {
+    get: function () { var f = this.foes[this.target]; return f ? f.status : {}; },
+    set: function (v) { var f = this.foes[this.target]; if (f) f.status = v; }, configurable: true
+  });
+  Object.defineProperty(B, 'foeDefending', {
+    get: function () { var f = this.foes[this.target]; return f ? f.defending : 0; },
+    set: function (v) { var f = this.foes[this.target]; if (f) f.defending = v; }, configurable: true
+  });
+  foes.forEach(function (f) { f.next = chooseMove(f); });
+  B.nextMove = foes[0].next;
+  UI.battle = B;
+  B.order = battleOrder();
+  pushLog(n > 1 ? '『' + base.name + '』 ' + n + '이(가) 나타났다.' : '『' + base.name + '』이(가) 나타났다.', 'sys');
+  codexMon(monId);
   G.hp = clamp(G.hp, 1, hpMax());
   G.stats.battles++;
   go('battle');
 }
+function aliveFoes() { var B = UI.battle; return B && B.foes ? B.foes.filter(function (f) { return f.hp > 0; }) : []; }
+function foeNow() {
+  var B = UI.battle; if (!B) return null;
+  if (!B.foes) return B.foe;
+  var f = B.foes[B.target];
+  if (f && f.hp > 0) return f;
+  for (var i = 0; i < B.foes.length; i++) if (B.foes[i].hp > 0) { B.target = i; return B.foes[i]; }
+  return f || B.foes[0];
+}
+function foePickNext() {
+  var B = UI.battle; if (!B || !B.foes) return;
+  for (var i = 0; i < B.foes.length; i++) if (B.foes[i].hp > 0) { B.target = i; return; }
+}
+window.foeNow = foeNow; window.aliveFoes = aliveFoes;
+/* 무리 전체의 이름을 한꺼번에 바꾼다 (습격·검문에서 '강도단 무리'처럼) */
+window.btlRaidTitle = function (name, art) {
+  var B = UI.battle; if (!B) return;
+  (B.foes || [B.foe]).forEach(function (f, i) {
+    f.shortName = name;
+    f.name = name + ((B.foes && B.foes.length > 1) ? ' ' + (i + 1) : '');
+    if (art) f.art = art;
+  });
+};
 function chooseMove(foe) {
   var pool = foe.moves && foe.moves.length ? foe.moves : [ATK('공격')];
   return pick(pool);
@@ -63,30 +154,37 @@ function foeMoveName() { return UI.battle && UI.battle.nextMove ? UI.battle.next
 function pAtk() { return eff().atk; }
 function pDef() { return eff().def; }
 function playerDmg() {
-  var e = eff(), B = UI.battle;
-  var spd = battleSpeed({ kind: 'player' }), fspd = battleSpeed({ kind: 'foe', agi: B.foe.agi });
+  var e = eff(), B = UI.battle, f = foeNow() || B.foe;
+  var spd = battleSpeed({ kind: 'player' }), fspd = battleSpeed({ kind: 'foe', agi: f.agi });
   var slow = clamp((fspd - spd) * .04, -.35, .55);
   var crit = chance(clamp(0.08 + (spd - fspd) * 0.012, 0.03, 0.35));
   var wpn = 0;
   Object.keys(G.equip || {}).forEach(function (k) { if (k === 'weapon') { var it = ITEMS[G.equip[k]]; if (it) wpn = (it.weight || 1); } });
-  var d = Math.max(1, Math.round((e.atk * 1.15 * (1 + slow) + wpn * 1.5 - B.foe.def * Math.max(.15, .6 - slow * .5)) * (0.9 + Math.random() * 0.2)));
+  var d = Math.max(1, Math.round((e.atk * 1.15 * (1 + slow) + wpn * 1.5 - f.def * Math.max(.15, .6 - slow * .5)) * (0.9 + Math.random() * 0.2)));
   if (crit) d = Math.round(d * 1.7);
   return { d: d, crit: crit, slow: slow, spd: spd, fspd: fspd };
 }
 function hurtFoe(d) {
   var B = UI.battle; if (!B) return;
-  if (B.foeDefending) { d = Math.max(1, Math.round(d * .5)); B.foeDefending = 0; }
-  if (B.foeArmorMax === undefined) { B.foeArmorMax = Math.max(4, Math.round(B.foe.def * 2 + 4)); B.foeArmor = B.foeArmorMax; }
-  if (B.foeArmor > 0) {
-    var ab = Math.min(B.foeArmor, d); B.foeArmor -= ab; d -= ab;
-    if (ab > 0) pushLog(B.foe.name + '의 방어구가 ' + ab + '을 받아냈다.', 'sys');
+  var f = foeNow(); if (!f) return;
+  var nm = f.name;
+  if (f.defending) { d = Math.max(1, Math.round(d * .5)); f.defending = 0; }
+  if (f.armorMax === undefined) { f.armorMax = Math.max(4, Math.round(f.def * 2 + 4)); f.armor = f.armorMax; }
+  if (f.armor > 0) {
+    var ab = Math.min(f.armor, d); f.armor -= ab; d -= ab;
+    if (ab > 0) pushLog(nm + '의 방어구가 ' + ab + '을 받아냈다.', 'sys');
   }
-  var before = B.foe.hp;
-  B.foe.hp = Math.max(0, B.foe.hp - d);
+  var before = f.hp;
+  f.hp = Math.max(0, f.hp - d);
   /* 크게 얻어맞거나 방어구가 부서지면 비틀거린다 (포박의 기회) */
-  if (B.foe.hp > 0 && (d >= B.foe.maxHp * .18 || (before > B.foe.maxHp * .32 && B.foe.hp <= B.foe.maxHp * .32))) {
-    B.foeStagger = Math.max(B.foeStagger || 0, 2);
-    if (!B.stagMsg) { B.stagMsg = 1; pushLog('『' + B.foe.name + '』이(가) 비틀거린다 · 지금 포박할 수 있다!', 'sys'); }
+  if (f.hp > 0 && (d >= f.maxHp * .18 || (before > f.maxHp * .32 && f.hp <= f.maxHp * .32))) {
+    f.stagger = Math.max(f.stagger || 0, 2);
+    pushLog('『' + nm + '』이(가) 비틀거린다 · 지금 포박할 수 있다!', 'sys');
+  }
+  if (f.hp <= 0) {
+    f.down = true;
+    pushLog('『' + nm + '』이(가) 쓰러졌다.' + (aliveFoes().length ? ' 남은 적 ' + aliveFoes().length + '명.' : ''), 'sys');
+    foePickNext();
   }
 }
 function battleWeight() {
@@ -113,8 +211,11 @@ function battleSpeed(u) {
 function battleOrder() {
   var B = UI.battle; if (!B) return [];
   var list = [{ name: '나', kind: 'player', spd: battleSpeed({ kind: 'player' }) }];
-  B.allies.forEach(function (a) { list.push({ name: a.name, kind: a.kind, spd: battleSpeed(a) }); });
-  list.push({ name: B.foe.name, kind: 'foe', spd: battleSpeed({ kind: 'foe', agi: B.foe.agi }) });
+  B.allies.forEach(function (a) { list.push({ name: a.name, kind: a.kind, spd: battleSpeed(a), uid: a.id }); });
+  (B.foes || [B.foe]).forEach(function (f, i) {
+    if (f.hp <= 0) return;
+    list.push({ name: f.name, kind: 'foe', spd: battleSpeed({ kind: 'foe', agi: f.agi }), uid: f.uid || i });
+  });
   list.sort(function (a, b) { return b.spd - a.spd; });
   return list;
 }
@@ -124,93 +225,100 @@ function battleOrderHtml() {
 }
 function turnEnd() {
   var B = UI.battle; if (!B || B.done) return;
-  if (B.foeStagger > 0) { B.foeStagger -= 1; if (B.foeStagger <= 0) B.stagMsg = 0; }
+  (B.foes || []).forEach(function (f) { if (f.stagger > 0) { f.stagger -= 1; } });
   // 아군: 민첩·무게·상태로 순서를 정한다
   B.order = battleOrder();
   var allies = B.allies.slice().sort(function (a, b) { return battleSpeed(b) - battleSpeed(a); });
   var slowest = allies.length ? battleSpeed(allies[allies.length - 1]) : 1;
   allies.forEach(function (a) {
-    if (a.hp <= 0 || B.foe.hp <= 0) return;
+    if (a.hp <= 0 || !aliveFoes().length) return;
     var spd = battleSpeed(a);
     if (spd < slowest * .7 && chance(.3)) { pushLog(a.name + '은(는) 느려서 이번 판을 거른다.', 'sys'); return; }
     var acts = (spd > slowest * 1.8 && a.kind === 'comp') ? 2 : 1;
-    for (var act = 0; act < acts && B.foe.hp > 0; act++) {
-    if (act === 1) pushLog(a.name + '이(가) 빠르게 한 번 더 움직인다!', 'me');
-    if (a.kind === 'comp') {
-      var d = Math.max(1, Math.round((a.atk * 1.1 - B.foe.def * .5) * (0.9 + Math.random() * .2)));
-      hurtFoe(d);
-      pushLog(a.name + '의 공격! ' + B.foe.name + '에게 ' + d + ' 피해.', 'me');
-    } else if (a.kind === 'beast') {
-      if (a.hunger < 15 && chance(.4)) { pushLog(a.name + '이(가) 배고파서 말을 듣지 않는다.', 'sys'); return; }
-      if (a.mood < 25 && chance(.25)) { pushLog(a.name + '이(가) 기분이 나빠 돌아선다.', 'sys'); return; }
-      var d2 = Math.max(1, Math.round((a.atk - B.foe.def * .4) * (0.9 + Math.random() * .2)));
-      hurtFoe(d2);
-      pushLog(a.name + '이(가) ' + (BEASTSP[a.sp] ? BEASTSP[a.sp].skill : '공격') + '! ' + d2 + ' 피해.', 'beast');
-    } else if (a.kind === 'slave') {
-      if (a.loyalty < 25 && chance(.4)) { pushLog(a.name + '이(가) 명령을 거부한다.', 'sys'); return; }
-      var sp = SLAVESP[a.sp] || {}, d3 = Math.max(1, Math.round((a.atk * (sp.skillPower || 1.1) - B.foe.def * .4) * (0.9 + Math.random() * .2)));
-      hurtFoe(d3);
-      pushLog(a.name + '이(가) ' + (sp.skill || '공격') + '! ' + d3 + ' 피해.', 'me');
-      if (sp.status === 'poison') { B.foeStatus.poison = Math.max(B.foeStatus.poison || 0, 2); }
-      if (sp.status === 'freeze' && chance(.4)) { B.foeStatus.freeze = 1; }
-      if (sp.status === 'burn') { B.foeStatus.burn = Math.max(B.foeStatus.burn || 0, 2); }
-      if (sp.drain) { a.hp = Math.min(a.maxHp, a.hp + Math.round(d3 * .5)); }
-    }
+    for (var act = 0; act < acts && aliveFoes().length; act++) {
+      if (act === 1) pushLog(a.name + '이(가) 빠르게 한 번 더 움직인다!', 'me');
+      var tf = foeNow(); if (!tf) break;
+      var tnm = tf.name;
+      if (a.kind === 'comp') {
+        var d = Math.max(1, Math.round((a.atk * 1.1 - tf.def * .5) * (0.9 + Math.random() * .2)));
+        hurtFoe(d);
+        pushLog(a.name + '의 공격! ' + tnm + '에게 ' + d + ' 피해.', 'me');
+      } else if (a.kind === 'guest') {
+        var dg = Math.max(1, Math.round((a.atk - tf.def * .4) * (0.9 + Math.random() * .2)));
+        hurtFoe(dg);
+        pushLog(a.name + '의 공격! ' + tnm + '에게 ' + dg + ' 피해.', 'me');
+      } else if (a.kind === 'beast') {
+        if (a.hunger < 15 && chance(.4)) { pushLog(a.name + '이(가) 배고파서 말을 듣지 않는다.', 'sys'); return; }
+        if (a.mood < 25 && chance(.25)) { pushLog(a.name + '이(가) 기분이 나빠 돌아선다.', 'sys'); return; }
+        var d2 = Math.max(1, Math.round((a.atk - tf.def * .4) * (0.9 + Math.random() * .2)));
+        hurtFoe(d2);
+        pushLog(a.name + '이(가) ' + (BEASTSP[a.sp] ? BEASTSP[a.sp].skill : '공격') + '! ' + tnm + '에게 ' + d2 + ' 피해.', 'beast');
+      } else if (a.kind === 'slave') {
+        if (a.loyalty < 25 && chance(.4)) { pushLog(a.name + '이(가) 명령을 거부한다.', 'sys'); return; }
+        var sp = SLAVESP[a.sp] || {}, d3 = Math.max(1, Math.round((a.atk * (sp.skillPower || 1.1) - tf.def * .4) * (0.9 + Math.random() * .2)));
+        hurtFoe(d3);
+        pushLog(a.name + '이(가) ' + (sp.skill || '공격') + '! ' + tnm + '에게 ' + d3 + ' 피해.', 'me');
+        if (sp.status === 'poison') { tf.status.poison = Math.max(tf.status.poison || 0, 2); }
+        if (sp.status === 'freeze' && chance(.4)) { tf.status.freeze = 1; }
+        if (sp.status === 'burn') { tf.status.burn = Math.max(tf.status.burn || 0, 2); }
+        if (sp.drain) { a.hp = Math.min(a.maxHp, a.hp + Math.round(d3 * .5)); }
+      }
     }
   });
-  if (B.foe.hp <= 0) { winBattle(); return; }
-  // 적
+  if (!aliveFoes().length) { winBattle(); return; }
   enemyTurn();
 }
 function enemyTurn() {
   var B = UI.battle; if (!B || B.done) return;
-  if (B.foeStatus.freeze > 0) { B.foeStatus.freeze = 0; pushLog(B.foe.name + '은(는) 얼어붙어 움직이지 못한다.', 'sys'); endRound(); return; }
-  var mv = B.nextMove || ATK('공격');
-  var mult = mv.m || 1;
-  if (mv.t === 'def') { B.foeDefending = 1; pushLog(B.foe.name + '이(가) 몸을 웅크려 방어한다.', 'foe'); endRound(); return; }
-  if (mv.t === 'heal') { var h = Math.round(B.foe.maxHp * .12); B.foe.hp = Math.min(B.foe.maxHp, B.foe.hp + h); pushLog(B.foe.name + '이(가) 상처를 회복한다. +' + h, 'foe'); endRound(); return; }
-  if (mv.t === 'summon') { pushLog(B.foe.name + '이(가) 부하를 부른다.', 'foe'); var d = Math.round(B.foe.atk * .6); damagePlayerOrAlly(d); endRound(); return; }
-  if (mv.t === 'fear') {
-    pushLog(B.foe.name + '의 눈이 빛난다. 몸이 굳는다.', 'foe');
-    if (!G.flags.fearworn) { damagePlayerOrAlly(Math.round(B.foe.atk * .8)); }
-    endRound(); return;
-  }
-  var hits = mv.hits || 1;
-  for (var i = 0; i < hits; i++) {
-    if (B.done) return;
-    var raw = B.foe.atk * mult * (B.enraged ? 1.3 : 1) * (0.9 + Math.random() * .2);
-    var dmg = Math.max(1, Math.round(raw - pDef() * 0.55));
-    // 방어·회피
-    var target = pickTarget();
-    if (target.kind === 'player') {
-      if (B.guard) { dmg = Math.round(dmg * .45); }
-      if (B.shield > 0) dmg = Math.round(dmg * .6);
-      var dodge = clamp(0.05 + (eff().agi - B.foe.agi) * 0.015, 0.02, 0.3);
-      // 100% 명중: 빗나감 없음
-      if (B.armorMax === undefined) { B.armorMax = Math.max(6, Math.round(pDef() * 2 + 4)); B.armor = B.armorMax; }
-      var ab = Math.min(B.armor, dmg); B.armor -= ab; dmg -= ab;
-      if (ab > 0) pushLog('방어구가 ' + ab + '을 받아냈다.', 'sys');
-      G.hp = Math.max(0, G.hp - dmg);
-      if (dmg > 0) pushLog(B.foe.name + '의 ' + mv.n + '! ' + dmg + ' 피해를 입었다.', 'foe');
-      else pushLog(B.foe.name + '의 ' + mv.n + '! 방어구가 막아냈다.', 'sys');
-      if (mv.t === 'poison') B.status.poison = 3;
-      if (mv.t === 'burn') B.status.burn = 3;
-      if (mv.t === 'freeze') B.status.freeze = 1;
-      if (mv.t === 'drain') { B.foe.hp = Math.min(B.foe.maxHp, B.foe.hp + Math.round(dmg * .5)); }
-      if (mv.t === 'magic') { /* 방어 무시 */ }
-      if (G.hp <= 0) { loseBattle(); return; }
-    } else {
-      var a = target.a;
-      var ad = Math.max(1, Math.round(dmg * (a.def ? .6 : .8)));
-      a.hp = Math.max(0, a.hp - ad);
-      pushLog(B.foe.name + '의 ' + mv.n + '! ' + a.name + '이(가) ' + ad + ' 피해를 입었다.', 'foe');
-      if (a.hp <= 0) {
-        pushLog(a.name + '이(가) 쓰러졌다.', 'sys');
-        if (a.kind === 'beast') { var bb = G.beasts[a.id]; if (bb) { bb.hp = 0; bb.down = 1; } }
-        if (a.kind === 'slave') { var ss = G.slaves[a.id]; if (ss) { ss.hp = 1; ss.loyalty = clamp(ss.loyalty - 8, 0, 100); } }
+  var alive = (B.foes || [B.foe]).filter(function (f) { return f.hp > 0; });
+  alive.forEach(function (f) {
+    if (B.done || G.hp <= 0) return;
+    B.target = B.foes ? B.foes.indexOf(f) : 0;
+    if (f.status && f.status.freeze > 0) { f.status.freeze = 0; pushLog(f.name + '은(는) 얼어붙어 움직이지 못한다.', 'sys'); return; }
+    var mv = f.next || (f.next = chooseMove(f));
+    var mult = mv.m || 1;
+    if (mv.t === 'def') { f.defending = 1; pushLog(f.name + '이(가) 몸을 웅크려 방어한다.', 'foe'); return; }
+    if (mv.t === 'heal') { var h = Math.round(f.maxHp * .12); f.hp = Math.min(f.maxHp, f.hp + h); pushLog(f.name + '이(가) 상처를 회복한다. +' + h, 'foe'); return; }
+    if (mv.t === 'summon') { pushLog(f.name + '이(가) 부하를 부른다.', 'foe'); damagePlayerOrAlly(Math.round(f.atk * .6)); return; }
+    if (mv.t === 'fear') {
+      pushLog(f.name + '의 눈이 빛난다. 몸이 굳는다.', 'foe');
+      if (!G.flags.fearworn) { damagePlayerOrAlly(Math.round(f.atk * .8)); }
+      return;
+    }
+    var hits = mv.hits || 1;
+    for (var i = 0; i < hits; i++) {
+      if (B.done || G.hp <= 0) return;
+      var raw = f.atk * mult * (B.enraged ? 1.3 : 1) * (0.9 + Math.random() * .2);
+      var dmg = Math.max(1, Math.round(raw - pDef() * 0.55));
+      var target = pickTarget();
+      if (target.kind === 'player') {
+        if (B.guard) { dmg = Math.round(dmg * .45); }
+        if (B.shield > 0) dmg = Math.round(dmg * .6);
+        if (B.armorMax === undefined) { B.armorMax = Math.max(6, Math.round(pDef() * 2 + 4)); B.armor = B.armorMax; }
+        var ab = Math.min(B.armor, dmg); B.armor -= ab; dmg -= ab;
+        if (ab > 0) pushLog('방어구가 ' + ab + '을 받아냈다.', 'sys');
+        G.hp = Math.max(0, G.hp - dmg);
+        if (dmg > 0) pushLog(f.name + '의 ' + mv.n + '! ' + dmg + ' 피해를 입었다.', 'foe');
+        else pushLog(f.name + '의 ' + mv.n + '! 방어구가 막아냈다.', 'sys');
+        if (mv.t === 'poison') B.status.poison = 3;
+        if (mv.t === 'burn') B.status.burn = 3;
+        if (mv.t === 'freeze') B.status.freeze = 1;
+        if (mv.t === 'drain') { f.hp = Math.min(f.maxHp, f.hp + Math.round(dmg * .5)); }
+        if (G.hp <= 0) { loseBattle(); return; }
+      } else {
+        var a = target.a;
+        var ad = Math.max(1, Math.round(dmg * (a.def ? .6 : .8)));
+        a.hp = Math.max(0, a.hp - ad);
+        pushLog(f.name + '의 ' + mv.n + '! ' + a.name + '이(가) ' + ad + ' 피해를 입었다.', 'foe');
+        if (a.hp <= 0) {
+          pushLog(a.name + '이(가) 쓰러졌다.', 'sys');
+          if (a.kind === 'beast') { var bb = G.beasts[a.id]; if (bb) { bb.hp = 0; bb.down = 1; } }
+          if (a.kind === 'slave') { var ss = G.slaves[a.id]; if (ss) { ss.hp = 1; ss.loyalty = clamp(ss.loyalty - 8, 0, 100); } }
+        }
       }
     }
-  }
+  });
+  foePickNext();
   endRound();
 }
 function pickTarget() {
@@ -233,20 +341,26 @@ function endRound() {
   B.guard = 0;
   if (B.status.poison > 0) { B.status.poison--; var d = Math.max(3, Math.round(hpMax() * .05)); G.hp = Math.max(1, G.hp - d); pushLog('독이 퍼진다. ' + d + ' 피해.', 'sys'); }
   if (B.status.burn > 0) { B.status.burn--; var d2 = Math.max(3, Math.round(hpMax() * .06)); G.hp = Math.max(1, G.hp - d2); pushLog('불티가 탄다. ' + d2 + ' 피해.', 'sys'); }
-  if (B.foeStatus.poison > 0) { B.foeStatus.poison--; var fd = Math.max(2, Math.round(B.foe.maxHp * .04)); B.foe.hp = Math.max(0, B.foe.hp - fd); pushLog(B.foe.name + '이(가) 독에 시달린다. ' + fd, 'sys'); }
-  if (B.foeStatus.burn > 0) { B.foeStatus.burn--; var fb = Math.max(2, Math.round(B.foe.maxHp * .05)); B.foe.hp = Math.max(0, B.foe.hp - fb); pushLog(B.foe.name + '이(가) 탄다. ' + fb, 'sys'); }
+  (B.foes || []).forEach(function (f) {
+    if (f.hp <= 0) return;
+    if (f.status.poison > 0) { f.status.poison--; var fd = Math.max(2, Math.round(f.maxHp * .04)); f.hp = Math.max(0, f.hp - fd); pushLog(f.name + '이(가) 독에 시달린다. ' + fd, 'sys'); }
+    if (f.status.burn > 0) { f.status.burn--; var fb = Math.max(2, Math.round(f.maxHp * .05)); f.hp = Math.max(0, f.hp - fb); pushLog(f.name + '이(가) 탄다. ' + fb, 'sys'); }
+    if (f.hp <= 0) pushLog('『' + f.name + '』이(가) 쓰러졌다.', 'sys');
+    f.next = chooseMove(f);
+  });
   B.round++;
-  if (B.foe.hp <= 0) { winBattle(); return; }
+  if (!aliveFoes().length) { winBattle(); return; }
   if (G.hp <= 0) { loseBattle(); return; }
+  foePickNext();
   B.order = battleOrder();
-  B.nextMove = chooseMove(B.foe);
+  B.nextMove = B.foe.next;
   render();
 }
 function winBattle() {
   var B = UI.battle; if (!B || B.done) return;
-  B.done = true;
-  var foe = B.foe;
-  var exp = foe.exp, g = foe.gold, items = [];
+  B.done = true; B.won = true;
+  var foes = (B.foes || [B.foe]).filter(function (f) { return f.captured || f.hp <= 0; });
+  var exp = 0, g = 0, items = [];
   var huntBonus = B.mode === 'hunt' ? 1 : 0;
   var beastBonus = 0;
   activeBeastObjs().forEach(function (b) {
@@ -255,28 +369,31 @@ function winBattle() {
     if (ab === '보물 찾기') beastBonus += .25;
     if (ab === '먼 눈') exp += 3;
   });
-  if (huntBonus) {
-    var prey = MON[foe.id] || {};
-    items.push(['meat', 1 + rnd(2)]);
-    if (chance(.6)) items.push(['leather', 1]);
-    g += 4;
-    G.stats.hunts++;
-    questProgress('hunt', foe.id, 1);
-  }
-  (foe.drops || []).forEach(function (d) {
-    if (chance((d[2] || 50) / 100 + beastBonus)) items.push([d[0], d[1] || 1]);
+  foes.forEach(function (f) {
+    exp += f.exp || 0;
+    g += f.gold || 0;
+    if (huntBonus) {
+      items.push(['meat', 1 + rnd(2)]);
+      if (chance(.6)) items.push(['leather', 1]);
+      G.stats.hunts++;
+      questProgress('hunt', f.id, 1);
+    }
+    (f.drops || []).forEach(function (d) {
+      if (chance((d[2] || 50) / 100 + beastBonus)) items.push([d[0], d[1] || 1]);
+    });
+    G.kills[f.id] = (G.kills[f.id] || 0) + 1;
+    codexMon(f.id, true);
+    questProgress('kill', f.id, 1);
+    G.stats.wins++;
+    if (G.stats.wins === 1) unlockAch('first');
+    if (G.kills[f.id] >= 10) unlockAch('hunter');
   });
+  if (huntBonus) g += 4;
+  if (G.stats.hunts >= 10) unlockAch('hunter');
   var bag = {};
   items.forEach(function (it) { bag[it[0]] = (bag[it[0]] || 0) + it[1]; });
-  for (var id in bag) addItem(id, bag[id]);
+  for (var id in bag) { if (window.bagAddChecked && !bagAddChecked(id, bag[id])) { /* 무게 초과: 바닥에 둔다 */ } else addItem(id, bag[id]); }
   gainExp(exp); gold(g);
-  G.kills[foe.id] = (G.kills[foe.id] || 0) + 1;
-  codexMon(foe.id, true);
-  questProgress('kill', foe.id, 1);
-  G.stats.wins++;
-  if (G.stats.wins === 1) unlockAch('first');
-  if (G.kills[foe.id] >= 10) unlockAch('hunter');
-  if (G.stats.hunts >= 10) unlockAch('hunter');
   if (B.tower) {
     G.tower = Math.max(G.tower, B.tower);
     if (B.tower >= 10) unlockAch('tower10');
@@ -284,7 +401,7 @@ function winBattle() {
   }
   if (B.mode === 'hunt') { beastList().forEach(function (b) { b.exp = (b.exp || 0) + 6; beastLevel(b); b.hunger = clamp(b.hunger + 5, 0, 100); b.hp = Math.min(beastStat(b).hp, b.hp + 8); }); }
   B.reward = { exp: exp, gold: g, items: items };
-  pushLog('이겼다! 경험 ' + exp + ' · 금화 ' + g, 'sys');
+  pushLog('이겼다! 적 ' + foes.length + '명을 쓰러뜨렸다 · 경험 ' + exp + ' · 금화 ' + g, 'sys');
   autoSave();
   beep(880, .12);
   render();
@@ -292,18 +409,31 @@ function winBattle() {
 }
 function loseBattle() {
   var B = UI.battle; if (!B || B.done) return;
-  B.done = true;
-  var lost = Math.min(G.gold, Math.round(G.gold * .1));
-  gold(-lost);
-  pushLog('쓰러졌다. 금화 ' + lost + '을(를) 잃었다.', 'sys');
-  G.hp = 1; G.mp = Math.max(0, Math.round(G.mp * .3));
+  B.done = true; B.lost = true; B.won = false;
+  /* 패배의 값: 금화를 빼앗기고, 짐을 떨어뜨리고, 부상으로 기력이 준다 */
+  var lostGold = Math.min(G.gold, Math.max(5, Math.round(G.gold * .15)));
+  if (G.gold > 0) gold(-lostGold);
+  var dropped = [];
+  var bagIds = Object.keys(G.bag || {}).filter(function (k) { return (G.bag[k] || 0) > 0 && ITEMS[k] && !ITEMS[k].quest; });
+  if (bagIds.length) {
+    var dropId = pick(bagIds);
+    var dn = Math.min(G.bag[dropId], 1 + rnd(2));
+    if (takeItem(dropId, dn)) dropped.push(itemName(dropId) + ' ×' + dn);
+  }
+  G.wound = Math.max(G.wound || 0, 2);
+  G.fatigue = clamp((G.fatigue || 0) + 26, 0, 100);
+  G.hp = Math.max(1, Math.round(hpMax() * .28));
+  G.mp = Math.max(0, Math.round(G.mp * .3));
+  B.penalty = { gold: lostGold, items: dropped, wound: G.wound, fatigue: G.fatigue };
+  pushLog('쓰러졌다.' + (lostGold ? ' 금화 ' + lostGold + '을(를) 잃었다.' : '') + (dropped.length ? ' 떨어뜨린 짐 · ' + dropped.join(', ') : ''), 'sys');
   if (B.mode === 'tower') { UI.towerFloor = 1; }
   autoSave(); render();
 }
 function fleeBattle() {
   var B = UI.battle; if (!B) return;
   if (B.boss || B.tower) { toast('도망칠 수 없다'); return; }
-  var p = clamp(.45 + (eff().agi - B.foe.agi) * .02, .15, .85);
+  var f0 = foeNow() || B.foe;
+  var p = clamp(.45 + (eff().agi - f0.agi) * .02, .15, .85);
   activeBeastObjs().forEach(function (b) { if (BEASTSP[b.sp].ability === '은밀한 발') p += .15; });
   if (chance(p)) { pushLog('도망쳤다.', 'sys'); UI.battle.done = true; render(); setTimeout(function () { go(B.back || 'region'); }, 500); }
   else { pushLog('도망치지 못했다!', 'sys'); enemyTurn(); }
@@ -316,15 +446,20 @@ function useSkillBattle(id) {
   if (s.cure) { B.status.poison = 0; B.status.burn = 0; pushLog('독과 화상이 씻겼다.', 'me'); }
   if (s.shield) { B.shield = s.shield; pushLog('재의 방패가 몸을 감쌌다.', 'me'); }
   if (s.power) {
-    var hits = s.hits || 1;
-    for (var i = 0; i < hits; i++) {
-      var def = s.pierce ? 0 : B.foe.def * .6;
-      var d = Math.max(1, Math.round(eff().atk * s.power - def));
-      hurtFoe(d); pushLog(s.name + '! ' + d + ' 피해.', 'me');
-    }
-    if (s.freeze) B.foeStatus.freeze = 1;
+    var targets = s.aoe ? aliveFoes() : (foeNow() ? [foeNow()] : []);
+    targets.forEach(function (tf) {
+      var hits = s.hits || 1;
+      for (var i = 0; i < hits; i++) {
+        var def = s.pierce ? 0 : tf.def * .6;
+        var d = Math.max(1, Math.round(eff().atk * s.power - def));
+        B.target = B.foes ? B.foes.indexOf(tf) : 0;
+        hurtFoe(d); pushLog(s.name + '! ' + tf.name + '에게 ' + d + ' 피해.', 'me');
+      }
+      if (s.freeze) tf.status.freeze = 1;
+      if (s.burn) tf.status.burn = Math.max(tf.status.burn || 0, 2);
+    });
   }
-  if (B.foe.hp <= 0) { winBattle(); return; }
+  if (!aliveFoes().length) { winBattle(); return; }
   turnEnd();
 }
 function useItemBattle(id) {

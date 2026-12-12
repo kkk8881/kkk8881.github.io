@@ -7,6 +7,75 @@
   function es(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
+  /* ── 종족마다 다른 실내 ───────────────────────────
+     몬스터 부락은 뼈·가죽 천막, 엘프는 나무결·덩굴·정령 등불,
+     드워프는 흑석 벽·거대 용광로, 해적은 선실 판자·술통·선장 책상,
+     오크는 가죽 천막·모닥불·전리품 거치대를 쓴다. */
+  var SKIN = {
+    human: { floor: null, wall: null, n: {} },
+    elf: {
+      floor: 'leaf', wall: 'leaf', bed: 'leaf_bed', lamp: 'spirit_lamp', fire: 'hearth',
+      npc: { src: 'img/iso/elf-f.png', name: '엘프 주인' },
+      n: { inn: '나무집 잠자리', shop: '잎새 교역소', forge: '잎새 대장간', kitchen: '숲의 부엌', hall: '숲의 회랑', temple: '이슬 신전', store: '잎새 창고', dock: '물가 창고' },
+      extra: {
+        inn: [['stall', 4.2, 2.0, { art: 'spirit_lamp', w: .8, d: .8 }], ['stall', 14.0, 2.0, { art: 'spirit_lamp', w: .8, d: .8 }]],
+        hall: [['stall', 5.0, 2.2, { art: 'elf_shrine', w: 3, d: 2 }], ['stall', 14.6, 2.2, { art: 'spirit_lamp', w: .8, d: .8 }]],
+        temple: [['stall', 4.4, 2.4, { art: 'spirit_lamp', w: .8, d: .8 }], ['stall', 12.0, 2.4, { art: 'spirit_lamp', w: .8, d: .8 }]],
+        shop: [['stall', 3.0, 2.2, { art: 'spirit_lamp', w: .8, d: .8 }]]
+      }
+    },
+    dwarf: {
+      floor: 'obsidian', wall: 'obsidian', bed: 'bed', lamp: 'lamp', fire: 'dwarf_furnace',
+      npc: { src: 'img/iso/dwarf-m.png', name: '드워프 주인' },
+      n: { inn: '무쇠 등불 여관', shop: '쇠붙이 상점', forge: '큰 대장간', kitchen: '산성 부엌', hall: '씨족의 회당', temple: '불과 쇠의 신당', store: '광석 창고', dock: '물가 창고' },
+      extra: {
+        forge: [['stall', 13.6, 2.4, { art: 'dwarf_furnace', w: 3, d: 2 }], ['stall', 3.2, 2.6, { art: 'anvil', w: 1, d: 1 }]],
+        hall: [['stall', 13.8, 2.4, { art: 'dwarf_furnace', w: 3, d: 2 }], ['stall', 4.0, 2.4, { art: 'crate', w: 1, d: 1 }]],
+        inn: [['stall', 14.6, 2.2, { art: 'dwarf_furnace', w: 2.6, d: 2 }]]
+      }
+    },
+    pirate: {
+      floor: 'ship', wall: 'plank', bed: 'hammock', lamp: 'lamp', fire: 'hearth',
+      npc: { src: 'img/iso/pirate-sailor.png', name: '뱃사람 주인' },
+      n: { inn: '선실 잠자리', shop: '밀수 상점', forge: '뱃수리소', kitchen: '부두 부엌', hall: '선장들의 방', temple: '뱃사람 신당', store: '장물 창고', dock: '부두 창고' },
+      extra: {
+        inn: [['stall', 13.0, 2.2, { art: 'hammock', w: 2, d: 1 }], ['stall', 4.0, 2.4, { art: 'barrel', w: 1, d: 1 }]],
+        hall: [['stall', 9.0, 3.0, { art: 'captain_desk', w: 2.2, d: 1.2 }], ['stall', 15.0, 2.2, { art: 'barrel', w: 1, d: 1 }]],
+        store: [['stall', 5.0, 2.4, { art: 'barrel', w: 1, d: 1 }], ['stall', 12.0, 2.4, { art: 'crate', w: 1, d: 1 }]],
+        shop: [['stall', 4.0, 2.4, { art: 'captain_desk', w: 2.2, d: 1.2 }]]
+      }
+    },
+    orc: {
+      floor: 'hide', wall: 'hide', bed: 'bed', lamp: 'orc_bonfire', fire: 'orc_bonfire',
+      npc: { src: 'img/iso/orc-f.png', name: '오크 주인' },
+      n: { inn: '가죽천막 여관', shop: '장물 좌판', forge: '야전 대장간', kitchen: '불구덩이 부엌', hall: '족장의 천막', temple: '조상 신당', store: '전리품 창고', dock: '물가 창고' },
+      extra: {
+        inn: [['stall', 5.0, 2.2, { art: 'trophy_rack', w: 2, d: 1 }], ['stall', 14.0, 2.4, { art: 'cauldron', w: 1.2, d: 1 }], ['stall', 6.2, 6.4, { art: 'hide_rug', w: 2.4, d: 1.6 }]],
+        hall: [['stall', 9.0, 2.4, { art: 'trophy_rack', w: 2, d: 1 }], ['stall', 15.0, 2.6, { art: 'cauldron', w: 1.2, d: 1 }]],
+        kitchen: [['stall', 5.0, 2.2, { art: 'cauldron', w: 1.2, d: 1 }]]
+      }
+    },
+    monster: {
+      floor: 'bone', wall: 'hide', bed: 'bed', lamp: 'skull_totem', fire: 'orc_bonfire',
+      npc: { src: 'img/iso/goblin-vendor.png', name: '고블린 주인' },
+      n: { inn: '뼈와 가죽 천막', shop: '고블린 잡화', forge: '오거 대장간', kitchen: '구덩이 부엌', hall: '족장의 움막', temple: '해골 신당', store: '전리품 굴', dock: '물가 창고' },
+      extra: {
+        inn: [['stall', 9.0, 1.8, { art: 'monster_tent', w: 5, d: 2 }], ['stall', 3.0, 2.4, { art: 'bone_pile', w: 1.6, d: 1.2 }], ['stall', 15.0, 2.4, { art: 'skull_totem', w: 2, d: 1 }], ['stall', 5.0, 6.6, { art: 'hide_rug', w: 2.4, d: 1.6 }]],
+        hall: [['stall', 9.0, 1.8, { art: 'monster_tent', w: 5, d: 2 }], ['stall', 14.6, 2.6, { art: 'bone_pile', w: 1.6, d: 1.2 }], ['stall', 4.0, 2.6, { art: 'trophy_rack', w: 2, d: 1 }]],
+        temple: [['stall', 9.0, 1.8, { art: 'monster_tent', w: 5, d: 2 }], ['stall', 4.0, 2.6, { art: 'skull_totem', w: 2, d: 1 }]],
+        kitchen: [['stall', 4.6, 2.4, { art: 'cauldron', w: 1.2, d: 1 }], ['stall', 12.0, 2.4, { art: 'bone_pile', w: 1.6, d: 1.2 }]],
+        shop: [['stall', 4.0, 2.4, { art: 'bone_pile', w: 1.6, d: 1.2 }]]
+      }
+    }
+  };
+  function placeStyle() {
+    try { return (window.rtStyleOf && rtStyleOf(G.place)) || 'human'; } catch (e) { return 'human'; }
+  }
+  function skinNow() {
+    var st = placeStyle();
+    return SKIN[st] || SKIN.human;
+  }
+
   var ROOM = {
     inn: {
       n: '여관 안', floor: 'plank', W: 19, H: 13, npc: { role: 'villager', name: '여관 주인', src: 'img/btl/villager-f.png', at: [13.4, 8.2] },
@@ -103,10 +172,11 @@
 
   function build(kind) {
     var R = ROOM[kind];
+    var SK = skinNow();
     var W = R.W, H = R.H;
     var actors = [], items = [], sol = [];
-    /* 벽: 북쪽·동쪽·서쪽 */
-    var wtex = R.floor === 'stone' ? 'stone' : 'plank';
+    /* 벽: 북쪽·동쪽·서쪽 (종족마다 다른 결) */
+    var wtex = SK.wall || (R.floor === 'stone' ? 'stone' : 'plank');
     /* 벽은 토막마다 나눠 세운다: 토막 제자리에서 깊이를 따져
        문·가구와 앞뒤가 엉키지 않는다 */
     function wallRun(x, y, len, axis) {
@@ -128,14 +198,21 @@
     var acts = {};
     (R.acts || []).forEach(function (a) { acts[a[0]] = a; });
     var byKey = {};
-    (R.furn || []).forEach(function (f, i) {
+    var FURN = (R.furn || []).slice();
+    ((SK.extra && SK.extra[kind]) || []).forEach(function (f) { FURN.push(f); });
+    FURN.forEach(function (f, i) {
       var t = f[0], x = f[1], y = f[2], o = f[3] || {};
       var b = { type: t };
       if (o.w) b.w = o.w;
       if (o.d) b.d = o.d;
       if (o.col) b.col = o.col;
+      if (o.art) b.art = o.art;
+      /* 종족 살림: 침대·화로·등불을 그 종족 그림으로 바꿔 세운다 */
+      if (t === 'bed' && SK.bed) b.art = SK.bed;
+      if (t === 'hearth' && SK.fire) b.art = SK.fire;
+      if (t === 'lamp' && SK.lamp) b.art = SK.lamp;
       actors.push({ kind: 'build', build: b, x: x, y: y, dir: 1 });
-      var size = ({ bed: [1.0, 2.05], table: [1.2, .75], hearth: [1.9, .9], anvil: [.75, .55], counter: [o.w || 2.6, .8], rack: [1.6, .25], desk: [1.5, .8], shelf: [1.7, .4], chest: [.9, .6], stool: [.42, .42], barrel: [.45, .45], crate: [.6, .6], pot: [.4, .4], rug: [0, 0] })[t] || [1, 1];
+      var size = ({ bed: [1.0, 2.05], table: [1.2, .75], hearth: [1.9, .9], anvil: [.75, .55], counter: [o.w || 2.6, .8], rack: [1.6, .25], desk: [1.5, .8], shelf: [1.7, .4], chest: [.9, .6], stool: [.42, .42], barrel: [.45, .45], crate: [.6, .6], pot: [.4, .4], rug: [0, 0], stall: [o.w || 1.5, o.d || 1.0] })[t] || [1, 1];
       if (size[0]) sol.push({ x: x, y: y, w: size[0], h: size[1] });
       var act = acts[t];
       if (act && !byKey[t]) {
@@ -148,17 +225,19 @@
     });
     /* 주인 */
     if (R.npc) {
-      actors.push({ kind: 'npc', src: R.npc.src, x: R.npc.at[0], y: R.npc.at[1], h: 1.74, dir: 1, wander: 1.2, speed: .3, moving: 0, phase: 0, home: { x: R.npc.at[0], y: R.npc.at[1] }, key: 'keeper' });
-      items.push({ key: 'keeper', kind: 'npc', id: 'inside-' + kind, role: R.npc.role, x: R.npc.at[0], y: R.npc.at[1], stand: 1.2, label: R.npc.name, sub: '말을 건다', tone: '#dfe8f2', mini: false, followKey: 'keeper' });
+      var np = SK.npc ? { src: SK.npc.src, name: SK.npc.name } : R.npc;
+      actors.push({ kind: 'npc', src: np.src, x: R.npc.at[0], y: R.npc.at[1], h: 1.74, dir: 1, wander: 1.2, speed: .3, moving: 0, phase: 0, home: { x: R.npc.at[0], y: R.npc.at[1] }, key: 'keeper' });
+      items.push({ key: 'keeper', kind: 'npc', id: 'inside-' + kind, role: R.npc.role, x: R.npc.at[0], y: R.npc.at[1], stand: 1.2, label: np.name || R.npc.name, sub: '말을 건다', tone: '#dfe8f2', mini: false, followKey: 'keeper' });
     }
     /* 나가는 문: 안쪽 벽에 붓그림 나무 문을 세운다 */
     var dx0 = W - Math.min(4.2, W * .26);
     actors.push({ kind: 'build', build: { type: 'door' }, x: dx0, y: H - 1.72, dir: 1, sortDy: 1.6 });
-    actors.push({ kind: 'build', build: { type: 'lamp' }, x: dx0 - 1.9, y: H - 1.95, dir: 1, sortDy: 1.2 });
-    actors.push({ kind: 'build', build: { type: 'lamp' }, x: dx0 + 1.9, y: H - 1.95, dir: 1, sortDy: 1.2 });
+    actors.push({ kind: 'build', build: { type: 'lamp', art: SK.lamp || undefined }, x: dx0 - 1.9, y: H - 1.95, dir: 1, sortDy: 1.2 });
+    actors.push({ kind: 'build', build: { type: 'lamp', art: SK.lamp || undefined }, x: dx0 + 1.9, y: H - 1.95, dir: 1, sortDy: 1.2 });
     items.push({ key: 'exit', kind: 'exit', x: dx0, y: H - 2.25, stand: 1.45, label: '출입문', sub: '마을로 나간다', tone: '#ffd9a0', mini: false });
     if (window.attachSecrets) attachSecrets(items, 'inside', (G.place || '') + kind, W, H);
-    return { W: W, H: H, actors: actors, items: items, sol: sol, name: R.n, floor: R.floor };
+    var rn = (SK.n && SK.n[kind]) || R.n;
+    return { W: W, H: H, actors: actors, items: items, sol: sol, name: rn, floor: SK.floor || R.floor, skin: SK };
   }
 
   function partyMembers() {
@@ -201,7 +280,8 @@
     SCN = ISO.mount({
       stage: document.getElementById('isoStage'), mode: 'inside', region: G.place,
       W: R.W, H: R.H, items: R.items, actors: R.actors, pave: [{ x: -1, y: -1, w: R.W + 2, h: R.H + 2, kind: R.floor }],
-      marks: [], light: light, night: night, clock: 1, speed: 2.2, labels: true, noMini: true, zoom: .92, anchor: .5, backdrop: '#171310',
+      marks: [], light: light, night: night, clock: 1, speed: 2.2, labels: true, noMini: true, zoom: .92, anchor: .5,
+      backdrop: (R.skin && R.skin.floor === 'hide') ? '#1b120c' : (R.skin && R.skin.floor === 'leaf') ? '#141d10' : (R.skin && R.skin.floor === 'obsidian') ? '#121014' : '#171310',
       start: UI.insideStart || { x: R.W / 2, y: R.H * 0.42 },
       party: { members: partyMembers() },
       onItem: function (it) { insideArrive(it); },

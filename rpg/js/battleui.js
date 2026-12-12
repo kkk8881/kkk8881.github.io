@@ -142,18 +142,20 @@
 
   function unitHtml(o) {
     var fx = fxFor(o.fxWho, o.fxName);
-    var cls = 'unit ' + (o.foe ? 'foe' : 'ally') + (o.down ? ' down' : '') + (o.me ? ' me' : '') + (o.swing ? ' swing' : '');
+    var cls = 'unit ' + (o.foe ? 'foe' : 'ally') + (o.down ? ' down' : '') + (o.me ? ' me' : '') + (o.swing ? ' swing' : '') + (o.target ? ' target' : '');
     if (fx) cls += ' hit h-' + fx.k;
     var dmg = '';
     if (fx && fx.dmg) dmg = '<b class="dmg' + (fx.crit ? ' crit' : '') + '">' + fx.dmg + '</b>';
     if (fx && fx.k === 'armor') dmg = '<b class="dmg armor">' + fx.dmg + '</b>';
     if (fx && fx.k === 'win') dmg = '<b class="dmg win">쓰러졌다</b>';
-    return '<div class="' + cls + '" style="' + (o.pos || '') + '">' +
+    return '<div class="' + cls + '" style="' + (o.pos || '') + '"' + (o.foe ? ' onclick="A(\'btlTarget\',' + o.idx + ')"' : '') + '>' +
+      (o.topName ? '<div class="untop' + (o.target ? ' on' : '') + '">' + o.topName + (o.sub ? ' <em>' + o.sub + '</em>' : '') + '</div>' : '') +
       (o.next ? '<i class="nextmark" title="다음 차례">▼</i>' : '') +
+      (o.target && !o.topName ? '<i class="tgtmark">표적</i>' : '') +
       headBars(o) +
       '<div class="figwrap">' + (o.state ? '<i class="stagchip">' + o.state + '</i>' : '') + '<i class="gtile"></i><img class="fig" src="' + o.fig + '" alt=""' + (o.flip ? ' style="transform:scaleX(-1)"' : '') + ' decoding="async">' +
       '<i class="gshadow"></i>' + dmg + '<i class="spark"></i></div>' +
-      '<div class="unm">' + o.name + (o.sub ? ' <em>' + o.sub + '</em>' : '') + '</div>' +
+      (o.topName ? '' : '<div class="unm">' + o.name + (o.sub ? ' <em>' + o.sub + '</em>' : '') + '</div>') +
       (o.tag ? '<div class="utag">' + o.tag + '</div>' : '') +
       '</div>';
   }
@@ -168,7 +170,12 @@
         (canAct ? ' onclick="A(\'allyAct\',' + i + ')" title="' + esc(a.name) + '의 차례"' : '') + '>' +
         '<i class="mini"><img src="' + allyFig(a, i) + '" alt=""></i><b>' + esc(a.name) + '</b></span>');
     });
-    chips.push('<span class="chip foe' + (B.foe.hp <= 0 ? ' dead' : '') + '"><i class="mini"><img src="' + monFig(B.foe.art) + '" alt=""></i><b>' + esc(B.foe.name) + '</b></span>');
+    (B.foes || [B.foe]).forEach(function (f, i) {
+      var on = B.target === i;
+      chips.push('<span class="chip foe' + (f.hp <= 0 ? ' dead' : '') + (on && f.hp > 0 ? ' picked' : '') + '" onclick="A(\'btlTarget\',' + i + ')">' +
+        '<i class="mini"><img src="' + monFig(f.art) + '" alt=""></i><b>' + esc(f.shortName || f.name) + '</b>' +
+        (f.hp > 0 ? '<i class="cfhp"><s style="width:' + Math.round(f.hp / f.maxHp * 100) + '%"></s></i>' : '') + '</span>');
+    });
     chips.push('<span class="chip round"><i class="mini rnd">↻</i><b>새 수</b></span>');
     return '<div class="tstrip"><span class="tlabel">차례</span>' + chips.join('<i class="tsep">›</i>') + '</div>';
   }
@@ -226,11 +233,21 @@
 
   /* ── 결과 판 ──────────────────────────────────────── */
   function resultPanel(B) {
-    var won = B.foe.hp <= 0 && G.hp > 0;
-    if (G.hp <= 0) {
+    var won = !B.lost && (window.aliveFoes ? !aliveFoes().length : (B.foe.hp <= 0)) && G.hp > 0;
+    if (B.lost || G.hp <= 0) {
+      var p = B.penalty || {};
+      var rows = [];
+      if (p.gold) rows.push('<div><span>빼앗긴 금화</span><b>-\u00a0' + p.gold + '</b></div>');
+      if (p.items && p.items.length) rows.push('<div><span>떨어뜨린 짐</span><b>' + p.items.join(' · ') + '</b></div>');
+      rows.push('<div><span>부상</span><b>' + (p.wound || G.wound || 2) + '일 · 최대 체력이 줄었다</b></div>');
+      rows.push('<div><span>기력</span><b>' + Math.round(p.fatigue != null ? p.fatigue : (G.fatigue || 0)) + ' / 100 · 푹 쉬어야 한다</b></div>');
+      rows.push('<div><span>남은 체력</span><b>' + Math.round(G.hp) + ' / ' + hpMax() + '</b></div>');
       return '<div class="bres"><div class="bressheet lose"><h3>쓰러졌다</h3>' +
-        '<p class="bl">정신을 차렸을 때는 싸움이 끝나 있었다.</p>' +
-        '<button class="btn gold wide" onclick="A(\'bEnd\')">정신을 차린다</button></div></div>';
+        '<p class="bl">정신을 차렸을 때는 싸움이 끝나 있었다. 누군가 나를 질질 끌어 옮겼다.</p>' +
+        '<div class="brows">' + rows.join('') + '</div>' +
+        '<div class="small" style="margin-top:8px">금화와 짐을 잃었고 부상을 입었다. 여관에서 자거나 치유소에서 치료하면 풀린다.</div>' +
+        '<div class="bacts"><button class="btn gold" onclick="A(\'bEnd\')">마을로 돌아간다</button>' +
+        '<button class="btn ghost" onclick="A(\'bEnd\')">진지에서 깨어난다</button></div></div></div>';
     }
     if (!won) return '';
     var it = (B.reward.items || []).map(function (x) { return itemName(x[0]) + ' ×' + x[1]; }).join(' · ');
@@ -245,21 +262,38 @@
       '<button class="btn gold" onclick="A(\'bEnd\')">계속하기</button></div></div></div>';
   }
 
+  /* ── 표적 줄: 적을 직접 골라 때린다 ────────────────── */
+  function targetRow(B) {
+    if (!B.foes || B.foes.length < 2) return '';
+    return '<div class="btarget"><span class="tlabel">표적</span>' +
+      B.foes.map(function (f, i) {
+        return '<button class="tchip' + (B.target === i ? ' on' : '') + (f.hp <= 0 ? ' dead' : '') + '" onclick="A(\'btlTarget\',' + i + ')">' +
+          '<img src="' + monFig(f.art) + '" alt=""><span><b>' + esc(f.shortName || f.name) + '</b><i>' + f.lv + '단계 · ' + Math.max(0, Math.round(f.hp)) + '</i></span></button>';
+      }).join('') + '</div>';
+  }
+  ACT.btlTarget = function (i) {
+    var B = UI.battle; if (!B || !B.foes) return;
+    var f = B.foes[i]; if (!f) return;
+    if (f.hp <= 0) { toast('그 적은 이미 쓰러졌다'); return; }
+    B.target = i;
+    toast(f.name + '을(를) 노린다 · ' + f.lv + '단계 · 체력 ' + Math.max(0, Math.round(f.hp)));
+    render();
+  };
+
   /* ── 화면 ─────────────────────────────────────────── */
   function renderW(sc) {
     var B = UI.battle;
     if (!B) { go('region'); return; }
-    var f = B.foe;
+    var f = (window.foeNow ? foeNow() : B.foe) || B.foe;
     if (B.done) B.waiting = 0;
     if (B.armorMax === undefined) { var e0 = eff(); B.armorMax = Math.max(6, Math.round((e0.def || 0) * 2 + 4)); if (B.armor === undefined) B.armor = B.armorMax; }
-    if (B.foeArmorMax === undefined) { B.foeArmorMax = Math.max(4, Math.round((f.def || 0) * 2 + 4)); B.foeArmor = B.foeArmorMax; }
     if (!B.slot) B.slot = '가운데';
 
-    /* 포박: 체력이 바닥이거나 기진맥진(비틀거림)하면 누구든 잡을 수 있다 */
-    var staggered = !!(B.foeStagger > 0);
+    /* 포박: 지금 고른 적이 체력이 바닥이거나 기진맥진(비틀거림)하면 잡을 수 있다 */
+    var staggered = !!(f.stagger > 0);
     var canCapture = !B.done && f.hp > 0 && (
       (f.hp <= f.maxHp * 0.32 || staggered) && (f.capturable !== false || f.hp <= f.maxHp * 0.12)
-    ) && !B.foe.done;
+    );
     var pos = { '앞': 'p1', '가운데': 'p2', '뒤': 'p3' }[B.slot] || 'p2';
     var slots = '';
     if (!B.deployed && !B.done) {
@@ -279,7 +313,7 @@
         { dx: -27, dy: 26, sc: .66 }
       ][i] || { dx: -9 - i * 6, dy: 20 + i * 4, sc: .62 };
       return unitHtml({
-        fig: allyFig(a, i), name: esc(a.name), flip: a.kind === 'beast', down: a.hp <= 0,
+        fig: allyFig(a, i), name: esc(a.name), flip: a.kind === 'beast', down: a.hp <= 0, topName: esc(a.name),
         hp: a.hp, maxHp: a.maxHp, armor: 0, armorMax: 0, fxWho: 'ally', fxName: a.name,
         pos: 'left:' + Math.max(9, heroLeft + ap.dx) + '%;bottom:' + ap.dy + '%;--h:calc(var(--hA)*' + ap.sc + ')',
         sub: a.kind === 'beast' ? '짐승' : a.kind === 'slave' ? '노예' : ''
@@ -290,35 +324,45 @@
     var heroFx = fxFor('hero');
     var foeSwing = !!(heroFx && heroFx.k === 'foe');
     var heroSwing = !!(foeFx && foeFx.k !== 'foe');
-    var foeUnit = unitHtml({
-      foe: 1, fig: monFig(f.art), name: esc(f.name), hp: f.hp, maxHp: f.maxHp,
-      armor: B.foeArmor, armorMax: B.foeArmorMax, fxWho: 'foe',
-      down: f.hp <= 0, next: !B.done && B.nextMove,
-      pos: B.done ? 'left:74%;bottom:18%;--h:calc(var(--hF)*.62)' : 'left:74%;bottom:21%;--h:var(--hF)',
-      sub: f.lv + '단계', swing: foeSwing,
-      state: (B.foeStagger > 0 ? '기진맥진' : (f.hp <= f.maxHp * .32 ? '숨이 차오른다' : '')),
-      tag: (!B.done && B.nextMove) ? '다음 수 · ' + B.nextMove.n : ''
+    /* 적 여럿: 저마다 자리를 잡고 따로 선다 */
+    var NF = B.foes || [B.foe];
+    var slotsN = NF.length === 1 ? [[74, 21, 1]] : NF.length === 2 ? [[72, 18, .95], [86, 30, .9]] :
+      NF.length === 3 ? [[70, 14, .9], [85, 25, .86], [73, 36, .84]] :
+        [[68, 12, .88], [83, 21, .85], [71, 30, .82], [87, 39, .8]];
+    var foeUnits = NF.map(function (f, i) {
+      var sl = slotsN[i] || [72 + (i % 3) * 6, 12 + i * 4, .8];
+      var on = (B.target === i);
+      return unitHtml({
+        foe: 1, idx: i, fig: monFig(f.art), name: esc(f.shortName || f.name), hp: f.hp, maxHp: f.maxHp,
+        armor: f.armor, armorMax: f.armorMax, fxWho: 'foe', fxName: f.uid || f.name,
+        down: f.hp <= 0, next: !B.done && f.next && f.hp > 0, target: on && f.hp > 0 && !B.done,
+        topName: NF.length > 1 ? esc(f.shortName || f.name) : '',
+        pos: 'left:' + sl[0] + '%;bottom:' + sl[1] + '%;--h:calc(var(--hF)*' + sl[2] + ')',
+        sub: f.lv + '단계', swing: foeSwing,
+        state: (f.stagger > 0 ? '기진맥진' : (f.hp > 0 && f.hp <= f.maxHp * .32 ? '숨이 차오른다' : '')),
+        tag: (NF.length > 1 ? '' : (f.hp <= 0 ? '쓰러짐' : (on && f.next ? '다음 수 · ' + f.next.n : '')))
+      });
     });
+    var foeUnit = foeUnits.join('');
 
     var heroUnit = unitHtml({
       fig: (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png'), name: esc(G.name), me: 1, hp: G.hp, maxHp: hpMax(),
       armor: B.armor, armorMax: B.armorMax, fxWho: 'hero',
       pos: 'left:' + heroLeft + '%;bottom:12%;--h:calc(var(--hA)*1.08)', swing: heroSwing
     });
-
-    var morale = moraleOf(B);
     var lastLog = (B.log && B.log.length) ? esc(B.log[B.log.length - 1].t) : '';
+    var morale = moraleOf(B);
     var art = bgArt(B);
     var pre = !B.deployed && !B.done;
     if (!B.deployed) UI.btlStartedAt = null;
     else if (!UI.btlStartedAt) UI.btlStartedAt = Date.now();
     var justStarted = UI.btlStartedAt && (Date.now() - UI.btlStartedAt < 900);
 
-    sc.innerHTML = '<div class="battle btl2 t-' + timeKey() + ' w-' + (WX[G.weather] || 'clear') + (B.done ? ' done' : '') + (B.deployed ? ' deployed' : ' prebattle') + (busy() ? ' busy' : '') + (B.waiting ? ' waiting' : '') + (justStarted ? ' start' : '') + '">' +
+    sc.innerHTML = '<div class="battle btl2 t-' + timeKey() + ' w-' + (WX[G.weather] || 'clear') + (B.done ? ' done' : '') + (B.deployed ? ' deployed' : ' prebattle') + (busy() ? ' busy' : '') + (B.waiting ? ' waiting' : '') + (justStarted ? ' start' : '') + (NF.length > 1 ? ' multi' : '') + '">' +
       '<div class="btltop"><span class="btname">' + esc(G.name) + ' · ' + G.level + '단계</span>' +
       '<span class="alive a">아군 <b>' + (1 + (B.allies || []).filter(function (a) { return a.hp > 0; }).length) + '</b></span>' +
       '<span class="btmorale"><i style="width:' + morale + '%"></i><b class="m1" style="left:52%"></b><b class="m2" style="left:78%"></b></span>' +
-      '<span class="alive e">적 <b>' + (B.foe.hp > 0 ? 1 : 0) + '</b></span>' +
+      '<span class="alive e">적 <b>' + (window.aliveFoes ? aliveFoes().length : (B.foe.hp > 0 ? 1 : 0)) + '</b></span>' +
       '<span class="btgold">금화 ' + num(G.gold) + '</span></div>' +
       '<div class="btlfield"><div class="btlfieldin">' +
       bgLayer(art) +
@@ -331,6 +375,7 @@
       '<div class="btlpanel">' +
       strip(B) +
       (B.done ? '' : card(B)) +
+      (B.done ? '' : targetRow(B)) +
       '<div class="hline"><span class="hl" id="btlhelp">' + (lastLog || '기술에 손을 올리면 설명이 나온다') + '</span>' +
       '<button class="hlog" onclick="A(\'btlLog\')">일지</button></div>' +
       '<div class="hgrid">' + (B.done ? '' : tiles(B, canCapture)) + '</div>' +
@@ -406,7 +451,7 @@
       return;
     }
     B.waiting = 0;
-    if (B.foe.hp <= 0) { try { winBattle(); } catch (e) { } return; }
+    if (window.aliveFoes ? !aliveFoes().length : B.foe.hp <= 0) { try { winBattle(); } catch (e) { } return; }
     if (B._pendingEnemy) return;
     B._pendingEnemy = 1;
     try { render(); } catch (e) { }
@@ -456,10 +501,12 @@
     if (!a || a.hp <= 0) { toast('그 동료는 쓰러졌다'); return; }
     if (a.acted) { toast('이번 수에 이미 움직였다'); return; }
     B.deployed = 1; a.acted = 1;
+    var tf = (window.foeNow ? foeNow() : B.foe);
+    var tnm = tf ? tf.name : '적';
     var d = Math.max(2, Math.round((a.atk || 6) * (0.9 + Math.random() * .2)));
     if (window.hurtFoe) hurtFoe(d);
-    if (window.pushLog) pushLog(a.name + '이(가) 공격했다 · ' + d + ' 피해', 'me');
-    if (B.foe.hp <= 0) { if (window.winBattle) winBattle(); render(); return; }
+    if (window.pushLog) pushLog(a.name + '이(가) ' + tnm + '을(를) 공격했다 · ' + d + ' 피해', 'me');
+    if (window.aliveFoes ? !aliveFoes().length : B.foe.hp <= 0) { if (window.winBattle) winBattle(); render(); return; }
     var left = (B.allies || []).filter(function (x) { return x.hp > 0 && !x.acted; });
     render();
     if (!left.length) { B._allActed = 1; turnEnd(); B._allActed = 0; }

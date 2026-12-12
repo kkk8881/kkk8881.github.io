@@ -35,6 +35,7 @@
     var W = 46, H = 42, cx = 23;
     var ST = (window.rtPlaceStyle && rtPlaceStyle(place)) || null;
     var style = ST ? ST.style : 'human';
+    var theme = (ST && ST.theme) || null;
     var PAVE0 = ST && ST.paveKinds ? ST.paveKinds[0] : 'cobble';
     var PAVE1 = ST && ST.paveKinds && ST.paveKinds[1] ? ST.paveKinds[1] : PAVE0;
     var walls = ST ? (ST.walls || 'stone') : 'stone';
@@ -45,7 +46,7 @@
       road: [[cx, 3.2], [cx, 17]],
       pal: P0, kind: P0.kind, facs: [], sol: [], gate: { x: cx, y: 3.6 },
       style: style, gateArt: gateArt, T: ST,
-      groundTex: (ST && ST.ground) || null, groundTex2: (ST && ST.ground2) || null,
+      groundTex: (ST && ST.ground) || null, groundTex2: (ST && ST.ground2) || null, theme: theme,
       backdrop: style === 'monster' ? 'rgba(18,14,11,.28)' : (style === 'elf' ? 'rgba(24,32,20,.16)' : null)
     };
     var reg = (window.REG && REG[place]) || {};
@@ -83,16 +84,21 @@
         else L.actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: mx2, y: my2, h: 1.1 + R() * 1.4, dir: 1, a: .97 });
       }
     } else if (walls === 'none') {
-      /* 해적 항구: 성벽 없이 부두와 바위가 길을 막는다 */
-      for (var nb = 0; nb < 12; nb++) {
-        var nu = nb / 12 * 4, nx2, ny2;
+      /* 성벽 없는 자유지: 바위·수레·광석 더미가 길을 막아 마을 테두리를 만든다 */
+      var ringArt = theme === 'mine' ? ['rock_ore', 'rock_a', 'rock_crystal'] :
+        theme === 'ruin' ? ['rock_a', 'rock_b', null] :
+        theme === 'camp' ? ['rock_b', null, 'orc_totem'] : ['rock_a', null, 'barrel'];
+      for (var nb = 0; nb < 14; nb++) {
+        var nu = nb / 14 * 4, nx2, ny2;
         if (nu < 1) { nx2 = 3.0 + nu * 40; ny2 = 3.4; }
         else if (nu < 2) { nx2 = 43.0; ny2 = 3.4 + (nu - 1) * 34; }
         else if (nu < 3) { nx2 = 43.0 - (nu - 2) * 40; ny2 = 37.6; }
         else { nx2 = 3.0; ny2 = 37.6 - (nu - 3) * 34; }
         if (Math.abs(nx2 - cx) < gh + 1.4 && ny2 < 8) continue;
-        L.actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: nx2, y: ny2, h: .9 + R() * 1.1, dir: 1, a: .95 });
-        if (nb % 3 === 0) L.actors.push({ kind: 'build', build: { type: 'stall', art: 'barrel' }, x: nx2 + .6, y: ny2 + .5, dir: 1 });
+        var ra = ringArt[nb % ringArt.length];
+        if (ra) L.actors.push({ kind: 'build', build: { type: 'stall', art: ra }, x: nx2, y: ny2, dir: 1 });
+        else L.actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: nx2, y: ny2, h: .9 + R() * 1.1, dir: 1, a: .95 });
+        if (theme === 'port' && nb % 3 === 0) L.actors.push({ kind: 'build', build: { type: 'stall', art: 'barrel' }, x: nx2 + .6, y: ny2 + .5, dir: 1 });
       }
     } else {
       var wallTex = walls === 'wood' ? 'plank' : '';
@@ -136,7 +142,7 @@
     L.sol.push({ x: cx - 2.6, y: 3.4, w: 5.2, h: 1.2 });
 
     /* 종족별 건물 그림: 같은 시설이라도 마을마다 다른 붓그림을 쓴다 */
-    var ART = {
+    var ART0 = {
       elf: { inn: 'elf_house', shop: 'elf_house', kitchen: 'elf_house', hall: 'elf_house', temple: 'elf_shrine', house1: 'elf_house', house2: 'elf_house', house3: 'elf_house', store: 'elf_house', dock: 'elf_house', forge: 'elf_house' },
       dwarf: { inn: 'dwarf_hall', shop: 'dwarf_forge', kitchen: 'dwarf_forge', hall: 'dwarf_hall', temple: 'dwarf_hall', house1: 'dwarf_house', house2: 'dwarf_house', house3: 'dwarf_house', store: 'store', forge: 'dwarf_forge' },
       pirate: { inn: 'pirate_tavern', shop: 'pirate_tavern', kitchen: 'pirate_tavern', hall: 'pirate_tavern', temple: 'pirate_tavern', house1: 'house_c', house2: 'pirate_tavern', house3: 'house_c', store: 'store', dock: 'house_c' },
@@ -144,8 +150,10 @@
       monster: { inn: 'bone_hut', shop: 'bone_hut', kitchen: 'bone_hut', hall: 'bone_hut', temple: 'bone_hut', house1: 'bone_hut', house2: 'bone_hut', house3: 'bone_hut', store: 'bone_hut', forge: 'bone_hut', dock: 'bone_hut' },
       free: { inn: 'inn', shop: 'shop', kitchen: 'house_a', hall: 'hall', temple: 'temple', house1: 'house_b', house2: 'elf_house', house3: 'orc_hut', store: 'store', forge: 'smith' }
     }[style] || {};
+    var ART = ART0;
+    if (ST && ST.art) { ART = {}; for (var ak in ART0) ART[ak] = ART0[ak]; for (var ak2 in ST.art) ART[ak2] = ST.art[ak2]; }
     /* 종족별 시설 이름 */
-    var FNAME = {
+    var FNAME0 = {
       elf: { inn: '여관 「이슬잎 잠자리」', shop: '잎새 상점', kitchen: '숲의 부엌', hall: '숲의 회랑', temple: '이슬 신전', house1: '나무집', house2: '나무집', house3: '나무집', store: '잎새 창고', forge: '잎새 대장간' },
       dwarf: { inn: '여관 「무쇠 등불」', shop: '쇠붙이 상점', kitchen: '산성 부엌', hall: '씨족의 회당', temple: '불과 쇠의 신당', house1: '돌집', house2: '돌집', house3: '돌집', store: '광석 창고', forge: '큰 대장간' },
       pirate: { inn: '선술집 「검은 돛」', shop: '밀수 상점', kitchen: '부두 부엌', hall: '선장들의 방', temple: '뱃사람 신당', house1: '판잣집', house2: '판잣집', house3: '판잣집', store: '장물 창고', forge: '뱃수리소', dock: '부두 창고' },
@@ -153,6 +161,8 @@
       monster: { inn: '뼈와 가죽 천막', shop: '고블린 잡화', kitchen: '구덩이 부엌', hall: '족장의 움막', temple: '해골 신당', house1: '뼈 움막', house2: '뼈 움막', house3: '뼈 움막', store: '전리품 굴', forge: '오거 대장간' },
       free: { hall: '연방 회관', temple: '모두의 신전', house1: '연방 민가', house2: '엘프 여관', house3: '오크 천막' }
     }[style] || {};
+    var FNAME = FNAME0;
+    if (ST && ST.fname) { FNAME = {}; for (var fk in FNAME0) FNAME[fk] = FNAME0[fk]; for (var fk2 in ST.fname) FNAME[fk2] = ST.fname[fk2]; }
     function put(kindName, bx, by, opt) {
       opt = opt || {};
       if (ART[kindName]) opt = Object.assign({}, opt, { art: ART[kindName], type: opt.type || 'house' });
@@ -264,6 +274,7 @@
       });
     } else if (style === 'free') {
       L.actors.push({ kind: 'build', build: { type: 'stall', art: 'stall2' }, x: 21.0, y: 20.4, dir: 1 });
+      themeDecor(theme, L, R);
       L.actors.push({ kind: 'build', build: { type: 'stall', art: 'elf_lamp' }, x: 34.4, y: 15.4, dir: 1 });
       /* 다른 종족 구역: 엘프 나무집·오크 천막·마물 움막이 한 골목에 섞여 있다 */
       L.actors.push({ kind: 'build', build: { type: 'stall', art: 'bone_hut' }, x: 36.6, y: 30.4, dir: 1 });
@@ -278,7 +289,7 @@
     L.facs.push({ kind: 'shop', name: '시장 좌판' });
 
     L.actors.push({ kind: 'build', build: { type: 'board', seed: 5 }, x: 17.2, y: 22.0, dir: 1 });
-    var BOARD_N = ({ elf: '숲의 의뢰잎', dwarf: '씨족 게시판', pirate: '선원 모집판', orc: '부족의 의뢰판', monster: '부락의 의뢰판', free: '연방 의뢰판' })[style] || '의뢰 · 현상금 게시판';
+    var BOARD_N = (ST && ST.badge) || ({ elf: '숲의 의뢰잎', dwarf: '씨족 게시판', pirate: '선원 모집판', orc: '부족의 의뢰판', monster: '부락의 의뢰판', free: '연방 의뢰판' })[style] || '의뢰 · 현상금 게시판';
     L.items.push({
       key: 'board', kind: 'fac', fac: 'board', x: 18.4, y: 22.0, stand: 1.2,
       label: BOARD_N, sub: '붙은 종이를 읽는다', tone: '#f2dc9e', mini: false
@@ -315,7 +326,7 @@
 
     /* 사람들: 마을 성격에 맞는 종족 그림 */
     var GS = (ST && ST.guardSrc) || 'img/npc/npc-guard.png';
-    var ROSTER = {
+    var ROSTER0 = {
       elf: ['img/iso/elf-m.png', 'img/iso/elf-f.png', 'img/iso/elf-m.png', 'img/iso/elf-m.png', 'img/iso/elf-f.png', 'img/iso/elf-guard.png', 'img/iso/elf-guard.png', 'img/iso/elf-m.png'],
       dwarf: ['img/iso/dwarf-m.png', 'img/iso/dwarf-guard.png', 'img/iso/dwarf-m.png', 'img/iso/dwarf-m.png', 'img/iso/dwarf-m.png', 'img/iso/dwarf-guard.png', 'img/iso/dwarf-guard.png', 'img/iso/dwarf-m.png'],
       pirate: ['img/iso/pirate-sailor.png', 'img/btl/pirate-f.png', 'img/btl/peddler.png', 'img/btl/peddler.png', 'img/btl/pirate.png', 'img/iso/pirate-sailor.png', 'img/iso/pirate-sailor.png', 'img/btl/pirate.png'],
@@ -323,7 +334,8 @@
       monster: ['img/iso/orc-m.png', 'img/iso/goblin-vendor.png', 'img/iso/goblin-vendor.png', 'img/iso/orc-f.png', 'img/iso/bone-guard.png', 'img/iso/orc-guard.png', 'img/iso/bone-guard.png', 'img/iso/ogre-smith.png'],
       free: ['img/btl/villager-m.png', 'img/iso/elf-m.png', 'img/iso/goblin-vendor.png', 'img/iso/dwarf-m.png', 'img/iso/orc-f.png', 'img/iso/free-warden.png', 'img/iso/free-warden.png', 'img/iso/ogre-smith.png']
     }[style] || null;
-    var HS = { elf: 1.95, dwarf: 1.42, pirate: 1.76, orc: 1.95, monster: 1.9, free: 1.75 }[style] || 1.7;
+    var ROSTER = (ST && ST.roster) ? ST.roster : ROSTER0;
+    var HS = (ST && ST.roster) ? 1.78 : ({ elf: 1.95, dwarf: 1.42, pirate: 1.76, orc: 1.95, monster: 1.9, free: 1.75 }[style] || 1.7);
     var npcs = [
       { id: 'npc-towner1', role: 'villager', src: 'img/btl/villager-m.png', h: 1.7, home: [19.4, 16.0], wander: 5.5 },
       { id: 'npc-towner2', role: 'villager', src: 'img/btl/villager-f.png', h: 1.68, home: [26.6, 12.4], wander: 5 },
@@ -382,6 +394,64 @@
 
     CACHE[place] = L;
     return L;
+  }
+
+  /* ── 자유 도시 연방: 마을마다 다른 살림 ────────────
+     광산 자유지엔 광석 더미와 수레, 숲 교역지엔 나무와 등불,
+     폐허 교역지엔 무너진 벽과 잔해, 교역 초소엔 천막과 모닥불. */
+  function themeDecor(theme, L, R) {
+    if (!theme) return;
+    function prop(art, x, y) { L.actors.push({ kind: 'build', build: { type: 'stall', art: art }, x: x, y: y, dir: 1 }); }
+    if (theme === 'mine') {
+      [[8.6, 8.2], [9.6, 33.6], [38.2, 14.2], [6.4, 20.2], [37.0, 27.2]].forEach(function (p, i) {
+        prop(i % 2 ? 'rock_ore' : (i === 2 ? 'rock_crystal' : 'rock_a'), p[0], p[1]);
+      });
+      prop('crate', 12.2, 28.0); prop('barrel', 30.0, 26.4);
+      L.marks.push({ x: 9.1, y: 8.4, t: 'board', label: '광석 더미' });
+    } else if (theme === 'port') {
+      [[34.6, 30.0], [35.8, 33.2], [33.6, 35.6], [8.0, 9.0]].forEach(function (p, i) { prop(i % 2 ? 'barrel' : 'crate', p[0], p[1]); });
+      L.actors.push({ kind: 'build', build: { type: 'stall', art: 'pirate_ship' }, x: 34.0, y: 41.0, dir: 1 });
+      L.marks.push({ x: 34.4, y: 39.6, t: 'board', label: '배' });
+      /* 강나루: 마을 아래쪽에 물길을 내고 배를 띄운다 */
+      if (!L.water) L.water = [];
+      L.water.push({ x: 12.0, y: 38.6, r: 5.2 });
+      L.actors.push({ kind: 'build', build: { type: 'boat' }, x: 10.4, y: 37.6, dir: 1 });
+      L.items.push({ key: 'water2', kind: 'fac', fac: 'dock', x: 12.0, y: 36.4, stand: 1.6, label: '나루', sub: '낚시 · 뱃길', tone: '#cfe6ef', mini: false });
+      L.marks.push({ x: 12.0, y: 35.8, t: 'board', label: '나루' });
+    } else if (theme === 'forest') {
+      [[6.8, 12.4], [7.8, 17.0], [36.8, 8.4], [38.0, 21.0], [10.4, 33.0]].forEach(function (p, i) {
+        L.actors.push({ kind: 'tree', src: i % 2 ? 'img/iso/tree-oak.png' : 'img/iso/tree-pine.png', x: p[0], y: p[1], h: 4.4 + R() * 2.2, dir: 1, a: .96 });
+      });
+      prop('elf_lamp', 9.2, 14.2); prop('elf_lamp', 36.0, 26.0);
+    } else if (theme === 'ruin') {
+      [[8.0, 8.0], [36.8, 8.6], [8.2, 30.2], [37.2, 29.4]].forEach(function (p) {
+        L.actors.push({ kind: 'build', build: { type: 'wall', len: 3.4, h: 1.25, axis: (p[0] > 20 ? 'y' : 'x'), tex: 'stone' }, x: p[0], y: p[1], dir: 1 });
+      });
+      [[10.6, 9.2], [34.0, 10.0], [11.4, 31.0], [35.2, 31.8]].forEach(function (p, i) { prop(i % 2 ? 'rock_b' : 'rock_a', p[0], p[1]); });
+      prop('crate', 12.4, 28.6);
+    } else if (theme === 'camp') {
+      [[9.0, 10.0], [36.4, 10.8], [9.6, 29.6], [35.6, 28.8]].forEach(function (p) {
+        L.actors.push({ kind: 'build', build: { type: 'stall', art: 'orc_hut' }, x: p[0], y: p[1], dir: 1 });
+      });
+      prop('orc_bonfire', 12.4, 12.0); prop('orc_bonfire', 33.0, 27.0);
+      prop('orc_totem', 11.8, 27.6);
+    } else if (theme === 'temple') {
+      prop('elf_shrine', 8.4, 11.0); prop('elf_lamp', 34.4, 10.2); prop('elf_lamp', 9.8, 27.4);
+      prop('board', 33.2, 27.8);
+    } else if (theme === 'monastery') {
+      prop('well', 9.2, 11.8); prop('elf_lamp', 35.0, 11.0); prop('elf_lamp', 10.0, 28.2);
+      L.actors.push({ kind: 'tree', src: 'img/iso/tree-pine.png', x: 36.4, y: 31.0, h: 5.2, dir: 1, a: .96 });
+    } else if (theme === 'pagoda') {
+      prop('board', 9.2, 11.4); prop('elf_lamp', 35.2, 11.2); prop('crate', 10.2, 28.0);
+      L.actors.push({ kind: 'tree', src: 'img/iso/tree-oak.png', x: 37.0, y: 32.0, h: 4.8, dir: 1, a: .96 });
+    } else if (theme === 'fort') {
+      prop('guardpost', 9.0, 9.2); prop('guardpost', 36.0, 9.4);
+      prop('rack', 12.0, 12.4); prop('barrel', 34.0, 27.4); prop('crate', 12.6, 27.2);
+    } else if (theme === 'town') {
+      prop('stall', 9.2, 10.2); prop('stall2', 35.4, 10.6);
+    } else if (theme === 'village') {
+      prop('barrel', 10.2, 12.0); prop('crate', 34.2, 12.2); prop('stall', 9.4, 27.6);
+    }
   }
 
   /* ── 화면 ───────────────────────────────────── */

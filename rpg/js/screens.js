@@ -288,12 +288,13 @@ function battleResult() {
 }
 ACT.weakPrompt = function () {
   var B = UI.battle; if (!B) return;
-  var w = B.foe.elemWeak || [];
-  modal('<h3>약점을 노린다</h3><p class="lead">' + B.foe.name + '의 약한 것 · ' + w.join(' · ') + '</p>' +
+  var tf = window.foeNow ? foeNow() : B.foe;
+  var w = (tf && tf.elemWeak) || [];
+  modal('<h3>약점을 노린다</h3><p class="lead">' + tf.name + '의 약한 것 · ' + w.join(' · ') + '</p>' +
     w.map(function (k) { return '<button class="btn wide mt6" onclick="closeModal();A(\'weakA\',\'' + k + '\')">' + k + '</button>'; }).join('') +
     '<button class="btn ghost wide mt10" onclick="closeModal()">그만두기</button>');
 };
-ACT.bAttack = function () { var B = UI.battle; if (!B || B.done) return; var r = playerDmg(); hurtFoe(r.d); pushLog('검을 휘둘렀다! ' + r.d + ' 피해' + (r.crit ? ' (급소!)' : ''), 'me'); if (B.foe.hp <= 0) { winBattle(); return; } turnEnd(); };
+ACT.bAttack = function () { var B = UI.battle; if (!B || B.done) return; var tf = window.foeNow ? foeNow() : B.foe; if (!tf || tf.hp <= 0) { if (window.aliveFoes && !aliveFoes().length) { winBattle(); return; } toast('표적을 골라라'); return; } var tnm = tf.name; var r = playerDmg(); hurtFoe(r.d); pushLog('검을 휘둘렀다! ' + tnm + '에게 ' + r.d + ' 피해' + (r.crit ? ' (급소!)' : ''), 'me'); if (window.aliveFoes ? !aliveFoes().length : B.foe.hp <= 0) { winBattle(); return; } turnEnd(); };
 ACT.bGuard = function () { var B = UI.battle; if (!B || B.done) return; B.guard = 1; healMp(5); pushLog('몸을 낮추고 방어했다. 마력 +5', 'me'); turnEnd(); };
 ACT.bFlee = function () { fleeBattle(); };
 ACT.bItem = function () {
@@ -309,7 +310,9 @@ ACT.bSkill = function () {
 };
 ACT.bCast = function (id) { useSkillBattle(id); };
 ACT.bEnslave = function () {
-  modal('<h3>노예로 삼기</h3><p class="lead">체력이 떨어진 몬스터를 사슬로 묶는다. 등급이 높을수록 어렵다.</p>' +
+  var B = UI.battle; if (!B) return;
+  var tf = window.foeNow ? foeNow() : B.foe;
+  modal('<h3>노예로 삼기</h3><p class="lead">체력이 떨어진 ' + (tf ? tf.name : '상대') + '를 사슬로 묶는다. 등급이 높을수록 어렵다.</p>' +
     ['chain', 'seal', 'brand'].filter(function (x) { return hasItem(x); }).map(function (x) {
       return '<button class="btn wide mb6" onclick="closeModal();A(\'bBind\',\'' + x + '\')">' + itemName(x) + ' 사용 · 확률 +' + Math.round((ITEMS[x].cap || 0) * 100) + '% · 남은 ' + itemCount(x) + '</button>';
     }).join('') + '<button class="btn ghost wide mt10" onclick="closeModal()">그만두기</button>');
@@ -317,7 +320,16 @@ ACT.bEnslave = function () {
 ACT.bBind = function (tool) { tryEnslave(tool); };
 ACT.bEnd = function () {
   var B = UI.battle; if (!B) return;
+  var lost = !!B.lost;
   var back = B.back || 'region';
+  if (lost) {
+    G.hp = Math.max(G.hp, Math.round(hpMax() * .3));
+    UI.battle = null;
+    autoSave();
+    toast('마을로 돌아왔다 · 부상을 치료하려면 여관에서 자거나 치유소에 가라');
+    go('region');
+    return;
+  }
   if (G.hp <= 0) { G.hp = 1; G.place = 'village'; back = 'region'; }
   UI.battle = null;
   autoSave();
