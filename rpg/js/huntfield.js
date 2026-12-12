@@ -72,11 +72,11 @@
     /* 길 위의 사람들: 행상인·경비병·여행자·강도 */
     var R = rng2(region);
     var npcPool = [
-      { src: 'img/npc/npc-merchant.png', n: '행상인', h: 1.72, line: '좋은 물건이 들어왔소. 길에서 만나면 값이 싸지.' },
+      { src: 'img/btl/peddler.png', n: '행상인', h: 1.72, line: '좋은 물건이 들어왔소. 길에서 만나면 값이 싸지.' },
       { src: 'img/npc/npc-guard.png', n: '경비병', h: 1.78, line: '이 길은 요즘 위험하오. 밤에는 다니지 마시오.' },
-      { src: 'img/npc/npc-farmer.png', n: '농부', h: 1.68, line: '올해는 곡식이 잘 자랐소. 다만 짐승이 늘었어.' },
+      { src: 'img/btl/villager-m.png', n: '농부', h: 1.68, line: '올해는 곡식이 잘 자랐소. 다만 짐승이 늘었어.' },
       { src: 'img/btl/raider.png', n: '강도', h: 1.75, line: '……지나가라. 오늘은 운이 좋군.' },
-      { src: 'img/npc/sp-pilgrim.png', n: '여행자', h: 1.7, line: '먼 길을 걸어왔소. 불 한 줌만 나눌 수 있겠소?' }
+      { src: 'img/btl/villager-f.png', n: '여행자', h: 1.7, line: '먼 길을 걸어왔소. 불 한 줌만 나눌 수 있겠소?' }
     ];
     var nn = 2 + (R() < 0.6 ? 1 : 0);
     for (var i = 0; i < nn; i++) {
@@ -87,7 +87,9 @@
         stand: 1.6, label: np.n, sub: '말을 건다', tone: '#dbe7f0', mini: false, npc: np
       };
       items.push(it);
-      actors.push({ kind: 'npc', src: np.src, x: nx, y: ny, h: np.h, wander: 4.5, speed: 0.55, dir: R() < 0.5 ? -1 : 1, moving: 0, phase: R() * 6, label: np.n, home: { x: nx, y: ny } });
+      var npcActor = { kind: 'npc', src: np.src, x: nx, y: ny, h: np.h, wander: 4.5, speed: 0.55, dir: R() < 0.5 ? -1 : 1, moving: 0, phase: R() * 6, label: np.n, home: { x: nx, y: ny } };
+      actors.push(npcActor);
+      it.follow = npcActor;
     }
 
     /* 나무·바위·풀숲 */
@@ -111,7 +113,83 @@
     if (r.fish || /port|coast|swamp|lake/.test(region)) water = [{ x: W * 0.78, y: H * 0.22, r: 9 + R() * 4 }];
 
     var sp = savedPos() || { x: W * 0.5, y: 8 };
+    var town = window.tmIsTown && tmIsTown(region);
+    /* 마을 앞 들판: 성벽과 성문, 검문소 */
+    if (town) {
+      actors.push({ kind: 'build', build: { type: 'wall', len: W * 0.36, h: 2.4, axis: 'x' }, x: 1, y: 0.6, dir: 1 });
+      actors.push({ kind: 'build', build: { type: 'wall', len: W * 0.36, h: 2.4, axis: 'x' }, x: W * 0.64, y: 0.6, dir: 1 });
+      actors.push({ kind: 'build', build: { type: 'gate', seed: 2 }, x: W * 0.5, y: 0.9, dir: 1 });
+      items.push({
+        key: 'gate', kind: 'gate', x: W * 0.5, y: 2.4, stand: 1.9, label: '성문', sub: '마을로 들어간다',
+        tone: '#f0d8a4', mini: false
+      });
+      items.push({
+        key: 'check', kind: 'check', x: W * 0.5 + 3.2, y: 5.2, stand: 1.8, label: '검문소',
+        sub: '경비병이 길을 막는다', tone: '#f2c8a0', mini: false
+      });
+      actors.push({ kind: 'npc', src: 'img/npc/npc-guard.png', x: W * 0.5 + 3.4, y: 6.1, h: 1.8, dir: -1, wander: .8, speed: .25, moving: 0, phase: 0, home: { x: W * 0.5 + 3.4, y: 6.1 } });
+      actors.push({ kind: 'npc', src: 'img/npc/npc-guard.png', x: W * 0.5 + 4.6, y: 5.0, h: 1.8, dir: -1, wander: .6, speed: .2, moving: 0, phase: 0, home: { x: W * 0.5 + 4.6, y: 5.0 } });
+      actors.push({ kind: 'build', build: { type: 'signpost' }, x: W * 0.5 - 2.4, y: 3.4, dir: 1 });
+      spawnEvent(W, H, items, actors, R);
+    } else {
+      actors.push({ kind: 'build', build: { type: 'signpost' }, x: W * 0.5 - 2.2, y: 4.2, dir: 1 });
+      spawnEvent(W, H, items, actors, R);
+    }
+    /* 수배범이 이 들판에 숨어 있으면 세운다 */
+    if (G.flags && G.flags.bhunt) {
+      var o = window.outlawById ? outlawById(G.flags.bhunt) : null;
+      if (o && o.region === region) {
+        items.push({
+          key: 'bounty', kind: 'bounty', id: o.id, x: W * 0.68, y: H * 0.42, stand: 1.8,
+          src: 'img/btl/raider.png', h: 1.78, label: o.name, sub: '현상 수배 · 위험 ' + o.danger + '단계',
+          tone: '#ffb48a', miniCol: 'rgba(255,120,90,.95)', mob: 1
+        });
+      }
+    }
+    if (window.myTownSpot) { var sp0 = myTownSpot(W, H); if (sp0) items.push(sp0); }
+    if (window.attachSecrets) attachSecrets(items, 'field', region, W, H);
     return { W: W, H: H, items: items, actors: actors, water: water, start: sp, region: region };
+  }
+
+  /* 길 위의 사건: 침공·전투·호송 */
+  function spawnEvent(W, H, items, actors, R) {
+    var hour = (G && G.hour !== undefined) ? G.hour : 12;
+    var roll = R();
+    /* 죄수 호송 */
+    if (roll < 0.3) {
+      var cx0 = 16 + R() * (W - 34), cy0 = 14 + R() * (H - 30);
+      for (var i = 0; i < 3; i++) {
+        actors.push({ kind: 'npc', src: i < 2 ? 'img/npc/sp-soldiers.png' : 'img/btl/raider.png', x: cx0 + i * .8, y: cy0 + (i % 2) * .6, h: 1.76, dir: 1, wander: .5, speed: .22, moving: 0, phase: i });
+      }
+      items.push({
+        key: 'convoy', kind: 'convoy', x: cx0 + .8, y: cy0 - 1.2, stand: 1.7, label: '죄수 호송',
+        sub: '사슬에 묶인 무리', tone: '#e8d4b0', miniCol: 'rgba(210,180,140,.95)', w: 1, d: 1
+      });
+      actors.push({ kind: 'build', build: { type: 'crate' }, x: cx0 - 1.2, y: cy0 + .4, dir: 1 });
+      return;
+    }
+    /* 경비병과 강도의 전투 */
+    if (roll < 0.62 && hour >= 7 && hour < 21) {
+      var bx = 12 + R() * (W - 26), by = 16 + R() * (H - 30);
+      actors.push({ kind: 'npc', src: 'img/npc/npc-guard.png', x: bx - 1.0, y: by, h: 1.8, dir: 1, wander: 0, moving: 1, phase: 0 });
+      actors.push({ kind: 'npc', src: 'img/npc/npc-guard.png', x: bx - 1.0, y: by + .9, h: 1.8, dir: 1, wander: 0, moving: 1, phase: 2 });
+      actors.push({ kind: 'npc', src: 'img/btl/raider.png', x: bx + 1.4, y: by + .3, h: 1.78, dir: -1, wander: 0, moving: 1, phase: 3 });
+      actors.push({ kind: 'npc', src: 'img/btl/raider.png', x: bx + 1.4, y: by + 1.2, h: 1.78, dir: -1, wander: 0, moving: 1, phase: 1 });
+      items.push({
+        key: 'battle', kind: 'battle', x: bx, y: by + .6, stand: 1.9, label: '전투 중',
+        sub: '경비병과 강도가 맞부딪쳤다', tone: '#ffc48a', miniCol: 'rgba(255,150,70,.98)', w: 1, d: 1
+      });
+      return;
+    }
+    /* 어슬렁거리는 몬스터 무리 */
+    if (roll < 0.86) {
+      var mx = 10 + R() * (W - 20), my = 12 + R() * (H - 24);
+      items.push({
+        key: 'stray', kind: 'mob', id: 'wolf', x: mx, y: my, stand: 1.7,
+        src: figOf('wolf'), h: 1.05, label: nameOf('wolf'), sub: '몬스터 · ' + ((MON.wolf && MON.wolf.lv) || 1) + '단계',
+        miniCol: 'rgba(214,116,92,.9)', mob: 1
+      });
+    }
   }
   function rng2(s) { var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 2147483647; if (!x) x = 7; return function () { x = x * 16807 % 2147483647; return (x - 1) / 2147483646; }; }
   function hfMean() { return UI.hfMean || 'walk'; }
@@ -124,10 +202,11 @@
     var place = mode === 'region' ? r.name : r.name + ' 들';
     var d = scene();
     var night = isNight();
+    var light = night ? 'night' : (G.hour < 8 ? 'dawn' : (G.hour >= 17 ? 'dusk' : 'day'));
     var html = '<div class="isowrap">' +
-      '<section class="isostage" id="isoStage" data-light="' + (night ? 'night' : 'day') + '">' +
+      '<section class="isostage" id="isoStage" data-light="' + light + '">' +
       '<div class="isoplate" id="isoPlate" style="max-width:62%">' +
-      '<span class="k">' + (night ? '밤' : '낮') + '의 들판 · ' + es(r.name) + '</span>' +
+      '<span class="k">' + (night ? '밤' : light === 'dusk' ? '저녁' : '낮') + '의 들판 · ' + es(r.name) + '</span>' +
       '<b>' + es(place) + '</b>' +
       '<span class="d">' + G.day + '일째 · ' + hourWord() + ' · ' + es(G.weather || '맑음') + ' · 짐승 <i>' + d.items.filter(function (i) { return i.mob; }).length + '</i>자리</span></div>' +
       '<div class="isoctl isoui"><button class="' + (hfMean() === 'walk' ? 'on' : '') + '" onclick="A(\'hfSetMean\',\'walk\')">걸어서</button>' +
@@ -139,17 +218,28 @@
       '</div>';
 
     sc.innerHTML = html;
+    prepMarks(d);
     SCN = ISO.mount({
       stage: document.getElementById('isoStage'),
       mode: 'field', region: region, w: d.W, h: d.H,
       start: d.start, items: d.items, actors: d.actors, water: d.water,
-      night: night, weather: G.weather, clock: 1, speed: 2.7,
+      night: night, dusk: light === 'dusk', light: light, weather: G.weather, clock: 1, speed: 2.7,
+      marks: d.items.filter(function (i) { return i.kind === 'gate' || i.kind === 'check' || i.kind === 'battle'; })
+        .map(function (i) {
+          return { x: i.x, y: i.y, t: i.kind === 'gate' ? 'gate' : i.kind === 'check' ? 'check' : 'battle', label: i.label };
+        }),
       party: {
         members: partyMembers()
       },
       onItem: function (it) { arriveAt(it); },
       onGround: function (x, y) { storePos(x, y); },
-      onArrive: function (x, y) { storePos(x, y); }
+      onArrive: function (x, y) { storePos(x, y); },
+      onTick: function (s) {
+        for (var i = 0; i < s.items.length; i++) {
+          var it2 = s.items[i];
+          if (it2.follow) { it2.x = it2.follow.x; it2.y = it2.follow.y; }
+        }
+      }
     });
     if (hfMean() === 'horse') ISO.setMount('horse');
   }
@@ -206,11 +296,12 @@
       bar('hp', '체력', G.hp, (window.eff ? eff().hp : 100)) +
       bar('mp', '마력', G.mp || 0, (window.eff ? eff().mp : 30)) +
       bar('hg', '배부름', G.hunger || 0, 100) +
+      (window.vigorBar ? vigorBar() : '') +
       '</div>' +
       (mode === 'region' ? regionActs(region, r) : '') +
       '<div class="isobtns">' +
       '<div class="grid2"><button class="btn sm" onclick="go(\'fight\')">몬스터 목록</button>' +
-      '<button class="btn sm" onclick="A(\'tmTab\',\'글 목록\')">글 목록</button></div>' +
+      '<button class="btn sm" onclick="ACT.setCamp()">진지 야영</button></div>' +
       '<div class="grid2 mt6"><button class="btn ghost sm" onclick="A(\'bwEnterField\')">블록 세계로</button>' +
       '<button class="btn ghost sm" onclick="go(\'region\')">마을로</button></div>' +
       '</div></aside>';
@@ -242,8 +333,84 @@
   }
 
   /* ── 다가가기·동작 ─────────────────────────── */
+  /* ── 다가가기·동작 ─────────────────────────── */
+  function prepMarks(d) {
+    d.items.forEach(function (it) {
+      if (it.kind === 'gate') it.paint = function () { };
+      else if (it.kind === 'check') it.paint = paintCheck;
+      else if (it.kind === 'battle') it.paint = paintBattle;
+      else if (it.kind === 'convoy') it.paint = paintConvoy;
+    });
+  }
+  function paintBattle(g, sc, it, pos) {
+    var S = window.ISO ? ISO.scale() : 24;
+    var pulse = 0.5 + 0.5 * Math.sin(sc.t * 4);
+    var gr = g.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, S * 1.9);
+    gr.addColorStop(0, 'rgba(255,140,60,' + (0.30 + pulse * 0.16) + ')');
+    gr.addColorStop(1, 'rgba(255,120,40,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(pos.x, pos.y, S * 1.9, S * 1.9 * .55, 0, 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(255,170,90,' + (0.5 + pulse * .4) + ')'; g.lineWidth = Math.max(1.5, S * .06);
+    g.beginPath(); g.ellipse(pos.x, pos.y, S * (1.0 + pulse * .35), S * (.45 + pulse * .16), 0, 0, 6.2832); g.stroke();
+    var cy = pos.y - S * 2.1;
+    g.save();
+    g.translate(pos.x, cy);
+    g.fillStyle = 'rgba(24,16,10,.85)';
+    g.beginPath(); g.arc(0, 0, S * .62, 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(255,176,96,.95)'; g.lineWidth = Math.max(1.5, S * .07); g.stroke();
+    g.strokeStyle = '#f4e2bc'; g.lineWidth = Math.max(2, S * .085); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-S * .3, S * .3); g.lineTo(S * .3, -S * .3);
+    g.moveTo(S * .26, S * .32); g.lineTo(-S * .26, -S * .28); g.stroke();
+    g.strokeStyle = 'rgba(120,80,40,.95)'; g.lineWidth = Math.max(2, S * .06);
+    g.beginPath(); g.moveTo(-S * .34, S * .38); g.lineTo(-S * .26, S * .26); g.moveTo(S * .3, S * .38); g.lineTo(S * .24, S * .26); g.stroke();
+    g.fillStyle = 'rgba(255,200,110,' + (0.5 + pulse * .4) + ')';
+    for (var i = 0; i < 3; i++) {
+      var a = sc.t * 2 + i * 2.1;
+      g.beginPath(); g.arc(Math.cos(a) * S * .34, Math.sin(a) * S * .2 - S * .2, S * .055, 0, 6.2832); g.fill();
+    }
+    g.restore();
+    for (var k = 0; k < 3; k++) {
+      var ph = (sc.t * .5 + k / 3) % 1;
+      g.fillStyle = 'rgba(120,110,100,' + (0.14 * (1 - ph)) + ')';
+      g.beginPath(); g.arc(pos.x + Math.sin(sc.t + k) * S * .2, cy - ph * S * 1.8, S * (.2 + ph * .45), 0, 6.2832); g.fill();
+    }
+  }
+  function paintCheck(g, sc, it, pos) {
+    var S = window.ISO ? ISO.scale() : 24;
+    g.fillStyle = 'rgba(14,10,6,.24)';
+    g.beginPath(); g.ellipse(pos.x, pos.y, S * .9, S * .34, 0, 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(60,42,26,.95)'; g.lineWidth = Math.max(2, S * .08);
+    g.beginPath(); g.moveTo(pos.x - S * .8, pos.y - S * .55); g.lineTo(pos.x + S * .8, pos.y - S * .55); g.stroke();
+    g.fillStyle = '#c8443a';
+    g.fillRect(pos.x - S * .7, pos.y - S * .68, S * .4, S * .24);
+    g.fillStyle = '#f0e4c8';
+    g.fillRect(pos.x - S * .3, pos.y - S * .68, S * .4, S * .24);
+    g.fillStyle = '#c8443a';
+    g.fillRect(pos.x + S * .1, pos.y - S * .68, S * .4, S * .24);
+    g.strokeStyle = 'rgba(60,42,26,.95)'; g.lineWidth = Math.max(1.5, S * .05);
+    g.strokeRect(pos.x - S * .7, pos.y - S * .68, S * 1.2, S * .24);
+  }
+  function paintConvoy(g, sc, it, pos) {
+    var S = window.ISO ? ISO.scale() : 24;
+    var pulse = 0.5 + 0.5 * Math.sin(sc.t * 3);
+    g.strokeStyle = 'rgba(230,210,170,' + (0.4 + pulse * .3) + ')'; g.lineWidth = Math.max(1.5, S * .05);
+    g.beginPath(); g.ellipse(pos.x, pos.y, S * .9, S * .4, 0, 0, 6.2832); g.stroke();
+  }
+
   function arriveAt(it) {
     if (!it) return;
+    if (it.kind === 'gate') {
+      modal('<h3>성문 앞</h3><p class="lead">성문이 열려 있다. 안으로 걸어 들어가면 마을이 이어진다.</p>' +
+        '<div class="grid2 mt10"><button class="btn gold" onclick="closeModal();ACT.hfEnterTown()">마을로 들어간다</button>' +
+        '<button class="btn ghost" onclick="closeModal()">돌아선다</button></div>');
+      return;
+    }
+    if (it.kind === 'check') { checkpointOpen(); return; }
+    if (it.kind === 'battle') { battleChoice(it); return; }
+    if (it.kind === 'convoy') { convoyOpen(); return; }
+    if (it.kind === 'bounty') { if (window.bountyMeet) bountyMeet(it.id); return; }
+    if (it.kind === 'secret') { if (window.ACT.secretOpen) ACT.secretOpen(it); return; }
+    if (it.kind === 'found') { ACT.foundTown(); return; }
     if (it.kind === 'mob' || it.kind === 'hunt') { openEngage(it); return; }
     if (it.kind === 'wild') { go('tame'); return; }
     if (it.kind === 'npc') { talk(it); return; }
@@ -316,11 +483,161 @@
     if (UI.view !== 'hunt' && UI.view !== 'region') { /* 화면 밖에서 부르면 화면을 연다 */ }
   };
   function talk(it) {
-    var np = it.npc || {};
-    var lines = [np.line || '길은 조용하오. 조심해서 가시오.'];
-    modal('<h3>' + es(it.label || '나그네') + '</h3><p class="lead">' + es(lines[0]) + '</p>' +
-      '<button class="btn gold wide mt10" onclick="closeModal()">알겠다</button>');
+    if (window.npcOpen) {
+      var line = (it.npc && it.npc.line) || '길은 조용하오. 조심해서 가시오.';
+      var role = /경비/.test(it.label || '') ? 'guard' : /행상/.test(it.label || '') ? 'merchant' : /강도/.test(it.label || '') ? 'raider' : 'traveller';
+      npcOpen(it.id || it.key, { role: role, name: it.label || '나그네', line: line, placeName: (REG[G.place] && REG[G.place].name) || '' });
+      return;
+    }
+    modal('<h3>' + es(it.label || '나그네') + '</h3><button class="btn gold wide mt10" onclick="closeModal()">알겠다</button>');
   }
+
+  /* ── 검문소 ───────────────────────────────── */
+  ACT.hfCheckOpen = function () { checkpointOpen(); };
+  ACT.hfBattleTest = function () { battleChoice({}); };
+  ACT.hfConvoyTest = function () { convoyOpen(); };
+  ACT.hfEnterTown = function () {
+    UI.tmEntry = 'gate';
+    go('region');
+  };
+  function checkpointOpen() {
+    var key = 'pass|' + G.place + '|' + G.day;
+    var wanted = (G.moral && G.moral.wanted) || 0;
+    var fee = 3 + Math.round((G.level || 1) * 1.1);
+    var claimed = wanted > 0;
+    if (G.flags[key]) {
+      modal('<h3>검문소</h3><p class="lead">“오늘은 이미 확인했소. 지나가시오.”</p>' +
+        '<button class="btn gold wide mt10" onclick="closeModal()">지나간다</button>');
+      return;
+    }
+    if (claimed) fee = fee * 3;
+    modal('<h3>검문소</h3>' +
+      '<p class="lead">“잠깐. 어디서 와서 어디로 가는 거요?”<br>경비병 둘이 창을 세우고 길을 막았다.</p>' +
+      (claimed ? '<div class="warnbox mt8">수배 중인 얼굴이다 · 통행료 ' + fee + '금화를 요구한다</div>' : '<div class="small">통행료 ' + fee + '금화를 요구한다.</div>') +
+      '<div class="grid2 mt10">' +
+      '<button class="btn gold" onclick="closeModal();ACT.hfPass(\'fee\',' + fee + ')">통행료를 낸다</button>' +
+      '<button class="btn" onclick="closeModal();ACT.hfPass(\'id\',0)">신분을 밝힌다</button>' +
+      '<button class="btn" onclick="closeModal();ACT.hfPass(\'talk\',0)">말로 설득한다</button>' +
+      '<button class="btn ghost" onclick="closeModal();ACT.hfPass(\'bribe\',' + (fee * 2) + ')">뇌물을 준다</button>' +
+      '</div><button class="btn ember wide mt8" onclick="closeModal();ACT.hfPass(\'force\',0)">돌파한다</button>' +
+      '<button class="btn ghost wide mt6" onclick="closeModal()">물러난다</button>');
+  }
+  ACT.hfPass = function (how, fee) {
+    var key = 'pass|' + G.place + '|' + G.day;
+    var bg = G.startBg;
+    if (how === 'fee') {
+      if (G.gold < fee) { toast('돈이 모자란다 · ' + fee + '금화'); return; }
+      gold(-fee); G.flags[key] = 1;
+      toast('통행료 ' + fee + '금화를 냈다 · 길이 열렸다');
+      render(); return;
+    }
+    if (how === 'bribe') {
+      if (G.gold < fee) { toast('돈이 모자란다'); return; }
+      gold(-fee); G.flags[key] = 1;
+      try { addRep(placeRepKey(), -1); } catch (e) { }
+      toast('슬쩍 건넸다 · 아무도 눈치채지 못했다');
+      render(); return;
+    }
+    if (how === 'id') {
+      if (bg === 'soldier' || bg === 'lord' || bg === 'knight') {
+        G.flags[key] = 1;
+        toast('신분증을 보였다 · 경비병이 길을 빼주었다'); render(); return;
+      }
+      toast('“근거가 안 되는구려.” 쑤시로 걷힐 것 같지 않다');
+      return;
+    }
+    if (how === 'talk') {
+      var p = 0.32 + ((G.moral && G.moral.good) || 0) * 0.004 + (window.jobHas && jobHas('사람') ? .1 : 0);
+      if (Math.random() < p) { G.flags[key] = 1; toast('말이 통했다 · 오늘은 그냥 보내준다'); render(); return; }
+      toast('경비병이 고개를 갖는다 · “아니오.”');
+      return;
+    }
+    if (how === 'force') {
+      try {
+        startBattle('bandit', { back: 'hunt' });
+        if (UI.battle && UI.battle.foe) { UI.battle.foe.name = '성문 경비병 무리'; }
+        if (window.moralInit) { var m = moralInit(); m.wanted = Math.min(5, m.wanted + 1); m.bounty = (m.bounty || 0) + 20; }
+        G.flags.wanted = 1;
+        try { addRep(placeRepKey(), -3); } catch (e) { }
+      } catch (e) { toast('길을 열었다'); }
+    }
+  };
+
+  /* ── 전투 중인 자리에 붙는다 ───────────────── */
+  function battleChoice(it) {
+    modal('<h3>전투 중</h3><p class="lead">길에서 경비병 둘과 강도 둘이 맞부닷졌다. 칼이 부닥치는 소리가 길게 남는다.<br>어느 편에 붙을 것인가.</p>' +
+      '<div class="grid2 mt10"><button class="btn gold" onclick="closeModal();ACT.hfSide(\'guard\')">경비병 편에 붙는다</button>' +
+      '<button class="btn ember" onclick="closeModal();ACT.hfSide(\'raid\')">강도 편에 붙는다</button></div>' +
+      '<button class="btn ghost wide mt8" onclick="closeModal();ACT.hfSide(\'pass\')">지나친다</button>');
+  }
+  ACT.hfSide = function (side) {
+    if (side === 'pass') { toast('싸움을 비켜 지나갔다'); return; }
+    try {
+      if (side === 'guard') {
+        startBattle('bandit', { back: 'hunt' });
+        if (UI.battle) {
+          UI.battle.foe.name = '강도단 무리';
+          UI.battle.sideChoice = 'guard';
+          UI.battle.allies.push({ kind: 'guest', id: 'g1', name: '마을 경비병', hp: 52, maxHp: 52, atk: 11, def: 4, fig: 'img/btl/ally-guard.png' });
+          UI.battle.allies.push({ kind: 'guest', id: 'g2', name: '마을 경비병', hp: 52, maxHp: 52, atk: 11, def: 4, fig: 'img/btl/ally-guard.png' });
+        }
+      } else {
+        startBattle('bandit', { back: 'hunt' });
+        if (UI.battle) {
+          UI.battle.foe.name = '마을 경비병 무리';
+          UI.battle.foe.art = 'human';
+          UI.battle.sideChoice = 'raid';
+          UI.battle.allies.push({ kind: 'guest', id: 'r1', name: '강도', hp: 46, maxHp: 46, atk: 10, def: 2, fig: 'img/btl/raider.png' });
+          UI.battle.allies.push({ kind: 'guest', id: 'r2', name: '강도', hp: 46, maxHp: 46, atk: 10, def: 2, fig: 'img/btl/raider.png' });
+        }
+      }
+    } catch (e) { toast('전투가 붙었다'); }
+  };
+  var oldBEnd = ACT.bEnd;
+  ACT.bEnd = function () {
+    var B = UI.battle;
+    if (B && B.sideChoice && G.hp > 0) {
+      if (B.sideChoice === 'guard') {
+        gold(34); try { addRep(placeRepKey(), 3); } catch (e) { }
+        toast('경비병을 돕어 강도를 쫓았다 · 사례 34금화 · 평판이 올랐다');
+      } else {
+        gold(46);
+        if (window.moralInit) { var m = moralInit(); m.wanted = Math.min(5, m.wanted + 2); m.bounty = (m.bounty || 0) + 30; }
+        G.flags.wanted = 1;
+        try { addRep(placeRepKey(), -4); } catch (e) { }
+        toast('강도와 함께 경비병을 밀었다 · 46금화 · 수배가 올랐다');
+      }
+      B.sideChoice = null;
+    }
+    return oldBEnd.apply(this, arguments);
+  };
+
+  /* ── 죄수 호송 ─────────────────────────────── */
+  function convoyOpen() {
+    modal('<h3>죄수 호송</h3><p class="lead">경비병 둘이 사슬로 이은 무리를 끌고 간다. 모두 얼굴이 검게 지쳤다.<br>한 사람이 나를 본다.</p>' +
+      '<div class="grid2 mt10"><button class="btn" onclick="closeModal();ACT.hfConvoy(\'free\')">사슬을 끊어 준다</button>' +
+      '<button class="btn ghost" onclick="closeModal();ACT.hfConvoy(\'watch\')">지켜본다</button></div>' +
+      '<button class="btn ember wide mt8" onclick="closeModal();ACT.hfConvoy(\'take\')">경비병을 밀고 데려간다</button>');
+  }
+  ACT.hfConvoy = function (how) {
+    if (how === 'watch') { toast('말없이 지나쳤다'); return; }
+    if (how === 'free') {
+      if (Math.random() < .55) {
+        try { addRep(placeRepKey(), 2); } catch (e) { }
+        if (window.moralInit) moralInit().good += 4;
+        toast('사슬을 끊었다 · 무리가 흩어져 숨었다');
+      } else {
+        toast('경비병이 먼저 알아챘다');
+        startBattle('bandit', { back: 'hunt' });
+        if (UI.battle) { UI.battle.foe.name = '호송 경비병'; if (window.moralInit) { var m = moralInit(); m.wanted = Math.min(5, m.wanted + 1); } }
+      }
+      return;
+    }
+    startBattle('bandit', { back: 'hunt' });
+    if (UI.battle) { UI.battle.foe.name = '호송 경비병'; UI.battle.sideChoice = 'take'; }
+    if (window.moralInit) { var m2 = moralInit(); m2.wanted = Math.min(5, m2.wanted + 2); m2.bounty = (m2.bounty || 0) + 35; }
+    try { addRep(placeRepKey(), -4); } catch (e) { }
+  };
   ACT.hfSetMean = function (m) {
     UI.hfMean = (m === 'horse') ? 'horse' : 'walk';
     if (SCN) ISO.setMount(UI.hfMean);
@@ -368,9 +685,9 @@
 
   var oldRender = render;
   render = function () {
-    var on = UI.view === 'hunt' || (UI.view === 'region' && !(window.tmIsTown && tmIsTown(G.place)));
+    var on = UI.view === 'hunt' || UI.view === 'region';
     document.documentElement.classList.toggle('scenemode', on);
-    if (!on && SCN) { try { ISO.unmount(); } catch (e) { } SCN = null; }
+    if (!on && SCN) { try { if (window.ISO && ISO.scene() === SCN) ISO.unmount(); } catch (e) { } SCN = null; }
     if (UI.isoGathering) return;
     oldRender();
   };

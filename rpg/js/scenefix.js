@@ -5,7 +5,8 @@
   'use strict';
   function isScene(v) {
     if (v === 'hunt' || v === 'journey' || v === 'mine') return true;
-    if (v === 'region' && !(window.tmIsTown && tmIsTown(G.place))) return true;
+    if (v === 'region') return true;
+    if (v === 'inside') return true;
     return false;
   }
   var __r = render;

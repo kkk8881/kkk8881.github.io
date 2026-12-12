@@ -26,6 +26,20 @@
       give: { item: { potion: 2, bread: 2, ore: 3 }, gold: 60, rank: 1 }
     },
     {
+      id: 'pirate', name: '해적', path: 'wander', region: 'port', gold: 120, diff: 3,
+      img: 'img/bg_port.jpg', tag: '바다 · 해적 소굴', post: '해적 소굴',
+      desc: '항구 밖의 소굴에서 배 한 척을 나눠 가졌다. 약탈과 항해로 산다.',
+      perks: ['금화 120', '해적의 곡검', '배와 뱃사람'],
+      give: { item: { potion: 2, bread: 3, rope: 2 }, gold: 120, pirate: 1 }
+    },
+    {
+      id: 'sailor', name: '선원 · 항해사', path: 'wander', region: 'port', gold: 90, diff: 2,
+      img: 'img/bg_port.jpg', tag: '바다 · 항구', post: '부두',
+      desc: '상선의 돛을 올리던 뱃사람. 별과 파도를 읽고 먼 항구까지 간다.',
+      perks: ['금화 90', '밧줄과 닻', '뱃길을 잘 안다'],
+      give: { item: { potion: 2, bread: 3, fish: 4, rope: 1 }, gold: 90, sail: 1 }
+    },
+    {
       id: 'knight', name: '방랑 기사', path: 'wander', region: 'village', gold: 140, diff: 2,
       img: 'img/bg_village.jpg', tag: '길 위 · 주막', post: '주막',
       desc: '영토 없이 의뢰를 받아 떠도는 검. 이름과 명성으로 산다.',
@@ -144,6 +158,7 @@
   /* ── 꾸미기 화면 (성별 → 종족 → 이름 → 모습 → 직업) ───── */
   function genderFig(g) {
     var rid = (UI.crRace || (G && G.race) || 'human');
+    if (UI.crJob === 'pirate') return g === 'f' ? 'img/btl/pirate-f.png' : 'img/btl/pirate.png';
     if (g === 'f') {
       if (/elf$/.test(rid) || rid === 'halfelf') return 'img/iso/elf-f.png';
       if (/dwarf$/.test(rid)) return 'img/iso/dwarf-f.png';
@@ -165,6 +180,7 @@
     if (!G) return 'img/btl/hero.png';
     if (G.monster) return baseHeroFig ? baseHeroFig() : 'img/btl/hero.png';
     var fem = G.gender === 'f';
+    if (G.job && G.job.main === 'pirate') return fem ? 'img/btl/pirate-f.png' : 'img/btl/pirate.png';
     if (fem) return genderFig('f');
     return baseHeroFig ? baseHeroFig() : 'img/btl/hero.png';
   };
@@ -193,8 +209,8 @@
     var id = UI.crRace || (G && G.race) || 'human';
     return (window.raceById && raceById(id)) || (RACES && RACES[0]) || { id: 'human', name: '인간', home: '어디에나', good: '적응', bad: '짧은 수명', skills: ['적응'] };
   }
-  var JOB_ORDER = ['warrior', 'swordsman', 'spearman', 'archer', 'hunter', 'thief', 'knight', 'mage', 'priest', 'healer', 'shaman', 'alchemist', 'smith', 'cook', 'farmer', 'shepherd', 'fisher', 'miner', 'merchant', 'bard', 'wanderer'];
-  var JOB_KIT = { archer: 'w7', hunter: 'w7', spearman: 'w4', knight: 'w4', warrior: 'w3', smith: 'w3', thief: 'w15', swordsman: 'w0', mage: 'w0', priest: 'w0' };
+  var JOB_ORDER = ['warrior', 'swordsman', 'pirate', 'spearman', 'archer', 'hunter', 'thief', 'knight', 'mage', 'priest', 'healer', 'shaman', 'alchemist', 'smith', 'cook', 'farmer', 'shepherd', 'fisher', 'miner', 'merchant', 'bard', 'wanderer'];
+  var JOB_KIT = { archer: 'w7', hunter: 'w7', spearman: 'w4', knight: 'w4', warrior: 'w3', smith: 'w3', thief: 'w15', swordsman: 'w0', mage: 'w0', priest: 'w0', pirate: 'w20' };
   var JOB_COAT = {
     warrior: ['가죽', '#7a3a32'], knight: ['판금', '#8c99aa'], mage: ['비단', '#7d4f9a'], priest: ['천', '#c9b48a'],
     archer: ['가죽', '#46603f'], hunter: ['가죽', '#4a3524'], thief: ['가죽', '#2c2622'], merchant: ['비단', '#6a3a52']
@@ -290,6 +306,8 @@
       rogue: post + '의 낡은 문이 삐걱였다.\n' + race.name + '인 나는 법이 닿지 않는 곳에서 산다.\n쥐는 것도, 숨는 것도 익숙하다.\n훔친 편지 뭉치 속에 스승 무진의 글씨가 있었다. “재가 다시 뜬다. 올라오라.”',
       scholar: post + '의 먼지 냄새가 좋았다.\n' + race.name + '인 나는 책과 비술로 길을 읽는다.\n촛불이 닳도록 잿불에 대해 적었다.\n마지막 장에 스승 무진의 글씨가 있었다. “재가 다시 뜬다. 올라오라.”',
       hunter: post + '의 불이 아직 꺼지지 않았다.\n' + race.name + '인 나는 짐승의 길을 읽고 걷는다.\n활시위는 매일 밤 손끝을 아프게 했다.\n스승 무진의 전갈이 사냥막 문에 꽂혀 있었다. “재가 다시 뜬다. 올라오라.”',
+      pirate: post + '의 물비린내가 옷에 젖었다.\n' + race.name + '인 나는 남의 배를 나눠 타고 바다를 떠돈다.\n닻을 올리면 돌아올 곳은 없다.\n약탈한 편지 뭉치에서 스승 무진의 글씨가 나왔다. “재가 다시 뜬다. 올라오라.”',
+      sailor: post + '의 돛이 바람을 받았다.\n' + race.name + '인 나는 별과 파도로 길을 잡는다.\n배 위의 하루는 땅 위의 사흘과 다르다.\n상단주가 건넨 편지 끝에 스승 무진의 이름이 있었다. “재가 다시 뜬다. 올라오라.”',
       slave: post + '의 문턱에서 숨을 골랐다.\n' + race.name + '인 나는 쇠사슬을 끊고 여기까지 왔다.\n가진 것은 곡괭이 하나와 숨 쉬는 몸뿐이다.\n쫓는 자들이 아직 뒤에 있다. 그런데 왜, 스승 무진의 이름이 자꾸 떠오르는가.'
     };
     return {
@@ -344,6 +362,8 @@
     if (gv.comp) { try { joinComp(gv.comp); } catch (e) { } }
     if (gv.rank) { G.rank = 0; G.merit = 0; G.trust = 2; }
     if (gv.trade) G.flags.merchantstart = 1;
+    if (gv.pirate) { G.flags.pirate = 1; G.flags.sailor = 1; }
+    if (gv.sail) { G.flags.sailor = 1; }
     if (gv.stealth) G.flags.roguestart = 1;
     if (gv.hunt) G.flags.hunterstart = 1;
     G.hp = hpMax(); G.mp = mpMax();

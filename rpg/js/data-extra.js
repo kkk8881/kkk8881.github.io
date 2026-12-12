@@ -99,7 +99,33 @@ var QTPL = [
   ['호위', '학자를 유적으로 모셔라', 'kill', 'gargoyle', 2, 'ruins'], ['사냥', '저주받은 기사를 베라', 'kill', 'cursedknight', 2, 'ruins'],
   ['토벌', '성채 수비병을 물리쳐라', 'kill', 'fortressguard', 3, 'fortress'], ['수색', '검은 성채의 지도를 찾아라', 'gather', 'ironflake', 3, 'fortress'],
   ['토벌', '재의 기사를 베라', 'kill', 'ashknight', 3, 'plains'], ['채집', '재의 가루를 모아라', 'gather', 'ashdust', 4, 'plains'],
-  ['사냥', '잿불 사냥개를 쫓아라', 'kill', 'cinderhound', 3, 'plains'], ['수색', '불탄 마을의 유품', 'gather', 'ashstone', 3, 'plains']
+  ['사냥', '잿불 사냥개를 쫓아라', 'kill', 'cinderhound', 3, 'plains'], ['수색', '불탄 마을의 유품', 'gather', 'ashstone', 3, 'plains'],
+  /* ── 낚시·채석·재료 수집 ── */
+  ['낚시', '강에서 붕어를 잡아라', 'gather', 'fish', 6, 'village'],
+  ['낚시', '바닷고기를 실어라', 'gather', 'fish', 8, 'port'],
+  ['낚시', '호숫가에서 그물을 말려라', 'gather', 'fish', 5, 'lake'],
+  ['채석', '성벽 고칠 돌을 캐라', 'gather', 'stone', 8, 'canyon'],
+  ['채석', '철광석을 대라', 'gather', 'ore', 6, 'canyon'],
+  ['채석', '은광석을 캐라', 'gather', 'silver', 4, 'canyon'],
+  ['채집', '열매를 따 모아라', 'gather', 'berry', 8, 'village'],
+  ['채집', '버섯을 모아라', 'gather', 'mushroom', 6, 'forest'],
+  ['수집', '들늑대 이빨을 모아라', 'gather', 'fang', 4, 'village'],
+  ['수집', '멧돼지 가죽을 대라', 'gather', 'leather', 6, 'forest'],
+  ['수집', '사슴 뿔을 구해라', 'gather', 'horn', 3, 'peaks'],
+  ['수집', '두꺼운 가죽을 모아라', 'gather', 'thickleather', 4, 'forest'],
+  ['수집', '곰가죽을 구해라', 'gather', 'bearhide', 3, 'forest'],
+  ['수집', '뱀가죽을 벗겨라', 'gather', 'snakeskin', 4, 'swamp'],
+  /* ── 직업 보조 임무 (일손 돕기) ── */
+  ['일손', '여관 주방을 도와라', 'job', 'cook', 2, 'village'],
+  ['일손', '대장간 풀무를 잡아라', 'job', 'smith', 2, 'canyon'],
+  ['일손', '광산 채석을 도와라', 'job', 'mine', 2, 'canyon'],
+  ['일손', '부두 하역을 도와라', 'job', 'fish', 2, 'port'],
+  ['일손', '창고 짐을 옮겨라', 'job', 'gather', 2, 'port'],
+  ['일손', '사냥꾼을 따라가라', 'job', 'hunt', 2, 'forest'],
+  ['일손', '주방에서 재료를 다듬어라', 'job', 'cook', 3, 'capital'],
+  ['일손', '대장간에서 쇠를 벼려라', 'job', 'smith', 3, 'capital'],
+  ['일손', '항구에서 그물을 손봐라', 'job', 'fish', 3, 'coast'],
+  ['일손', '관청 장부를 정리하라', 'job', 'gather', 2, 'capital']
 ];
 
 /* ── 인재(등용) ─────────────────────────────── */

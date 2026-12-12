@@ -20,7 +20,8 @@ var JOBS = {
   shaman: { id: 'shaman', name: '술사', desc: '노예와 짐승을 다루고 충성을 올린다.', mp: 10, passive: '사역', skill: '굴복' },
   knight: { id: 'knight', name: '기사', desc: '지휘와 방어가 뛰어나다.', hp: 15, def: 3, passive: '지휘', skill: '방패벽' },
   healer: { id: 'healer', name: '치유사', desc: '상처를 잘 낫게 하고 동물도 돌본다.', mp: 10, passive: '치유', skill: '싸매기' },
-  wanderer: { id: 'wanderer', name: '유랑자', desc: '길에서 살아남는다. 이동과 발견에 능하다.', agi: 2, hp: 5, passive: '이동', skill: '발품' }
+  wanderer: { id: 'wanderer', name: '유랑자', desc: '길에서 살아남는다. 이동과 발견에 능하다.', agi: 2, hp: 5, passive: '이동', skill: '발품' },
+  pirate: { id: 'pirate', name: '해적', desc: '바다와 배를 부린다. 약탈과 사슬 싸움에 능하다.', atk: 3, agi: 2, passive: '항해', skill: '약탈' }
 };
 var JOB_RANKS = [['견습', 0], ['보통', 30], ['숙련', 90], ['달인', 200], ['대가', 400]];
 var JOB_SKILLS = {

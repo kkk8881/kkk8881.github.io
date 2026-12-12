@@ -2437,3 +2437,72 @@ html.newgame #tmBtn,html.newgame .tmbtn{display:none!important}
 .mfl2 b{flex:0 0 auto;color:#c9a227;font-weight:600}
 .mfl2 span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .mfl2 b+span{margin-left:2px}
+
+/* ── 곁지도: 크게, 또렷하게, 누르면 펼친다 ────────────────── */
+.isomini{width:128px;height:128px;right:9px;top:9px;pointer-events:auto;cursor:pointer;
+  border-radius:10px}
+.isomini:active{transform:scale(.98)}
+@media (min-width:900px){ .isomini{width:168px;height:168px;right:12px;top:12px} }
+.isominimodal .sechead{margin-bottom:6px}
+.isomlegend{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:9px;font-size:11.5px;color:#c3b597}
+.isomlegend span{display:flex;align-items:center;gap:5px}
+.isomlegend i{width:10px;height:10px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.6)}
+.isomlegend i.g1{background:#ffe6ad}
+.isomlegend i.g2{background:#e2c892;border-radius:2px}
+.isomlegend i.g3{background:#f0d08a;border-radius:2px}
+.isomlegend i.g4{background:#c8443a;border-radius:2px}
+.isomlegend i.g5{background:#ff9a3c}
+.isomlegend i.g6{background:#d6745c}
+.isomlegend i.g7{background:#bed2aa}
+.isomlegend i.g8{background:#8fb6e8}
+.isomlegend i.g9{background:#3a748c}
+
+/* 시설 아이콘 */
+.isorow .facic{flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:6px;border:1px solid #4a3a26;
+  background:linear-gradient(180deg,#241c14,#171108);color:#e8cf94;font-size:17px;line-height:1}
+.isob>i>b.vg{background:linear-gradient(90deg,#6f8a4a,#c9c26a)}
+.isob>i>b.vg.warn{background:linear-gradient(90deg,#a5813c,#d4a06a)}
+.isob>i>b.vg.hot{background:linear-gradient(90deg,#a5432f,#d4703f)}
+
+/* ── 사람과 마주 앉기 ─────────────────────────────────── */
+.npctalk .npchead .k{display:block;font-size:11px;letter-spacing:.07em;color:#b79b62}
+.npctalk h3{margin:2px 0 4px;font-size:21px;color:#f2e3c2}
+.npcline{font-size:13.5px;color:#cdbfa2;line-height:1.55}
+.npctabs{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 8px}
+.card.tight{padding:9px 11px}
+.npcbody .card.tight{background:linear-gradient(180deg,#181310,#110d09)}
+.npcbody .row.between{font-size:13px;color:#e2d4b6}
+
+/* ── 마차꾼 ─────────────────────────────────────────── */
+.coachw h3{font-size:16px;color:#f0dcb2;margin:4px 0 6px;line-height:1.4}
+.coachlist{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.coachrow{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:6px;
+  border:1px solid #3a2c1e;background:linear-gradient(180deg,#191410,#120e0b)}
+.coachrow b{font-size:13.5px;color:#f0e2c4;display:block}
+.coachrow .small{font-size:11px;color:#a89a80}
+.coachrow .fee{font-size:12.5px;color:#f0ce86;white-space:nowrap}
+
+/* ── 게시판 ─────────────────────────────────────────── */
+.bcard{padding:9px 11px;margin-bottom:7px;border-radius:6px;border:1px solid #3a2c1e;
+  background:linear-gradient(180deg,#191410,#120e0b)}
+.bcard.ready{border-color:#8a6a26;box-shadow:inset 0 0 0 1px rgba(201,162,39,.22)}
+.bcard b{font-size:14px;color:#f2e4c4}
+.bcard .small{font-size:11.5px;color:#b4a68c;line-height:1.45}
+.bbar{height:5px;border-radius:3px;background:#241c14;margin:6px 0 2px;overflow:hidden;border:1px solid #2f2419}
+.bbar i{display:block;height:100%;background:linear-gradient(90deg,#a5813c,#e2c174)}
+
+/* ── 행동 숙련 ──────────────────────────────────────── */
+.skrow{display:flex;align-items:center;gap:7px;font-size:12px;color:#c8bb9f;margin-top:4px}
+.skrow .nm{width:44px;flex:0 0 auto;color:#e6d6b4}
+.skbar{flex:1;height:6px;border-radius:3px;background:#241c14;overflow:hidden;border:1px solid #2f2419;font-style:normal}
+.skbar b{display:block;height:100%;background:linear-gradient(90deg,#7f9b5e,#c2cf7a)}
+.skrow em{width:44px;text-align:right;font-style:normal;font-size:11px;color:#d6c7a6}
+/* 마을·들판·실내 화면에서는 옛 지도 단추를 감춘다(곁지도를 누르면 크게 편다) */
+html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
+/* 곁판이 화면 밖으로 넘치지 않게 */
+.isowrap{box-sizing:border-box;max-width:100%}
+.isoside{box-sizing:border-box;min-width:0;overflow-x:hidden}
+.isostage{box-sizing:border-box}
+.isoside .isorow{max-width:100%;box-sizing:border-box}
+.isoside .isorem em{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
