@@ -183,8 +183,8 @@
     SCN = ISO.mount({
       stage: document.getElementById('isoStage'), mode: 'inside', region: G.place,
       W: R.W, H: R.H, items: R.items, actors: R.actors, pave: [{ x: -1, y: -1, w: R.W + 2, h: R.H + 2, kind: R.floor }],
-      marks: [], light: light, night: night, clock: 1, speed: 2.2, labels: true, noMini: true, zoom: 1.0, anchor: .52,
-      start: UI.insideStart || { x: R.W / 2, y: 1.8 },
+      marks: [], light: light, night: night, clock: 1, speed: 2.2, labels: true, noMini: true, zoom: .92, anchor: .5,
+      start: UI.insideStart || { x: R.W / 2, y: R.H * 0.42 },
       party: { members: partyMembers() },
       onItem: function (it) { insideArrive(it); },
       onTick: function (s) { tickInside(s); }
@@ -229,7 +229,7 @@
     }
   };
   ACT.insideLeave = function () {
-    UI.insideStart = { x: ROOM[roomKind()].W / 2, y: 1.6 };
+    UI.insideStart = { x: ROOM[roomKind()].W / 2, y: ROOM[roomKind()].H * 0.42 };
     go('region');
   };
   ACT.insideSleep = function () {
