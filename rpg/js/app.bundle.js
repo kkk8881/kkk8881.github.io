@@ -6242,6 +6242,11 @@ return _et.apply(this,arguments);};}
 if(window.startBattle){var _sb=window.startBattle;window.startBattle=function(id){var r=_sb.apply(this,arguments);try{var m=window.MON&&MON[id];if(UI.battle&&UI.battle.raidSide){}
 window.sfxCry((m&&m.art)||id);}catch(e){}
 return r;};}
+if(window.ACT&&ACT.facEnter){var _fe=ACT.facEnter;ACT.facEnter=function(){try{sfx('doorOpen');}catch(e){}
+return _fe.apply(this,arguments);};}
+if(window.closeModal){var _cm=window.closeModal;window.closeModal=function(){var leave=false;try{var m=document.getElementById('modal');var sh=m&&m.querySelector('.sheet');if(sh&&/나간다/.test(String(sh.textContent||'')))leave=true;}catch(e){}
+var r=_cm.apply(this,arguments);try{if(leave)sfx('doorClose');}catch(e){}
+return r;};}
 if(window.go){var _go=window.go;window.go=function(v){var was=(window.UI&&UI.view)||'';var r=_go.apply(this,arguments);try{if(v!==was){if(v==='inside')sfx(UI&&UI.insideKind==='gate'?'gate':'doorOpen');else if(was==='inside')sfx('doorClose');else if(v==='region'&&(was==='hunt'||was==='field'||was==='map'))sfx('gate');else if((v==='hunt'||v==='field')&&was==='region')sfx('gate');}}catch(e){}
 return r;};}})();;(function(){'use strict';function es(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function cl(v,a,b){return v<a?a:(v>b?b:v);}

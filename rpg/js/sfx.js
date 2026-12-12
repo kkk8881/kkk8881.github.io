@@ -385,6 +385,29 @@
       return r;
     };
   }
+  /* 가게·여관 같은 건물 주인과 마주 서면 문이 열리고, '나간다'로 닫힌다 */
+  if (window.ACT && ACT.facEnter) {
+    var _fe = ACT.facEnter;
+    ACT.facEnter = function () {
+      try { sfx('doorOpen'); } catch (e) { }
+      return _fe.apply(this, arguments);
+    };
+  }
+  if (window.closeModal) {
+    var _cm = window.closeModal;
+    window.closeModal = function () {
+      var leave = false;
+      try {
+        var m = document.getElementById('modal');
+        var sh = m && m.querySelector('.sheet');
+        if (sh && /나간다/.test(String(sh.textContent || ''))) leave = true;
+      } catch (e) { }
+      var r = _cm.apply(this, arguments);
+      try { if (leave) sfx('doorClose'); } catch (e) { }
+      return r;
+    };
+  }
+
   /* 문을 열고 닫고, 성문을 드나들 때 */
   if (window.go) {
     var _go = window.go;
