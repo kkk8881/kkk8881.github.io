@@ -972,6 +972,7 @@
   };
   function arriveAt(it) {
     if (!it) return;
+    if (it.kind && it.kind.indexOf('v27') === 0 && window.V27 && V27.arrive) { try { V27.arrive(it); } catch (e) { } return; }
     if (it.kind === 'exit') { hfEdgeGo(it.exit); return; }
     if (it.kind === 'gate') { hfGateOpen(); return; }
     if (it.kind === 'check') { checkpointOpen(); return; }
