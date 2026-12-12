@@ -162,7 +162,7 @@
         g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.2832); g.fill();
       }
       /* 통나무 의자 두 개 */
-      [[-1, 0], [1, .2]].forEach(function (q) {
+      [[-1.15, .55], [1.05, .30]].forEach(function (q) {
         var lx = fx + q[0] * 52 * s, ly = fy + 6 * s + q[1] * 10 * s;
         g.fillStyle = '#4a3722';
         g.beginPath(); g.ellipse(lx, ly, 17 * s, 6 * s, q[0] * .08, 0, 6.2832); g.fill();
@@ -176,10 +176,10 @@
         g.lineTo(fx + 54 * s + wd * 2 * s, fy + 12 * s - wd * 2.4 * s); g.stroke();
       }
       /* 천막 앞 침구 */
-      g.fillStyle = 'rgba(96,76,52,.9)';
-      g.beginPath(); g.ellipse(W * .78, gy + 14 * s, 26 * s, 8 * s, -.06, 0, 6.2832); g.fill();
-      g.fillStyle = 'rgba(126,104,74,.85)';
-      g.beginPath(); g.ellipse(W * .78, gy + 11 * s, 22 * s, 6 * s, -.06, 0, 6.2832); g.fill();
+      g.fillStyle = 'rgba(84,66,46,.92)';
+      g.beginPath(); g.ellipse(W * .615, gy + 34 * s, 17 * s, 5 * s, -.04, 0, 6.2832); g.fill();
+      g.fillStyle = 'rgba(118,96,68,.86)';
+      g.beginPath(); g.ellipse(W * .615, gy + 31.5 * s, 14 * s, 3.8 * s, -.04, 0, 6.2832); g.fill();
       /* 냄비 */
       if (potIm.complete && potIm.naturalWidth) g.drawImage(potIm, fx + 26 * s, fy - 12 * s, 22 * s, 20 * s);
       /* 앉은 사람 */
@@ -194,12 +194,16 @@
         g.restore();
       }
       /* 연기 */
+      g.save();
+      g.globalCompositeOperation = 'screen';
       for (var sm = 0; sm < 3; sm++) {
-        var sy = fy - 40 * s - ((t / 18 + sm * 40) % 120) * s * .5;
-        var sa = .12 * (1 - ((t / 18 + sm * 40) % 120) / 120);
-        g.fillStyle = 'rgba(180,176,168,' + sa + ')';
-        g.beginPath(); g.ellipse(fx + Math.sin(t / 700 + sm) * 8 * s, sy, 10 * s, 6 * s, 0, 0, 6.2832); g.fill();
+        var prog = ((t / 26 + sm * 20) % 60) / 60;
+        var sy = fy - 40 * s - prog * 46 * s;
+        var sa = .09 * (1 - prog);
+        g.fillStyle = 'rgba(150,142,132,' + sa + ')';
+        g.beginPath(); g.ellipse(fx + Math.sin(t / 700 + sm) * 6 * s, sy, (6 + prog * 5) * s, (3 + prog * 2.4) * s, 0, 0, 6.2832); g.fill();
       }
+      g.restore();
       RAF = requestAnimationFrame(draw);
     }
     RAF = requestAnimationFrame(draw);
