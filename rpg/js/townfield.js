@@ -97,14 +97,37 @@
     } else {
       var wallTex = walls === 'wood' ? 'plank' : '';
       var wallH = walls === 'wood' ? 2.0 : 2.2;
-      var wsegs = [[2.6, 2.7, (cx - gh) - 2.6, 'x'], [cx + gh, 2.7, 40.6 - (cx + gh), 'x'], [2.6, 39.2, 38.4, 'x'],
-        [41.0, 2.6, 36.8, 'y'], [2.6, 2.6, 36.8, 'y']];
-      wsegs.forEach(function (wseg) {
-        if (wseg[2] <= .6) return;
-        L.actors.push({ kind: 'build', build: { type: 'wall', len: wseg[2], h: wallH, axis: wseg[3], tex: wallTex }, x: wseg[0], y: wseg[1], dir: 1, hideMini: true });
+      /* 성벽은 한 토막씩 나눠 세운다: 토막마다 제자리에서 깊이를 따지므로
+         성문·건물과 앞뒤가 엉키지 않고, 이음매도 겹쳐 이어진다. */
+      function wallRun(x, y, len, axis) {
+        if (len <= .6) return;
+        /* 붓그림 벽 토막 하나가 덮는 길이(성벽 높이에 비례)에 딱 맞춰
+           이어 붙인다: 토막 사이에 틈이나 겹친 자리가 생기지 않는다. */
+        var segW = wallH * 1.16 * 1.5 / 0.88 * 0.94;
+        var n = Math.max(1, Math.ceil(len / segW));
+        for (var i = 0; i < n; i++) {
+          L.actors.push({
+            kind: 'build', build: { type: 'wall', len: segW * 1.06, h: wallH, axis: axis, tex: wallTex },
+            x: axis === 'x' ? x + i * segW : x, y: axis === 'x' ? y : y + i * segW, dir: 1, hideMini: true, sortDy: -6
+          });
+        }
+      }
+      var gx0 = cx - gh, gx1 = cx + gh;
+      wallRun(2.6, 2.7, gx0 - 2.6, 'x');
+      wallRun(gx1, 2.7, 40.6 - gx1, 'x');
+      wallRun(2.6, 39.2, 38.4, 'x');
+      wallRun(41.0, 2.6, 36.8, 'y');
+      wallRun(2.6, 2.6, 36.8, 'y');
+      /* 모서리와 성문 옆: 성벽이 끊긴 자리에 망루를 세워 매끄럽게 잇는다 */
+      [[2.6, 2.6], [41.0, 2.6], [2.6, 39.2], [41.0, 39.2]].forEach(function (cp) {
+        L.actors.push({ kind: 'build', build: { type: 'guardpost' }, x: cp[0], y: cp[1], dir: 1, sortDy: -2, hideMini: true });
       });
+
     }
-    L.actors.push({ kind: 'build', build: { type: 'gate', art: gateArt, seed: 3 }, x: cx, y: 2.7, dir: 1 });
+    /* 성문 옆: 성벽 토막이 잘린 자리를 망루가 덮어 성벽과 성문이 이어진다 */
+    L.actors.push({ kind: 'build', build: { type: 'guardpost', scale: .82 }, x: gx0 - .5, y: 2.7, dir: 1, sortDy: -2, hideMini: true });
+    L.actors.push({ kind: 'build', build: { type: 'guardpost', scale: .82 }, x: gx1 + .5, y: 2.7, dir: 1, sortDy: -2, hideMini: true });
+    L.actors.push({ kind: 'build', build: { type: 'gate', art: gateArt, seed: 3 }, x: cx, y: 2.7, dir: 1, sortDy: -3.5 });
     L.items.push({
       key: 'gate', kind: 'fac', fac: 'gate', x: cx, y: 3.9, stand: 1.5, label: GATE_WORD, sub: '마을 밖 들판으로 나간다',
       tone: '#f0d8a4', mini: false

@@ -1,6 +1,16 @@
 /* ── 시작과 마무리 ─────────────────────────── */
 (function () {
   buildHeroes();
+  /* 첫 화면에 쓰는 바탕 천·벽·지붕 그림을 미리 받아 둔다:
+     마을에 들어설 때 회색 바닥이나 흰 상자가 스치지 않는다 */
+  try {
+    if (window.ISO && ISO.preload) {
+      ISO.preload(['img/iso/ground-grass-d.jpg', 'img/iso/ground-forest-d.jpg', 'img/iso/ground-dirt-d.jpg',
+        'img/iso/ground-stone-d.jpg', 'img/iso/pave-cobble.jpg', 'img/iso/pave-dirt.jpg', 'img/iso/planks.jpg',
+        'img/iso/wallstone.jpg', 'img/iso/plaster.jpg', 'img/iso/roof-tile.jpg', 'img/iso/roof-slate.jpg',
+        'img/btl/hero.png', 'img/btl/ally-archer.png', 'img/iso/tree-oak.png', 'img/iso/tree-pine.png']);
+    }
+  } catch (e) { }
   var saved = loadRaw('auto');
   G = null;
   var app = document.getElementById('app');

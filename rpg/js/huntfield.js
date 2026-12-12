@@ -12,6 +12,7 @@
     wood: { src: 'img/field/stump.webp', n: '벌목터', act: '벤다', h: 0.6 },
     ore: { src: 'img/field/ore.webp', n: '바위·광맥', act: '캔다', h: 0.95 },
     food: { src: 'img/field/berry.webp', n: '열매덤불', act: '딴다', h: 0.7 },
+    mushroom: { src: 'img/field/mushroom.webp', n: '버섯무리', act: '딴다', h: 0.5 },
     lair: { src: 'img/field/cave.webp', n: '굴', act: '들어간다', h: 1.5 }
   };
   var KIND_W = { mob: '몬스터', hunt: '사냥감', wild: '야생' };
@@ -55,10 +56,12 @@
       var x = cl(p.x / 360 * W, 4, W - 4), y = cl((330 - p.y) / 330 * H, 5, H - 5);
       if (p.k === 'mob' || p.k === 'hunt' || p.k === 'wild') {
         var art = artOf(p.id);
+        var tp = temperOf(p.id, p.k);
         items.push({
           key: p.k + '|' + p.id + '|' + i, kind: p.k, id: p.id, x: x, y: y,
           src: figOf(p.id), h: (CRE_H[art] || 38), stand: 1.7, mob: p.k !== 'wild',
-          label: nameOf(p.id), sub: (KIND_W[p.k] || '') + ' · ' + ((MON[p.id] && MON[p.id].lv) || 1) + '단계',
+          label: nameOf(p.id), sub: (KIND_W[p.k] || '') + ' · ' + ((MON[p.id] && MON[p.id].lv) || 1) + '단계 · ' + TEMPER_W[tp],
+          ai: tp, home: { x: x, y: y }, spd: tp === 'timid' ? 2.5 : tp === 'aggro' ? 1.7 : 0.5,
           miniCol: p.k === 'mob' ? 'rgba(214,116,92,.9)' : p.k === 'hunt' ? 'rgba(224,190,120,.9)' : 'rgba(150,200,160,.9)'
         });
       } else {
@@ -92,23 +95,77 @@
       it.follow = npcActor;
     }
 
-    /* 나무·바위·풀숲 */
+    /* ── 나무·바위·풀숲 ─────────────────────────────
+       숲은 나무를 촘촘히 세워 울창하게 하고, 길이 될 자리(가운데
+       오솔길과 관문 앞, 걸어 들어오는 자리)는 비워 둔다. 세운 나무는
+       모두 짚어서 벨 수 있고, 벤 자리는 그루터기가 남는다. */
     var trees = TREE[region] || TREE.plains;
-    var tn = region === 'forest' ? 26 : region === 'plains' || region === 'village' ? 12 : 16;
+    var isForest = /forest|swamp|village|domain|park/.test(region);
+    var tn = isForest ? 168 : (region === 'plains' ? 34 : 48);
+    var roadX = function (y) { return W * 0.5 + Math.sin(y / H * 3.14) * W * 0.1; };
+    var placed = [];
+    function farFrom(x, y, list, gap) {
+      for (var q = 0; q < list.length; q++) {
+        if (Math.hypot(list[q][0] - x, list[q][1] - y) < gap) return false;
+      }
+      return true;
+    }
     for (var t = 0; t < tn; t++) {
       var isRock = trees[0] === 'iso/rock';
       var srcs = trees[Math.floor(R() * trees.length)];
-      var edge = R() < 0.62;
-      var tx = edge ? (R() < 0.5 ? 2 + R() * 9 : W - 11 + R() * 9) : 5 + R() * (W - 10);
-      var ty = 3 + R() * (H - 6);
-      actors.push({
-        kind: isRock ? 'rock' : 'tree', src: 'img/' + srcs + '.png',
-        x: tx, y: ty, h: isRock ? 0.9 + R() * 0.7 : 4.2 + R() * 3.4, dir: 1, a: 0.96
+      var tx, ty, tries = 0;
+      do {
+        tries++;
+        var edge = R() < 0.5;
+        tx = edge ? (R() < 0.5 ? 2 + R() * 11 : W - 13 + R() * 11) : 4 + R() * (W - 8);
+        ty = 3 + R() * (H - 6);
+      } while (tries < 24 && (
+        Math.abs(tx - roadX(ty)) < (isForest ? 2.4 : 2.4) ||          /* 오솔길 비우기 */
+        (ty < 12 && Math.abs(tx - W * 0.5) < 6.5) ||                   /* 들어오는 자리 */
+        !farFrom(tx, ty, placed, isForest ? 1.8 : 3.0)
+      ));
+      placed.push([tx, ty]);
+      if (isRock) {
+        actors.push({ kind: 'rock', src: 'img/' + srcs + '.png', x: tx, y: ty, h: 0.9 + R() * 0.7, dir: 1, a: 0.96, solid: 1, solidR: .8 });
+        continue;
+      }
+      var pine = /pine|prop-tree/.test(srcs) && R() < .55;
+      items.push({
+        key: 'tree|' + t, kind: 'tree', id: '', x: tx, y: ty, src: 'img/' + srcs + '.png',
+        h: 4.2 + R() * 3.2, stand: 1.5, label: pine ? '소나무' : '참나무', sub: '벌목 · 도끼로 벤다',
+        tone: '#dfe9c8', miniCol: 'rgba(120,150,96,.8)', tree: pine ? 1 : 0, solid: 1, solidR: .5
       });
     }
-    for (var b = 0; b < 22; b++) {
-      actors.push({ kind: 'bush', src: 'img/iso/bush.png', x: 2 + R() * (W - 4), y: 2 + R() * (H - 4), h: 0.7 + R() * 0.6, dir: 1, a: 0.92 });
+    /* 덤불·바위·이끼: 숲 바닥을 채운다 */
+    for (var b = 0; b < (isForest ? 132 : 34); b++) {
+      var bx2 = 2 + R() * (W - 4), by2 = 2 + R() * (H - 4);
+      if (Math.abs(bx2 - roadX(by2)) < 2.6) continue;
+      actors.push({ kind: 'bush', src: 'img/iso/bush.png', x: bx2, y: by2, h: 0.7 + R() * 0.7, dir: 1, a: 0.92 });
     }
+    for (var rk2 = 0; rk2 < (isForest ? 14 : 8); rk2++) {
+      actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: 3 + R() * (W - 6), y: 3 + R() * (H - 6), h: 0.5 + R() * 0.9, dir: 1, a: .95 });
+    }
+    /* ── 채집물: 약초·열매·버섯을 곳곳에 ───────────── */
+    function gameSpot(kind, n, h) {
+      for (var g = 0; g < n; g++) {
+        var gx2 = 3 + R() * (W - 6), gy2 = 3 + R() * (H - 6), tr = 0;
+        while (tr++ < 16 && (Math.abs(gx2 - roadX(gy2)) < 1.2 || !farFrom(gx2, gy2, placed, 1.0))) {
+          gx2 = 3 + R() * (W - 6); gy2 = 3 + R() * (H - 6);
+        }
+        placed.push([gx2, gy2]);
+        var pr2 = PROP[kind];
+        items.push({
+          key: kind + '|g' + g, kind: kind, id: '', x: gx2, y: gy2, src: pr2.src, h: h || pr2.h,
+          stand: 1.05, label: pr2.n, sub: pr2.act + ' · 자리 ' + (n - g), tone: '#e9d9b4', miniCol: 'rgba(178,214,150,.9)'
+        });
+      }
+    }
+    var gset = (r.gathers || {});
+    gameSpot('herb', isForest ? 9 : 6, 0.65);
+    if (gset.food || /forest|plains|village|domain/.test(region)) gameSpot('food', isForest ? 6 : 4, 0.7);
+    if (/forest|swamp/.test(region) || R() < .5) gameSpot('mushroom', isForest ? 5 : 2, 0.5);
+    if (gset.ore || gset.stone) items.push({ key: 'ore|g0', kind: 'ore', id: '', x: W * 0.20, y: H * 0.62, src: PROP.ore.src, h: PROP.ore.h, stand: 1.2, label: PROP.ore.n, sub: PROP.ore.act, tone: '#e9d9b4', miniCol: 'rgba(190,200,180,.9)' });
+    if (gset.wood) items.push({ key: 'wood|g0', kind: 'wood', id: '', x: W * 0.78, y: H * 0.34, src: PROP.wood.src, h: PROP.wood.h, stand: 1.2, label: PROP.wood.n, sub: PROP.wood.act, tone: '#e9d9b4', miniCol: 'rgba(190,210,170,.85)' });
     var water = null;
     if (r.fish || /port|coast|swamp|lake/.test(region)) water = [{ x: W * 0.78, y: H * 0.22, r: 9 + R() * 4 }];
 
@@ -168,6 +225,8 @@
       actors.push({ kind: 'build', build: { type: 'signpost' }, x: W * 0.5 - 2.2, y: 4.2, dir: 1 });
       spawnEvent(W, H, items, actors, R);
     }
+    /* 서로 다른 종족이 마주치면 스스로 붙는다 */
+    var clash = spawnClash(W, H, items, actors, R, region);
     /* 수배범이 이 들판에 숨어 있으면 세운다 */
     if (G.flags && G.flags.bhunt) {
       var o = window.outlawById ? outlawById(G.flags.bhunt) : null;
@@ -181,7 +240,7 @@
     }
     if (window.myTownSpot) { var sp0 = myTownSpot(W, H); if (sp0) items.push(sp0); }
     if (window.attachSecrets) attachSecrets(items, 'field', region, W, H);
-    return { W: W, H: H, items: items, actors: actors, water: water, start: sp, region: region };
+    return { W: W, H: H, items: items, actors: actors, water: water, start: sp, region: region, clash: clash };
   }
 
   /* 길 위의 사건: 침공·전투·호송 */
@@ -309,6 +368,254 @@
   window.hfClearRaid = clearRaid;
   function hfMean() { return UI.hfMean || 'walk'; }
 
+  /* ══ 짐승의 성향: 선공·반격·회피 ══════════════════
+     선공형은 일정 거리 안으로 들어오면 먼저 달려들고,
+     반격형은 건드렸을 때만 받아치며, 회피형은 다가가면 달아난다. */
+  var TEMPER_W = { aggro: '먼저 덤빈다', guard: '건드리면 받아친다', timid: '다가가면 달아난다' };
+  var TEMPER_ART = {
+    wolf: 'aggro', wolfalpha: 'aggro', raider: 'aggro', bandit: 'aggro', goblin: 'aggro',
+    skeleton: 'aggro', spider: 'aggro', ghost: 'aggro', orc: 'aggro', troll: 'aggro',
+    slime: 'guard', bear: 'guard', boar: 'guard', golem: 'guard', treant: 'guard', dragon: 'guard',
+    deer: 'timid', hare: 'timid', falcon: 'timid'
+  };
+  function temperOf(id, kind) {
+    if (kind === 'hunt') {
+      var m0 = window.MON && MON[id];
+      var a0 = m0 && m0.art;
+      if (TEMPER_ART[a0] === 'timid' || /deer|hare|falcon|bird|fox/.test(String(id))) return 'timid';
+      return 'guard';
+    }
+    var m = (window.MON && MON[id]) || {};
+    var art = m.art || 'raider';
+    if (m.behavior && /도망|겁|숨|회피/.test(m.behavior)) return 'timid';
+    return TEMPER_ART[art] || 'guard';
+  }
+
+  /* ── 들판 위 짐승의 움직임 ───────────────────── */
+  function tickMobs(s, dt) {
+    if (!s || !s.items) return;
+    var p = s.party;
+    var busyModal = false;
+    try { var mo = document.getElementById('modal'); busyModal = !!(mo && mo.classList.contains('on')); } catch (e) { }
+    var eng = document.getElementById('isoEngage');
+    var engaging = !!(eng && eng.classList.contains('on'));
+    for (var i = 0; i < s.items.length; i++) {
+      var it = s.items[i];
+      if (!it || it.gone || !it.ai || it.dead) continue;
+      if (it.kind !== 'mob' && it.kind !== 'hunt' && it.kind !== 'wild') continue;
+      var dx = p.x - it.x, dy = p.y - it.y, d = Math.hypot(dx, dy) || 0.001;
+      it.moving = 0;
+      if (it.ai === 'aggro') {
+        if (d < 7.2 && !it.hunt) {
+          it.hunt = 1;
+          toast(nameOf(it.id) + '이(가) 기척을 느끼고 달려든다');
+        }
+        if (it.hunt && d > 0.9) {
+          var sp = (it.spd || 1.7) * dt;
+          it.x += dx / d * Math.min(d - 0.8, sp);
+          it.y += dy / d * Math.min(d - 0.8, sp);
+          it.moving = 1;
+          if (d < 1.55 && !busyModal && !engaging && !it.fighting) {
+            it.fighting = 1;
+            startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt', ambush: 1 });
+            return;
+          }
+        } else if (it.hunt && d <= 1.0 && !busyModal && !engaging && !it.fighting) {
+          it.fighting = 1;
+          startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt', ambush: 1 });
+          return;
+        }
+      } else if (it.ai === 'timid') {
+        if (d < 5.2) {
+          it.fleeing = 1;
+          var fs = (it.spd || 2.5) * dt;
+          it.x = cl(it.x - dx / d * fs, 1, s.W - 1);
+          it.y = cl(it.y - dy / d * fs, 1, s.H - 1);
+          it.moving = 1;
+        } else it.fleeing = 0;
+      }
+      /* 제자리 근처를 어슬렁거린다 */
+      if (!it.moving) {
+        if (!it.wt || it.wt <= 0) {
+          it.wx = cl((it.home ? it.home.x : it.x) + (Math.random() - .5) * 4, 1, s.W - 1);
+          it.wy = cl((it.home ? it.home.y : it.y) + (Math.random() - .5) * 4, 1, s.H - 1);
+          it.wt = 1.2 + Math.random() * 2.8;
+        }
+        it.wt -= dt;
+        var wdx = it.wx - it.x, wdy = it.wy - it.y, wd = Math.hypot(wdx, wdy);
+        if (wd > 0.2) {
+          var ws = 0.55 * dt;
+          it.x += wdx / wd * Math.min(wd, ws); it.y += wdy / wd * Math.min(wd, ws);
+          it.moving = 1;
+        }
+      }
+    }
+  }
+
+  /* ══ 종족끼리의 싸움 ═════════════════════════════
+     늑대 무리와 사슴·멧돼지, 오크와 경비병, 해골과 들짐승처럼
+     서로 적대하는 무리가 마주치면 스스로 붙어 싸운다. 이긴 쪽은
+     그 자리에 남고, 진 쪽은 시체와 전리품을 남긴다. */
+  var CLASH_SETS = {
+    forest: [['wolf', 3, '늑대 무리'], ['deer', 3, '사슴 떼']],
+    swamp: [['wolf', 2, '늑대 무리'], ['boar', 3, '멧돼지 떼']],
+    plains: [['orc_warrior', 2, '오크 순찰대'], ['guard', 2, '마을 경비병']],
+    village: [['wolf', 3, '들늑대 무리'], ['deer', 2, '사슴 떼']],
+    domain: [['bandit', 2, '강도단'], ['guard', 2, '영지 경비병']],
+    tomb: [['skeleton', 3, '해골 무리'], ['wolf', 2, '들늑대']],
+    ruin: [['skeleton', 2, '해골 무리'], ['bandit', 2, '유적 털이꾼']],
+    canyon: [['troll', 1, '산 트롤'], ['orc_hunter', 3, '오크 사냥꾼']],
+    peaks: [['troll', 2, '산 트롤'], ['golem', 2, '돌 골렘']]
+  };
+  function spawnClash(W, H, items, actors, R, region) {
+    var set = CLASH_SETS[region];
+    if (!set) set = R() < .5 ? CLASH_SETS.forest : CLASH_SETS.plains;
+    if (!window.MON || !MON[set[0][0]] || !MON[set[1][0]]) return null;
+    var hour = (G && G.hour !== undefined) ? G.hour : 12;
+    if (hour < 6 || hour > 22) return null;
+    if (R() > 0.72) return null;
+    var cx = W * (0.3 + R() * 0.4), cy = H * (0.28 + R() * 0.4);
+    if (Math.abs(cx - W * 0.5) < 4 && cy < 14) cy += 10;
+    var sides = [];
+    for (var sI = 0; sI < 2; sI++) {
+      var spec = set[sI], m = MON[spec[0]];
+      var side = { id: spec[0], n: spec[2], hp: 40 + (m.lv || 1) * 6, maxHp: 40 + (m.lv || 1) * 6, actors: [] };
+      for (var k = 0; k < spec[1]; k++) {
+        var ax = cx + (sI ? 1 : -1) * (2.2 + R() * .8) + (k - 1) * 1.1;
+        var ay = cy + (sI ? 3.4 : -3.4) + (k % 2) * .9;
+        var a = {
+          kind: 'npc', src: figOf(spec[0]), x: cl(ax, 2, W - 2), y: cl(ay, 2, H - 2),
+          h: (CRE_H[(m && m.art) || 'raider'] || 1.7) * 1.05, dir: sI ? 1 : -1, phase: R() * 6,
+          moving: 1, clashSide: sI + 1, clashHome: { x: ax, y: ay }
+        };
+        actors.push(a);
+        side.actors.push(a);
+      }
+      sides.push(side);
+    }
+    return { a: sides[0], b: sides[1], cx: cx, cy: cy, hit: 0, done: 0, cd: 4 + Math.floor(R() * 5), t: 0 };
+  }
+  function tickClash(s, dt) {
+    var C = s && s.clash;
+    if (!C || C.done) return;
+    C.t += dt;
+    function center(side) {
+      var x = 0, y = 0;
+      side.actors.forEach(function (a) { x += a.x; y += a.y; });
+      return { x: x / side.actors.length, y: y / side.actors.length };
+    }
+    var ca = center(C.a), cb = center(C.b);
+    var dx = cb.x - ca.x, dy = cb.y - ca.y, d = Math.hypot(dx, dy) || .001;
+    function step(side, toward, sp) {
+      side.actors.forEach(function (a, i) {
+        var tx = toward.x + (i - 1) * .9, ty = toward.y + (i % 2 ? .7 : -.7);
+        var ax = tx - a.x, ay = ty - a.y, ad = Math.hypot(ax, ay);
+        if (ad > 1.1) {
+          a.x += ax / ad * Math.min(ad - 1.0, sp * dt); a.y += ay / ad * Math.min(ad - 1.0, sp * dt);
+          a.moving = 1; a.phase = (a.phase || 0) + dt * 7;
+        } else { a.moving = 0; a.phase = (a.phase || 0) + dt * 9; }
+        a.dir = (a.x < toward.x) ? 1 : -1;
+      });
+    }
+    if (d > 2.4) { step(C.a, cb, 1.35); step(C.b, ca, 1.35); }
+    else if (!C.done) {
+      /* 붙었다: 서로 때리고, 정해진 때가 되면 승부가 난다 */
+      C.hit -= dt;
+      if (C.hit <= 0) {
+        C.hit = .34 + Math.random() * .3;
+        var pts = [[ca.x, ca.y], [cb.x, cb.y]];
+        var pt = pts[Math.floor(Math.random() * 2)];
+        try { ISO.burst(pt[0], pt[1], Math.random() < .5 ? '#ffcf8a' : '#c8503a', 4, .22); } catch (e) { }
+      }
+      C.t2 = (C.t2 || 0) + dt;
+      if (C.t2 > C.cd) resolveClash(s, C);
+    }
+  }
+  function resolveClash(s, C) {
+    C.done = 1;
+    var win = Math.random() < .5 ? C.a : C.b;
+    var lose = win === C.a ? C.b : C.a;
+    /* 이긴 쪽은 얼굴에 피를 묻히고, 진 쪽은 쓰러져 전리품이 된다 */
+    lose.actors.forEach(function (a) {
+      a.down = 1; a.rot = -1.15; a.clashSide = 0;
+      s.items.push({
+        key: 'loot|' + Math.round(a.x * 10) + '|' + Math.round(a.y * 10), kind: 'loot', id: lose.id,
+        x: a.x, y: a.y, src: a.src, h: 0.75, stand: 1.2, rot: -1.15, alpha: .95,
+        label: '전리품', sub: '거둬 간다', tone: '#ffdca8', miniCol: 'rgba(255,190,120,.95)'
+      });
+    });
+    win.actors.forEach(function (a, i) {
+      a.home = { x: a.x, y: a.y };
+      a.wander = 1.4 + Math.random(); a.speed = .35; a.winMark = 1;
+      if (i === 0) {
+        s.items.push({
+          key: 'clashwin|' + Math.round(a.x * 10), kind: 'clashwin', x: a.x, y: a.y, stand: 1.5,
+          label: win.n, sub: lose.n + '을(를) 이겼다', tone: '#ffd0a0', miniCol: 'rgba(230,140,90,.95)',
+          src: figOf(win.id), h: 1.5, paint: null, mob: 1, id: win.id, ai: 'guard'
+        });
+      }
+    });
+    try { ISO.burst(C.cx, C.cy, '#ffd9a0', 14, .22); } catch (e) { }
+    toast(win.n + '이(가) ' + lose.n + '을(를) 이겼다 · 시체 곁에 전리품이 남았다');
+    try { if (window.pushLog) pushLog ? 0 : 0; } catch (e) { }
+    G.flags['clash|' + G.place + '|' + G.day] = 1;
+  }
+
+  /* ══ 나무 베기 ════════════════════════════════ */
+  function axeName() {
+    var t = (G.tools && G.tools.wood) || 0;
+    if (G.bag && (G.bag.axe2 || 0)) return '은 도끼';
+    if (G.bag && (G.bag.axe1 || 0)) return '무쇠 도끼';
+    if (G.bag && (G.bag.axe0 || 0)) return '낡은 도끼';
+    return '';
+  }
+  function chopTree(it) {
+    if (!it || it.gone) return;
+    var ax = axeName();
+    if ((G.fatigue || 0) >= 96) { toast('기력이 바닥나 도끼를 들 수 없다 · 쉬어야 한다'); return; }
+    var tier = (G.tools && G.tools.wood) || (ax ? 1 : 0);
+    var fills = [];
+    var n = 1 + (Math.random() < .35 + tier * .12 ? 1 : 0) + (tier >= 2 && Math.random() < .25 ? 1 : 0);
+    for (var i = 0; i < n; i++) fills.push('wood');
+    if (it.tree && Math.random() < .5) fills.push(it.tree ? 'pine' : 'oak');
+    else if (Math.random() < .3) fills.push('oak');
+    fills.forEach(function (k) { if (ITEMS[k]) addItem(k, 1); });
+    G.fatigue = cl((G.fatigue || 0) + 4 + (tier ? 0 : 3), 0, 100);
+    try { if (window.masteryUp) masteryUp('wood'); } catch (e) { }
+    try { G.stats.chopped = (G.stats.chopped || 0) + 1; } catch (e) { }
+    try { questProgress('gather', 'wood', 1); } catch (e) { }
+    if (it.follow) it.follow.hidden = 1;
+    /* 벤 자리: 그루터기로 바뀐다 */
+    it.src = 'img/field/stump.webp';
+    it.h = 0.62; it.kind = 'stump'; it.label = '그루터기'; it.sub = '베어 낸 자리'; it.tone = '#d9c9a8'; it.miniCol = 'rgba(150,130,96,.8)';
+    it.stand = 1.0; it.gone = 0;
+    try { ISO.burst(it.x, it.y, '#c8a06a', 12, .28); ISO.shake(.5); } catch (e) { }
+    toast((ax ? ax + '로 ' : '맨손으로 ') + '베었다 · ' + fills.map(function (k) { return itemName(k); }).join(', ') + ' · 기력 -' + (4 + (tier ? 0 : 3)));
+    refreshSide();
+    try { autoSave(); } catch (e) { }
+  }
+  /* ── 채집: 눈에 보이는 약초·열매·버섯을 거둔다 ── */
+  var SPOT_ITEM = { herb: 'herb', food: 'berry', mushroom: 'mushroom', ore: 'ore', wood: 'wood' };
+  function gatherSpot(it) {
+    var k = it.kind, item = SPOT_ITEM[k] || 'herb';
+    if (!ITEMS[item]) item = 'herb';
+    if ((G.fatigue || 0) >= 96) { toast('기력이 바닥나 손이 안 움직인다 · 쉬어야 한다'); return; }
+    var tier = (G.tools && G.tools[k === 'ore' ? 'mine' : 'gather']) || 1;
+    var n = 1 + (Math.random() < .3 + tier * .1 ? 1 : 0);
+    var got = [];
+    for (var i = 0; i < n; i++) { addItem(item, 1); got.push(itemName(item)); }
+    if (k === 'herb' && Math.random() < .22) { addItem('moonflower', 1); got.push('달꽃'); }
+    if (k === 'food' && Math.random() < .2) { addItem('acorn', 1); got.push('도토리'); }
+    if (k === 'ore') { addItem('stone', 1); got.push('석재'); }
+    G.fatigue = cl((G.fatigue || 0) + 2, 0, 100);
+    try { if (window.masteryUp) masteryUp(k === 'ore' ? 'mine' : 'gather'); } catch (e) { }
+    try { questProgress('gather', item, 1); } catch (e) { }
+    toast(got.join(', ') + '을(를) 거뒀다');
+    it.gone = 1;
+    try { ISO.removeItem(it.key); } catch (e) { }
+    refreshSide();
+  }
+
   /* ── 화면 ─────────────────────────────────────── */
   var SCN = null;
   function tpl(sc) {
@@ -354,6 +661,8 @@
           var it2 = s.items[i];
           if (it2.follow) { it2.x = it2.follow.x; it2.y = it2.follow.y; }
         }
+        tickMobs(s, dt);
+        tickClash(s, dt);
         /* 습격: 몬스터는 관문으로, 경비병은 몬스터에게 달려간다 */
         for (var k = 0; k < s.actors.length; k++) {
           var a = s.actors[k];
@@ -367,12 +676,13 @@
           } else {
             a.moving = 0; a.phase = (a.phase || 0) + dt * 9;
             if (Math.random() < dt * 2.2) {
-              try { ISO.burst(a.x, a.y, Math.random() < .5 ? '#ffcf8a' : '#d86a4a', 3); } catch (e) { }
+              try { ISO.burst(a.x, a.y, Math.random() < .5 ? '#ffcf8a' : '#d86a4a', 3, .22); } catch (e) { }
             }
           }
         }
       }
     });
+    if (SCN) { SCN.clash = d.clash || null; SCN.region = region; }
     if (hfMean() === 'horse') ISO.setMount('horse');
   }
   function partyMembers() {
@@ -408,6 +718,19 @@
         '<span class="nm">' + es(nameOf(t.id)) + '<i>' + (KIND_W[t.kind] || '') + ' · ' + ((MON[t.id] && MON[t.id].lv) || 1) + '단계</i></span>' +
         '<span class="go">다가간다</span></button>';
     }).join('');
+    var trees = d.items.filter(function (i) { return i.kind === 'tree'; });
+    var treeRows = '';
+    if (trees.length && ISO.scene()) {
+      var px0 = ISO.scene().party.x, py0 = ISO.scene().party.y;
+      trees.sort(function (a, b) {
+        return Math.hypot(a.x - px0, a.y - py0) - Math.hypot(b.x - px0, b.y - py0);
+      });
+      treeRows = trees.slice(0, 4).map(function (t) {
+        return '<button class="isorow sm" onclick="ACT.hfGoItem(\'' + es(t.key) + '\')">' +
+          '<img src="' + t.src + '" alt=""><span class="nm">' + es(t.label) + '<i>벌목 · 목재를 얻는다</i></span>' +
+          '<span class="go">벤다</span></button>';
+      }).join('');
+    }
     var prs = props.map(function (t) {
       var left = t.kind === 'lair' ? 0 : (window.nodeLeft ? nodeLeft(region, t.kind) : 3);
       return '<button class="isorow sm" onclick="ACT.hfGoItem(\'' + es(t.key) + '\')">' +
@@ -422,7 +745,8 @@
       '<div class="isorem"><b>' + mobs.length + '</b><span>짐승 자리</span><em>' + (hfMean() === 'horse' ? '말을 타고 있다' : '걸어서 다닌다') + '</em></div></div>' +
       '<div class="isosec">이 들판의 짐승</div>' +
       (rows || '<div class="isoempty">지금은 짐승이 보이지 않는다.</div>') +
-      '<div class="isosec">거둘 것</div>' + (prs || '<div class="isoempty">거둘 것이 없다.</div>') +
+      '<div class="isosec">가까운 나무 · 채집물 <i style="opacity:.6">' + trees.length + '그루 · ' + props.length + '자리</i></div>' +
+      (treeRows || '') + (prs || '<div class="isoempty">거둘 것이 없다.</div>') +
       '<div class="isosec">몸</div>' +
       '<div class="isobars">' +
       bar('hp', '체력', G.hp, (window.eff ? eff().hp : 100)) +
@@ -584,18 +908,22 @@
         '<button class="btn ghost" onclick="closeModal()">나간다</button></div>');
       return;
     }
-    if (PROP[it.kind]) {
-      quiet(function () { ACT.gather(it.kind); });
-      refreshSide();
-      ISO.removeItem(it.key);
-      setTimeout(function () {
-        if (!SCN) return;
-        var d = scene();
-        var again = null;
-        d.items.forEach(function (x) { if (x.key === it.key) again = x; });
-        if (again) ISO.addItem(again);
-      }, 4000);
-    }
+    if (it.kind === 'tree') { chopTree(it); return; }
+    if (it.kind === 'stump') { toast('그루터기다 · 여기서 나무를 베었다'); return; }
+    if (it.kind === 'loot') { takeLoot(it); return; }
+    if (it.kind === 'clashwin') { openEngage(it); return; }
+    if (PROP[it.kind]) { gatherSpot(it); return; }
+  }
+  /* 진 쪽이 남긴 전리품을 거둔다 */
+  function takeLoot(it) {
+    if (!it || it.gone) return;
+    var got = [];
+    var kindOf = { deer: ['meat', 'leather'], boar: ['meat', 'leather'], wolf: ['fur', 'fang'], wolfalpha: ['fur', 'fang'], bear: ['bearhide', 'meat'], goblin2: ['bone', 'leather'], bandit: ['leather', 'bone'], guard: ['leather', 'bone'], skeleton: ['bone', 'boneash'], orc_warrior: ['leather', 'fang'], orc_hunter: ['leather', 'fang'], troll: ['thickleather', 'bone'], golem: ['stone', 'heartstone'], deer2: ['meat', 'leather'] }[it.id] || ['meat', 'leather'];
+    kindOf.forEach(function (k) { if (ITEMS[k]) { addItem(k, 1); got.push(itemName(k)); } });
+    toast('전리품을 거뒀다 · ' + got.join(', '));
+    it.gone = 1;
+    try { ISO.removeItem(it.key); } catch (e) { }
+    refreshSide();
   }
   function quiet(fn) {
     UI.isoGathering = 1;

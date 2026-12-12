@@ -151,7 +151,7 @@
     return '<div class="' + cls + '" style="' + (o.pos || '') + '">' +
       (o.next ? '<i class="nextmark" title="다음 차례">▼</i>' : '') +
       headBars(o) +
-      '<div class="figwrap"><i class="gtile"></i><img class="fig" src="' + o.fig + '" alt=""' + (o.flip ? ' style="transform:scaleX(-1)"' : '') + ' decoding="async">' +
+      '<div class="figwrap">' + (o.state ? '<i class="stagchip">' + o.state + '</i>' : '') + '<i class="gtile"></i><img class="fig" src="' + o.fig + '" alt=""' + (o.flip ? ' style="transform:scaleX(-1)"' : '') + ' decoding="async">' +
       '<i class="gshadow"></i>' + dmg + '<i class="spark"></i></div>' +
       '<div class="unm">' + o.name + (o.sub ? ' <em>' + o.sub + '</em>' : '') + '</div>' +
       (o.tag ? '<div class="utag">' + o.tag + '</div>' : '') +
@@ -213,7 +213,8 @@
     if (B.foe.heads > 1) t.push({ k: 6, ic: IC.eye, n: '머리', fn: "A('headStrike')", d: '머리를 노린다' });
     else if (B.foe.elemWeak && B.foe.elemWeak.length) t.push({ k: 6, ic: IC.eye, n: '약점', fn: "A('weakPrompt')", d: '약한 곳을 노린다 · ' + B.foe.elemWeak.join('·') });
     else t.push({ k: 6, ic: IC.eye, n: '살피기', fn: "A('btlLog')", d: '지난 일을 다시 본다' });
-    if (canCapture) t.push({ k: 7, ic: IC.chain, n: '굴복', fn: "A('bEnslave')", d: '지친 짐승을 사슬로 묶는다' });
+    if (canCapture) t.push({ k: 7, ic: IC.chain, n: '포박', c: 'ember', fn: "A('bCapture')", d: '비틀거리는 것을 사로잡는다 · 몬스터·짐승·사람 모두' });
+    else if (B.foe.hp <= B.foe.maxHp * .55) t.push({ k: 7, ic: IC.chain, n: '포박', fn: "A('bCaptureHint')", d: '체력을 더 떨어뜨리거나 비틀거리게 만들면 사로잡을 수 있다' });
     else t.push({ k: 7, ic: IC.flag, n: '도망', fn: "A('bFlee')", d: '싸움을 피한다' });
     var h = t.map(function (x) {
       return '<button class="tile' + (x.c ? ' ' + x.c : '') + '" data-k="' + x.k + '" data-d="' + esc(x.d) + '" onclick="' + x.fn + '">' +
@@ -254,7 +255,11 @@
     if (B.foeArmorMax === undefined) { B.foeArmorMax = Math.max(4, Math.round((f.def || 0) * 2 + 4)); B.foeArmor = B.foeArmorMax; }
     if (!B.slot) B.slot = '가운데';
 
-    var canCapture = f.capturable && f.hp <= f.maxHp * 0.25 && (hasItem('chain') || hasItem('seal') || hasItem('brand'));
+    /* 포박: 체력이 바닥이거나 기진맥진(비틀거림)하면 누구든 잡을 수 있다 */
+    var staggered = !!(B.foeStagger > 0);
+    var canCapture = !B.done && f.hp > 0 && (
+      (f.hp <= f.maxHp * 0.32 || staggered) && (f.capturable !== false || f.hp <= f.maxHp * 0.12)
+    ) && !B.foe.done;
     var pos = { '앞': 'p1', '가운데': 'p2', '뒤': 'p3' }[B.slot] || 'p2';
     var slots = '';
     if (!B.deployed && !B.done) {
@@ -291,6 +296,7 @@
       down: f.hp <= 0, next: !B.done && B.nextMove,
       pos: B.done ? 'left:74%;bottom:18%;--h:calc(var(--hF)*.62)' : 'left:74%;bottom:21%;--h:var(--hF)',
       sub: f.lv + '단계', swing: foeSwing,
+      state: (B.foeStagger > 0 ? '기진맥진' : (f.hp <= f.maxHp * .32 ? '숨이 차오른다' : '')),
       tag: (!B.done && B.nextMove) ? '다음 수 · ' + B.nextMove.n : ''
     });
 

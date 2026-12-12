@@ -199,6 +199,7 @@
     if (x < 0 || y < 0 || x >= DW || y >= DH) return false;
     var c = M.cells[y][x];
     if (c === 3) return false;
+    if (c === 4) return true;
     var o = M.objs[x + ',' + y];
     if (o && o.k === 'secret' && !o.found) return false;
     return c !== 1;
@@ -270,6 +271,15 @@
       } else if (c === 3) {
         s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="url(#dunLava)" opacity=".96"/>';
         s += '<ellipse cx="' + (px + CS / 2) + '" cy="' + (py + CS / 2) + '" rx="13" ry="9" fill="#f08a3c" opacity=".5"/>';
+      } else if (c === 4) {
+        /* 채석해 뚫은 길: 깨진 돌자리 */
+        s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="url(#dunFloor)" opacity=".9"/>';
+        s += '<rect x="' + (px + 1) + '" y="' + (py + 1) + '" width="' + (CS - 2) + '" height="' + (CS - 2) + '" fill="none" stroke="#7a6a52" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>';
+        for (var rb = 0; rb < 5; rb++) {
+          var rx2 = px + 5 + ((x * 13 + y * 7 + rb * 11) % (CS - 12));
+          var ry2 = py + 6 + ((x * 7 + y * 17 + rb * 5) % (CS - 14));
+          s += '<path d="M' + rx2 + ',' + ry2 + ' l4,-2 l3,3 l-5,2z" fill="#6a5c48" opacity=".65"/>';
+        }
       } else {
         s += '<rect x="' + px + '" y="' + py + '" width="' + CS + '" height="' + CS + '" fill="url(#dunFloor)" opacity=".97"/>';
         s += '<rect x="' + (px + 1) + '" y="' + (py + 1) + '" width="' + (CS - 2) + '" height="' + (CS - 2) + '" fill="none" stroke="#5c5244" stroke-width=".7" opacity=".5"/>';
@@ -376,21 +386,25 @@
       ((!open && window.tmSceneBg) ? window.tmSceneBg('dungeon', d.name) : '<div style="height:4px"></div>') +
       '<div class="pad" style="padding-top:4px"><div class="tmseg"><button class="pill ' + (open ? 'gold' : '') + '" onclick="A(\'tmMapOn\',1)">지도 펼침</button>' +
       '<button class="pill ' + (open ? '' : 'gold') + '" onclick="A(\'tmMapOn\',0)">지도 접기</button></div></div>' +
-      (open ? '<div class="tmwrap dmwrap"><div id="tmMap">' + drawDun(M, { look: look }) + '</div></div>' +
+      (open ? '<div class="tmwrap dmwrap"><div id="tmMap">' + drawDun(M, { look: look }) + '</div>' +
+        '<div class="minipad fixed" id="dunPad">' +
+        '<button class="mp up" onclick="A(\'dunMove\',0,-1)" aria-label="위로">▲</button>' +
+        '<button class="mp left" onclick="A(\'dunMove\',-1,0)" aria-label="왼쪽">◀</button>' +
+        '<button class="mp mid" onclick="A(\'dunDig\')">채석</button>' +
+        '<button class="mp right" onclick="A(\'dunMove\',1,0)" aria-label="오른쪽">▶</button>' +
+        '<button class="mp down" onclick="A(\'dunMove\',0,1)" aria-label="아래">▼</button>' +
+        '</div></div>' +
         '<div class="tmctrl"><button onclick="A(\'dmZoom\',1)">확대</button><button onclick="A(\'dmZoom\',-1)">축소</button>' +
         '<button onclick="A(\'dmZoom\',0)">전체 보기</button><span class="small">' + Math.round((UI.dmZoom || 1) * 10) / 10 + '배</span></div>' +
-        '<div class="small" style="padding:6px 14px 0">짚은 칸으로 걸어간다 · 밝힌 곳은 남는다 · 주황 선이 처음 간 길, 점선이 되돌아온 길</div>'
+        '<div class="small" style="padding:6px 14px 0">화면 왼쪽 아래 방향판으로 걷고, 막힌 벽은 <b>채석</b>으로 뚫는다 · 밝힌 곳은 남는다</div>'
         : '') +
       '<div class="pad" style="padding-top:10px">' +
       '<div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill">등불 ' + G.dun.light + '</span><span class="pill">식량 ' + G.dun.food + '</span>' +
       '<span class="pill">' + (fi.boss ? '우두머리' : '위험 ' + fi.danger) + '</span>' +
       '<span class="pill ' + (M.trail.length > 2 ? '' : 'hot') + '">걸은 칸 ' + Object.keys(M.visits).length + '</span></div>' +
       (window.SNK ? SNK.hud() : '') +
-      '<div class="dpad mt10"><button class="btn" onclick="A(\'dunMove\',0,-1)">▲</button>' +
-      '<button class="btn" onclick="A(\'dunMove\',-1,0)">◀</button>' +
-      '<button class="btn" onclick="A(\'dunSearch2\')">수색</button>' +
-      '<button class="btn" onclick="A(\'dunMove\',1,0)">▶</button>' +
-      '<button class="btn" onclick="A(\'dunMove\',0,1)">▼</button></div>' +
+      '<div class="grid2 mt6"><button class="btn" onclick="A(\'dunSearch2\')">수색</button>' +
+      '<button class="btn" onclick="A(\'dunDig\')">채석한다</button></div>' +
       '<div class="grid2 mt10"><button class="btn ember" onclick="A(\'dunNext2\')">내려간다</button><button class="btn" onclick="A(\'dunUp2\')">올라간다</button></div>' +
       '<div class="grid2 mt6"><button class="btn" onclick="A(\'dunRest2\')">쉼터</button><button class="btn" onclick="A(\'dunBuyLight\')">등불·식량 채우기</button></div>' +
       '<button class="btn ghost wide mt10" onclick="A(\'dunReturn\')">귀환한다</button>' +
@@ -500,6 +514,42 @@
   ACT.dmZoom = function (d) {
     if (!d) UI.dmZoom = 1;
     else UI.dmZoom = cl(Math.round(((UI.dmZoom || 1) + d * 0.5) * 10) / 10, 1, 2.4);
+    render();
+  };
+  /* 막힌 벽을 곡괭이로 뚫어 길을 낸다 */
+  ACT.dunDig = function () {
+    dunInit();
+    var d = dunById2(G.dun.cur); if (!d) return;
+    var M = floorMap(d.id, G.dun.floor);
+    var pick = (G.tools && G.tools.mine) || 0;
+    if (!pick && !hasItem('pick0') && !hasItem('pick1') && !hasItem('pick2')) {
+      toast('곡괭이가 있어야 벽을 뚫는다'); return;
+    }
+    if ((G.fatigue || 0) >= 96) { toast('기력이 바닥나 곡괭이를 들 수 없다'); return; }
+    var dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    var best = null;
+    for (var i = 0; i < dirs.length; i++) {
+      var nx = M.pos[0] + dirs[i][0], ny = M.pos[1] + dirs[i][1];
+      if (nx < 0 || ny < 0 || nx >= DW || ny >= DH) continue;
+      if (M.cells[ny][nx] !== 1) continue;
+      best = [nx, ny];
+      var o = M.objs[nx + ',' + ny];
+      if (!o || o.k !== 'secret') break;
+    }
+    if (!best) { toast('여기엔 뚫을 벽이 없다 · 벽에 붙어 서라'); return; }
+    var key = best[0] + ',' + best[1];
+    var o2 = M.objs[key];
+    if (o2 && o2.k === 'secret' && !o2.found) { o2.found = 1; toast('숨은 문을 찾았다 · 벽이 열린다'); }
+    M.cells[best[1]][best[0]] = 4;
+    if (o2 && o2.k === 'trap') delete M.objs[key];
+    G.fatigue = Math.min(100, (G.fatigue || 0) + 7);
+    advance(1);
+    var got = [];
+    if (Math.random() < .45 + pick * .1) { addItem('stone', 1); got.push('석재'); }
+    if (Math.random() < .18 + pick * .06) { addItem('ore', 1); got.push('철광석'); }
+    reveal(M, best[0], best[1]);
+    autoSave();
+    toast('벽을 뚫었다 · ' + (got.length ? got.join(', ') + ' · ' : '') + '이제 그 칸으로 걸어갈 수 있다');
     render();
   };
   ACT.dmSearch = function () {

@@ -1597,6 +1597,26 @@ html.mapmode #app{padding-bottom:0!important}
   color:#e8d7b6;font-size:13.5px;cursor:pointer}
 .crjob.on{border-color:#c9a05a;background:#2a2015;color:#ffe6b4;font-weight:700}
 
+/* ── 제작법: 작업대 화면 ─────────────────────────── */
+.benchgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.benchcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;
+  padding:11px 12px;border-radius:9px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(58,46,30,.9),rgba(30,24,16,.9));
+  border:1px solid rgba(201,162,39,.26);color:var(--ink2,#efdcb2);font:inherit}
+.benchcard .bi{font-size:17px;line-height:1;color:#e5c46a}
+.benchcard b{font-size:14px;color:#f4e3bd;letter-spacing:-.2px}
+.benchcard i{font-size:11.5px;font-style:normal;opacity:.72;line-height:1.3}
+.benchcard:active{background:linear-gradient(180deg,rgba(201,162,39,.5),rgba(120,90,20,.6));color:#1a1305}
+@media (min-width:700px){.benchgrid{grid-template-columns:repeat(4,1fr)}}
+.item .ds .ok{color:#a8d29a}
+.item .ds .no{color:#e0927a}
+
+/* 전투: 기진맥진 표시 */
+.unit .stagchip{position:absolute;right:-4px;top:12%;z-index:3;font:700 10px/1.1 "Noto Sans KR",system-ui,sans-serif;font-style:normal;
+  color:#fff0d6;background:rgba(186,64,44,.92);border:1px solid rgba(255,190,150,.55);border-radius:9px;padding:2px 6px;white-space:nowrap;
+  box-shadow:0 1px 4px rgba(0,0,0,.5);animation:staggerPulse 1.4s ease-in-out infinite}
+@keyframes staggerPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+
 
 /* 지도 모드에서도 아래 단추줄이 화면에 남게 한다 */
 html.mapmode #nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:none!important;
@@ -2211,10 +2231,10 @@ html.scenemode #nav{position:fixed!important;left:0!important;right:0!important;
 }
 
 /* 던전 도면: 넓은 화면에서 너무 커지지 않게 */
-.tmwrap.dmwrap{height:min(66dvh,620px);max-height:620px;background:#0a0806}
+.tmwrap.dmwrap{height:min(52dvh,470px);max-height:470px;background:#0a0806}
 .tmwrap.dmwrap #tmMap{height:100%}
 .tmwrap.dmwrap svg{width:100%;height:100%;display:block}
-@media (max-width:900px){.tmwrap.dmwrap{height:auto;max-height:none}.tmwrap.dmwrap #tmMap{height:auto}.tmwrap.dmwrap svg{height:auto}}
+@media (max-width:900px){.tmwrap.dmwrap{height:min(46dvh,400px);max-height:400px}.tmwrap.dmwrap #tmMap{height:100%}.tmwrap.dmwrap svg{height:100%}}
 
 /* 화면 밖 짐승 알림 */
 .hfedge{position:absolute;top:44%;z-index:9;display:flex;align-items:center;gap:4px;pointer-events:none;opacity:0;
@@ -2507,3 +2527,39 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 .isostage{box-sizing:border-box}
 .isoside .isorow{max-width:100%;box-sizing:border-box}
 .isoside .isorem em{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── 화면 구석의 작은 이동 방향판(광산·던전) ──────────────────
+   스크롤해 내려가 단추를 누르지 않아도, 화면 안에서 바로 걷고 캔다. */
+.minipad{
+  position:absolute;left:9px;bottom:9px;z-index:7;
+  display:grid;grid-template-columns:34px 46px 34px;grid-template-rows:29px 34px 29px;gap:2px;
+  padding:5px 6px;border-radius:12px;
+  background:rgba(14,11,8,.46);
+  border:1px solid rgba(201,162,39,.38);
+  box-shadow:0 2px 10px rgba(0,0,0,.45);
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  touch-action:manipulation;
+}
+.minipad .mp{
+  appearance:none;border:1px solid rgba(201,162,39,.30);border-radius:7px;
+  background:rgba(38,30,20,.62);color:#efdcb2;font:600 13px/1 "Noto Sans KR",system-ui,sans-serif;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+}
+.minipad .mp:active{background:rgba(201,162,39,.55);color:#1a1305}
+.minipad .mp.mid{font-size:11.5px;letter-spacing:-.3px;background:rgba(120,70,34,.62);border-color:rgba(201,162,39,.5)}
+.minipad .up{grid-column:2;grid-row:1}
+.minipad .left{grid-column:1;grid-row:2}
+.minipad .mid{grid-column:2;grid-row:2}
+.minipad .right{grid-column:3;grid-row:2}
+.minipad .down{grid-column:2;grid-row:3}
+@media (min-width:900px){ .minipad{left:14px;bottom:14px;grid-template-columns:38px 54px 38px;grid-template-rows:32px 38px 32px} .minipad .mp{font-size:14px} }
+
+/* 광산: 도움말이 방향판에 가리지 않게 위로 올린다 */
+#mfStage .isohelp{left:50%;transform:translateX(-50%);bottom:auto;top:auto;margin:0}
+#mfStage .isohelp{bottom:132px}
+@media (min-width:900px){#mfStage .isohelp{bottom:150px}}
+
+/* 던전: 좁은 화면에서는 방향판을 화면 구석에 고정한다 */
+@media (max-width:900px){
+  .minipad.fixed{position:fixed;left:8px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:30}
+}

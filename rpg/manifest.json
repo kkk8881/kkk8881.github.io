@@ -2,7 +2,7 @@
  "engine": [
   "js/app.bundle.js"
  ],
- "bundled": 147,
+ "bundled": 148,
  "story": [
   "act2.js"
  ],

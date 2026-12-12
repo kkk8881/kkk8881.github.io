@@ -16,6 +16,7 @@
     goldstone: { n: '금광석', c: '#d8b558' }, moontear: { n: '월루', c: '#9fc6d8' },
     obsidian: { n: '흑요석', c: '#3a3348' }, ironbar: { n: '무쇠괴', c: '#98a0a8' }
   };
+  function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function oreName(k) { return (window.ITEMS && ITEMS[k] && ITEMS[k].name) || (ORE[k] ? ORE[k].n : k); }
   function oreCol(k) { return (ORE[k] && ORE[k].c) || '#c9c2b2'; }
   function es(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -103,6 +104,13 @@
       '<i>·</i><span>오늘 <b>' + Object.keys(MF().gains).reduce(function (s, k) { return s + MF().gains[k]; }, 0) + '</b>덩이</span></div>' +
       '<div class="isohelp isoui" id="mfHelp">바위를 짚으면 그 앞까지 걸어가 캔다 · 뚫린 자리로 한 칸 더 들어간다</div>' +
       '<div class="isoengage isoui" id="mfAct"></div>' +
+      '<div class="minipad isoui" id="mfPad">' +
+      '<button class="mp up" onclick="A(\'mfStep\',0,1)" aria-label="위로">▲</button>' +
+      '<button class="mp left" onclick="A(\'mfStep\',-1,0)" aria-label="왼쪽">◀</button>' +
+      '<button class="mp mid" onclick="A(\'mfNear\')">캔다</button>' +
+      '<button class="mp right" onclick="A(\'mfStep\',1,0)" aria-label="오른쪽">▶</button>' +
+      '<button class="mp down" onclick="A(\'mfStep\',0,-1)" aria-label="아래">▼</button>' +
+      '</div>' +
       '<div class="isoctl isoui" id="mfQuick"><button onclick="A(\'mfNear\')">가까운 바위 캔다</button>' +
       '<button onclick="A(\'mfGoExit\')">입구로</button></div>' +
       '</section>' +
@@ -383,6 +391,30 @@
     sc.onRockArrive = function () { openAct(rk); };
     sc.tx = best.x; sc.ty = best.y;
   }
+  /* 화면 구석의 방향판: 화면에서 보는 방향 그대로 한 걸음 */
+  ACT.mfStep = function (sx, sy) {
+    var sc = ISO.scene(); if (!sc) return;
+    var dirs = { up: [0, 1], right: [1, 0], down: [0, -1], left: [-1, 0] };
+    var d = null;
+    if (sx > 0) d = dirs.right; else if (sx < 0) d = dirs.left;
+    else if (sy > 0) d = dirs.up; else if (sy < 0) d = dirs.down;
+    if (!d) return;
+    /* 화면 오른쪽 = 세계 (+x,-y), 화면 위 = 세계 (+x,+y) */
+    var wx = d[0] + d[1], wy = d[1] - d[0];
+    var len = Math.hypot(wx, wy) || 1;
+    var step = 1.5;
+    var tx = cl(sc.party.x + wx / len * step, 1, sc.W - 1);
+    var ty = cl(sc.party.y + wy / len * step, 1, sc.H - 1);
+    if (!ISO.walkable(tx, ty)) {
+      /* 반 걸음도 막히면 그 자리에서 멈춘다 */
+      var tx2 = cl(sc.party.x + wx / len * .7, 1, sc.W - 1);
+      var ty2 = cl(sc.party.y + wy / len * .7, 1, sc.H - 1);
+      if (!ISO.walkable(tx2, ty2)) { toast('바위가 길을 막고 있다 · 채석해야 지나간다'); return; }
+      tx = tx2; ty = ty2;
+    }
+    sc.pending = null;
+    sc.tx = tx; sc.ty = ty;
+  };
   ACT.mfGoExit = function () {
     var sc = ISO.scene(); if (!sc) return;
     sc.tx = 6.5 * CELL; sc.ty = 1.2 * CELL;

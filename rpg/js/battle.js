@@ -81,7 +81,13 @@ function hurtFoe(d) {
     var ab = Math.min(B.foeArmor, d); B.foeArmor -= ab; d -= ab;
     if (ab > 0) pushLog(B.foe.name + '의 방어구가 ' + ab + '을 받아냈다.', 'sys');
   }
+  var before = B.foe.hp;
   B.foe.hp = Math.max(0, B.foe.hp - d);
+  /* 크게 얻어맞거나 방어구가 부서지면 비틀거린다 (포박의 기회) */
+  if (B.foe.hp > 0 && (d >= B.foe.maxHp * .18 || (before > B.foe.maxHp * .32 && B.foe.hp <= B.foe.maxHp * .32))) {
+    B.foeStagger = Math.max(B.foeStagger || 0, 2);
+    if (!B.stagMsg) { B.stagMsg = 1; pushLog('『' + B.foe.name + '』이(가) 비틀거린다 · 지금 포박할 수 있다!', 'sys'); }
+  }
 }
 function battleWeight() {
   var w = 0;
@@ -118,6 +124,7 @@ function battleOrderHtml() {
 }
 function turnEnd() {
   var B = UI.battle; if (!B || B.done) return;
+  if (B.foeStagger > 0) { B.foeStagger -= 1; if (B.foeStagger <= 0) B.stagMsg = 0; }
   // 아군: 민첩·무게·상태로 순서를 정한다
   B.order = battleOrder();
   var allies = B.allies.slice().sort(function (a, b) { return battleSpeed(b) - battleSpeed(a); });

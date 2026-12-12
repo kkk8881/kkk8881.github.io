@@ -107,9 +107,21 @@
     var actors = [], items = [], sol = [];
     /* 벽: 북쪽·동쪽·서쪽 */
     var wtex = R.floor === 'stone' ? 'stone' : 'plank';
-    actors.push({ kind: 'build', build: { type: 'wall', inner: 1, tex: wtex, len: W, h: 3.0, axis: 'x' }, x: 0, y: H - 1.0, dir: 1 });
-    actors.push({ kind: 'build', build: { type: 'wall', inner: 1, tex: wtex, len: H, h: 3.0, axis: 'y' }, x: W - 1.0, y: 0, dir: 1 });
-    actors.push({ kind: 'build', build: { type: 'wall', inner: 1, tex: wtex, len: H, h: 3.0, axis: 'y' }, x: 0, y: 0, dir: 1 });
+    /* 벽은 토막마다 나눠 세운다: 토막 제자리에서 깊이를 따져
+       문·가구와 앞뒤가 엉키지 않는다 */
+    function wallRun(x, y, len, axis) {
+      var piece = axis === 'x' ? Math.max(3.2, W / 4) : Math.max(3.2, H / 3.4);
+      var n = Math.max(1, Math.ceil(len / piece)), step = len / n;
+      for (var i = 0; i < n; i++) {
+        actors.push({
+          kind: 'build', build: { type: 'wall', inner: 1, tex: wtex, len: step * 1.05, h: 3.0, axis: axis },
+          x: axis === 'x' ? x + i * step : x, y: axis === 'x' ? y : y + i * step, dir: 1, sortDy: -1.2
+        });
+      }
+    }
+    wallRun(0, H - 1.0, W, 'x');
+    wallRun(W - 1.0, 0, H, 'y');
+    wallRun(0, 0, H, 'y');
     sol.push({ x: 0, y: H - 1.0, w: W, h: 1.0 });
     sol.push({ x: W - 1.0, y: 0, w: 1.0, h: H });
 
@@ -139,8 +151,12 @@
       actors.push({ kind: 'npc', src: R.npc.src, x: R.npc.at[0], y: R.npc.at[1], h: 1.74, dir: 1, wander: 1.2, speed: .3, moving: 0, phase: 0, home: { x: R.npc.at[0], y: R.npc.at[1] }, key: 'keeper' });
       items.push({ key: 'keeper', kind: 'npc', id: 'inside-' + kind, role: R.npc.role, x: R.npc.at[0], y: R.npc.at[1], stand: 1.2, label: R.npc.name, sub: '말을 건다', tone: '#dfe8f2', mini: false, followKey: 'keeper' });
     }
-    /* 나가는 문 */
-    items.push({ key: 'exit', kind: 'exit', x: W / 2, y: 0.7, stand: 1.1, label: '문', sub: '마을로 나간다', tone: '#f0d8a4', mini: false });
+    /* 나가는 문: 안쪽 벽에 붓그림 나무 문을 세운다 */
+    var dx0 = W - Math.min(4.2, W * .26);
+    actors.push({ kind: 'build', build: { type: 'door' }, x: dx0, y: H - 1.72, dir: 1, sortDy: 1.6 });
+    actors.push({ kind: 'build', build: { type: 'lamp' }, x: dx0 - 1.9, y: H - 1.95, dir: 1, sortDy: 1.2 });
+    actors.push({ kind: 'build', build: { type: 'lamp' }, x: dx0 + 1.9, y: H - 1.95, dir: 1, sortDy: 1.2 });
+    items.push({ key: 'exit', kind: 'exit', x: dx0, y: H - 2.25, stand: 1.45, label: '출입문', sub: '마을로 나간다', tone: '#ffd9a0', mini: false });
     if (window.attachSecrets) attachSecrets(items, 'inside', (G.place || '') + kind, W, H);
     return { W: W, H: H, actors: actors, items: items, sol: sol, name: R.n, floor: R.floor };
   }

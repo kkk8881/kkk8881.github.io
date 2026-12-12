@@ -62,6 +62,19 @@
     function f(v) { v = Math.round(cl(v * k, 0, 255)); var s = v.toString(16); return s.length < 2 ? '0' + s : s; }
     return '#' + f(r) + f(g) + f(b);
   }
+  /* 동료·용병·짐승의 초상: 모두 붓그림 초상화로 (도형 얼굴 없음) */
+  var BEAST_IMG = { dog: 'mon-wolf', goat: 'mon-deer', hawk: 'mon-falcon', boar: 'mon-boar', cat: 'mon-wolf', fox: 'mon-falcon' };
+  function portraitFor(c) {
+    if (c.beast) {
+      var f = BEAST_IMG[c.sp] || 'mon-wolf';
+      return '<img src="img/npc/' + f + '.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 30%">';
+    }
+    var role = (window.PORT && PORT.roleOf) ? PORT.roleOf(c.job || '') : 'merchant';
+    var file = (window.PORT && PORT.imgOf) ? PORT.imgOf(role, window.NAT ? NAT.east() : false) : 'img/npc/npc-merchant.jpg';
+    return '<img src="' + file + '" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 12%">';
+  }
+  window.portraitFor = portraitFor;
+
   function companions() {
     var out = [];
     var L = window.lookGet ? lookGet() : null;
@@ -76,7 +89,7 @@
       });
       Object.keys(G.beasts || {}).filter(function (k) { return G.beasts[k] && G.beasts[k].hp > 0; }).slice(0, 3).forEach(function (k, i) {
         var b = G.beasts[k];
-        out.push({ id: 'beast' + k, name: b.name || ('짐승 ' + (i + 1)), job: '짐승', lv: b.lv || 1, hp: b.hp, hpm: b.hpMax || 40, ar: 2, beast: 1 });
+        out.push({ id: 'beast' + k, name: b.name || ('짐승 ' + (i + 1)), job: '짐승', lv: b.lv || 1, hp: b.hp, hpm: b.hpMax || 40, ar: 2, beast: 1, sp: b.sp });
       });
     } catch (e) { }
     return out;
@@ -96,7 +109,7 @@
       '<div class="small">함께 걷는 사람과 짐승. 진지에서 쉬면 기백과 체력이 돌아온다.</div>' +
       '<div class="wtbar"><span>짐</span><div class="track"><i style="width:' + r1(cl(wt / cap * 100, 0, 100)) + '%"></i></div><span>' + r1(wt) + ' / ' + cap + '</span></div>';
     list.forEach(function (c) {
-      h += '<div class="ptcard"><div class="ptface">' + (c.me ? '<img src="img/map/char-hero.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 16%">' : (c.look ? faceSvg(c.look) : '')) + '</div>' +
+      h += '<div class="ptcard"><div class="ptface">' + (c.me ? '<img src="img/map/char-hero.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 16%">' : portraitFor(c)) + '</div>' +
         '<div class="ptmain"><div class="ptname">' + esc(c.name) + ' · ' + esc(c.job) + '</div>' +
         '<div class="ptsub">' + c.lv + '단계 · ' + (c.beast ? '짐승' : raceLabel()) + (c.me ? ' · 나' : '') + '</div>' +
         '<div class="ptbars"><div class="ptbar ar"><i style="width:' + r1(cl(c.ar * 5, 0, 100)) + '%"></i></div>' +
@@ -117,21 +130,62 @@
     return Math.round(w * 10) / 10;
   }
 
-  /* ══ 제작법 · 지식 ═════════════════════════ */
+  /* ══ 제작법: 작업대 화면 ═════════════════════
+     칸 격자판 대신, 무엇을 어디서 만드는지 한눈에 보이게 정리한다. */
+  function setOfNeed(need) {
+    var ok = true, parts = [];
+    for (var m in need) {
+      var have = G.bag[m] || 0;
+      if (have < need[m]) ok = false;
+      parts.push('<span class="' + (have >= need[m] ? 'ok' : 'no') + '">' + esc(ITEMS[m] ? ITEMS[m].name : m) + ' ' + have + '/' + need[m] + '</span>');
+    }
+    return { ok: ok, html: parts.join(' · ') };
+  }
   function renderCraft(sc) {
-    sc.innerHTML = '<div class="pad"><div class="actline">제작법</div><h2 style="font-size:21px;color:var(--gold3);margin-top:2px">만들 것</h2>' +
-      '<div class="small">재료를 모아 무기·갑옷·음식·약을 만든다. 값이 오르는 물건은 팔아도 된다.</div>' +
-      '<div class="grid2 mt10">' +
-      '<button class="btn" onclick="go(\'forge\')">대장간</button><button class="btn" onclick="go(\'kitchen\')">요리</button>' +
-      '<button class="btn" onclick="go(\'shop\')">사고팔기</button><button class="btn" onclick="go(\'trade\')">무역</button>' +
-      '<button class="btn" onclick="go(\'citybuild\')">도시 짓기</button><button class="btn" onclick="go(\'blocks\')">칸 짓기</button>' +
-      '<button class="btn" onclick="go(\'ucity\')">땅속 마을</button><button class="btn" onclick="go(\'mines\')">광산</button>' +
-      '</div><div class="sechead"><span>가진 재료</span></div><div class="grid3">' +
+    var mine = (G.mine && G.mine.rights) ? Object.keys(G.mine.rights).length : 0;
+    var can = [];
+    try {
+      (RECIPES || []).forEach(function (r) {
+        var it = ITEMS[r.out]; if (!it) return;
+        var st = setOfNeed(r.need || {});
+        var miss = 0, keys = Object.keys(r.need || {});
+        keys.forEach(function (m) { if ((G.bag[m] || 0) < r.need[m]) miss++; });
+        can.push({ r: r, it: it, st: st, miss: miss, need: keys.length });
+      });
+    } catch (e) { }
+    /* 지금 바로 만들 수 있는 것부터, 다음에 만들 것까지 */
+    can.sort(function (a, b) { return (a.miss - b.miss) || (a.it.price || 0) - (b.it.price || 0); });
+    var made = can.filter(function (c) { return c.st.ok; }).length;
+    can = can.slice(0, 6);
+    var h = '<div class="pad"><div class="actline">작업대</div>' +
+      '<h2 style="font-size:21px;color:var(--gold3);margin-top:2px">무엇을 만들까</h2>' +
+      '<div class="small">쇠는 대장간에서, 밥은 부엌에서, 집은 도시 짓기에서 만든다. 재료를 모아 작업대에 올린다.</div>' +
+      '<div class="benchgrid mt10">' +
+      '<button class="benchcard" onclick="go(\'forge\')"><span class="bi">⚒</span><b>대장간</b><i>무기·갑옷·도구를 벼린다</i></button>' +
+      '<button class="benchcard" onclick="go(\'kitchen\')"><span class="bi">♨</span><b>부엌</b><i>요리·약을 만든다</i></button>' +
+      '<button class="benchcard" onclick="go(\'shop\')"><span class="bi">▥</span><b>상점</b><i>사고팔고 흥정한다</i></button>' +
+      '<button class="benchcard" onclick="go(\'trade\')"><span class="bi">⛃</span><b>무역</b><i>멀리 값을 붙인다</i></button>' +
+      '<button class="benchcard" onclick="go(\'citybuild\')"><span class="bi">▦</span><b>도시 짓기</b><i>건물을 세운다</i></button>' +
+      '<button class="benchcard" onclick="go(\'mytown\')"><span class="bi">⛨</span><b>내 마을</b><i>걸어 다니며 짓는다</i></button>' +
+      '<button class="benchcard" onclick="go(\'ucity\')"><span class="bi">◍</span><b>땅속 마을</b><i>굴을 파서 넓힌다</i></button>' +
+      '<button class="benchcard" onclick="go(\'mines\')"><span class="bi">⛏</span><b>광산</b><i>광맥을 캔다 · 채굴권 ' + mine + '곳</i></button>' +
+      '</div>' +
+      '<div class="sechead"><span>만들 것</span><i style="opacity:.6">지금 ' + made + '가지 가능 · ' + can.length + '가지 보임</i></div>' +
+      (can.length ? can.map(function (c) {
+        return '<div class="item"><span class="ic">' + (window.itemIco ? itemIco(c.it.kind) : '◆') + '</span>' +
+          '<span class="grow"><span class="nm">' + esc(c.it.name) + '</span><span class="ds">' + c.st.html + (c.r.gold ? ' · ' + c.r.gold + '금화' : '') + '</span></span>' +
+          '<button class="btn sm ' + (c.st.ok ? 'gold' : 'ghost') + '" onclick="A(\'craft\',\'' + c.r.out + '\')">만들기</button></div>';
+      }).join('') : '<div class="empty">재료가 모자라다 · 숲에서 나무를 베고 들에서 약초를 캐자</div>') +
+      '<div class="sechead"><span>가진 재료</span></div><div class="grid3">' +
       Object.keys(G.bag).filter(function (k) { return G.bag[k] > 0 && ITEMS[k]; }).slice(0, 18).map(function (k) {
         return '<div class="cvstat">' + esc(ITEMS[k].name) + '<b>' + G.bag[k] + '</b></div>';
       }).join('') + '</div></div>';
+    sc.innerHTML = h;
   }
   VIEWS.craft = renderCraft;
+  /* 옛 '칸으로 짓는 땅' 격자판은 없앴다: 같은 자리는 작업대가 대신한다 */
+  VIEWS.blocks = function (sc) { renderCraft(sc); };
+  ACT.benchOpen = function () { go('craft'); };
   function renderKnowledge(sc) {
     sc.innerHTML = '<div class="pad"><div class="actline">지식</div><h2 style="font-size:21px;color:var(--gold3);margin-top:2px">알아 둔 것</h2>' +
       '<div class="grid2 mt10">' +

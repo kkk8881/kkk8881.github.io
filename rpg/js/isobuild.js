@@ -32,7 +32,7 @@
   }
   function qfill(g, pts, col) { qpath(g, pts); g.fillStyle = col; g.fill(); }
   function tex(g, pts, im, uRep, vRep) {
-    if (!im || !im.__ok) { qfill(g, pts, 'rgba(150,140,120,1)'); return; }
+    if (!im || !im.__ok) { qfill(g, pts, 'rgba(78,68,54,1)'); return; }
     g.save();
     qpath(g, pts); g.clip();
     var p0 = pts[0], p1 = pts[1], p3 = pts[3];
@@ -70,21 +70,21 @@
     inn: { f: 'inn.webp', k: .92 }, shop: { f: 'shop.webp', k: .94 }, hall: { f: 'hall.webp', k: .84 },
     temple: { f: 'temple.webp', k: .86 }, smith: { f: 'smith.webp', k: .94 },
     house_a: { f: 'house_a.webp', k: .94 }, house_b: { f: 'house_b.webp', k: .94 }, house_c: { f: 'house_c.webp', k: .95 },
-    store: { f: 'store.webp', k: .92 }, guardpost: { f: 'guardpost.webp', k: .88 },
+    store: { f: 'store.webp', k: .92 }, guardpost: { f: 'guardpost.webp', k: .9, span: 3.0 },
     fountain: { f: 'fountain.webp', span: 3.4 },
     well: { f: 'well.webp', span: 2.7 },
     stall: { f: 'stall_red.webp', span: 3.9 },
     stall2: { f: 'stall_blue.webp', span: 3.9 },
     board: { f: 'board.webp', span: 2.6 },
     lamp: { f: 'lamp.webp', span: 2.0 },
-    gate: { f: 'gate.webp', span: 8.6 },
+    gate: { f: 'gate.webp', span: 8.6, dy: 2.2 },
     bed: { f: 'bed.webp', span: 2.9 }, table: { f: 'table.webp', span: 2.0 },
     hearth: { f: 'hearth.webp', span: 2.8 }, anvil: { f: 'anvil.webp', span: 1.3 },
     counter: { f: 'counter.webp', span: 3.4 }, shelf: { f: 'shelf.webp', span: 2.2 },
     desk: { f: 'desk.webp', span: 2.1 }, chest: { f: 'chest.webp', span: 1.4 },
     barrel: { f: 'barrel.webp', span: .95 }, crate: { f: 'crate.webp', span: 1.1 },
     stool: { f: 'stool.webp', span: .85 }, pot: { f: 'pot.webp', span: .8 },
-    rack: { f: 'rack.webp', span: 2.2 },
+    rack: { f: 'rack.webp', span: 2.2 }, door: { f: 'door.webp', span: 2.05 },
     rock_a: { f: 'rock_a.webp' }, rock_b: { f: 'rock_b.webp' },
     rock_ore: { f: 'rock_ore.webp' }, rock_crystal: { f: 'rock_crystal.webp' },
     wallseg: { f: 'wallseg.webp' },
@@ -583,6 +583,27 @@
     var ZS = S * 1.16;
     var night = sc.light === 'night';
     function P(x, y, z) { return [pos.x + (x - y) * AX * S, pos.y - (x + y) * AY * S - (z || 0) * ZS]; }
+    if (t === 'door') {
+      /* 실내 출구: 붓그림 나무 문 */
+      var dim = townImg('door');
+      if (dim && dim.__ok) {
+        var dh = S * 2.15, dw = dh * dim.naturalWidth / dim.naturalHeight;
+        g.fillStyle = 'rgba(12,9,6,.42)';
+        g.beginPath(); g.ellipse(pos.x, pos.y + S * .04, dw * .52, S * .18, 0, 0, 6.2832); g.fill();
+        g.drawImage(dim, pos.x - dw / 2, pos.y - dh, dw, dh);
+      }
+      return;
+    }
+    if (t === 'guardpost') {
+      var gim = townImg('guardpost');
+      if (gim && gim.__ok) {
+        var gh2 = S * 4.6, gw2 = gh2 * gim.naturalWidth / gim.naturalHeight;
+        g.fillStyle = 'rgba(14,10,7,.34)';
+        g.beginPath(); g.ellipse(pos.x, pos.y + S * .1, gw2 * .38, S * .2, 0, 0, 6.2832); g.fill();
+        g.drawImage(gim, pos.x - gw2 / 2, pos.y - gh2, gw2, gh2);
+      }
+      return;
+    }
     if (t === 'well') {
       g.fillStyle = 'rgba(16,12,8,.26)';
       g.beginPath(); g.ellipse(pos.x, pos.y, S * .95, S * .42, 0, 0, 6.2832); g.fill();
@@ -964,7 +985,8 @@
       var t = a.build.type;
       if (t === 'wall') return paintWall(g, sc, a, pos);
       if (t === 'gate' || t === 'well' || t === 'fountain' || t === 'lamp' || t === 'board' ||
-        t === 'stall' || t === 'coach' || t === 'crate' || t === 'barrel' || t === 'signpost' || t === 'boat') return paintProp(g, sc, a, pos);
+        t === 'stall' || t === 'coach' || t === 'crate' || t === 'barrel' || t === 'signpost' || t === 'boat' ||
+        t === 'door' || t === 'guardpost') return paintProp(g, sc, a, pos);
       if (t === 'bed' || t === 'table' || t === 'hearth' || t === 'anvil' || t === 'counter' || t === 'rack' ||
         t === 'desk' || t === 'shelf' || t === 'chest' || t === 'stool' || t === 'pot' || t === 'rug' || t === 'fireplace' ||
         t === 'barrel2') return paintFurn(g, sc, a, pos);
@@ -974,6 +996,8 @@
     town: function (g, sc, a, pos, t, w, d) { return drawTown(g, sc, a || {}, pos, t, w, d); },
     spr: function (g, name, sx, sy, wpx, flip, alpha) { return sprAt(g, name, sx, sy, wpx, flip, alpha); },
     hasTown: function (t) { return !!townImg(t); },
+    townSrcOf: function (t) { var e = TOWN[t]; return e ? 'img/town/' + e.f : null; },
+    allTown: function () { var a = []; for (var k in TOWN) a.push('img/town/' + TOWN[k].f); return a; },
     preload: function () { for (var k in TOWN) { try { img('img/town/' + TOWN[k].f); } catch (e) { } } },
     _bake: function (b) { return bake(window.ISO.scene(), b, ISO.scale(), 1, 'day'); }
   };

@@ -80,7 +80,8 @@
         '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill">식량 ' + G.band.food + '</span><span class="pill">사기 ' + Math.round(G.band.morale) + '</span><span class="pill">급여 ' + G.band.members.reduce(function (s, m) { return s + m.wage; }, 0) + '금화</span></div>' +
         '<div class="grid2 mt10"><button class="btn" onclick="A(\'bandWage\')">급여를 준다</button><button class="btn" onclick="A(\'bandFood\')">식량을 채운다</button><button class="btn" onclick="A(\'bandExpand\')">인원을 늘린다</button><button class="btn ember" onclick="startBandBattle(\'plain\')">전술 전투</button></div></div>' +
         (G.band.members.length ? G.band.members.map(function (m) {
-          return '<div class="card"><div class="row between"><h3>' + m.name + '</h3><span class="pill ' + (m.injury >= 2 ? 'hot' : '') + '">부상 ' + (m.injury || 0) + '</span></div>' +
+          var mp = window.portraitFor ? '<div class="ptface" style="float:left;margin:0 10px 6px 0">' + window.portraitFor({ job: m.spec || m.person || '' }) + '</div>' : '';
+          return '<div class="card">' + mp + '<div class="row between"><h3>' + m.name + '</h3><span class="pill ' + (m.injury >= 2 ? 'hot' : '') + '">부상 ' + (m.injury || 0) + '</span></div>' +
             '<div class="small">' + m.origin + ' · ' + m.person + ' · 특기 ' + m.spec + ' · 급여 ' + m.wage + '</div>' +
             '<div class="small">공격 ' + m.atk + ' · 방어 ' + m.def + ' · 체력 ' + Math.max(0, Math.round(m.hp)) + ' · 사기 ' + Math.round(m.morale) + ' · 신뢰 ' + Math.round(m.trust) + '</div>' +
             '<div class="grid3 mt6"><button class="btn sm" onclick="A(\'bandTreat\',\'' + m.id + '\')">치료</button><button class="btn sm" onclick="A(\'bandRest\',\'' + m.id + '\')">쉬게 한다</button><button class="btn sm ghost" onclick="A(\'bandRelease\',\'' + m.id + '\')">내보낸다</button></div></div>';
@@ -88,7 +89,8 @@
     } else if (tab === '고용') {
       body = '<div class="small mb6">주점과 광장에서 만난 사람들. 급여는 매일 든다.</div>' +
         BAND_POOL.map(function (c, i) {
-          return '<div class="item"><span class="ic">◆</span><span class="grow"><span class="nm">' + c.name + '</span><span class="ds">' + c.origin + ' · ' + c.person + ' · 특기 ' + c.spec + ' · 급여 ' + c.wage + '</span></span><button class="btn sm" onclick="A(\'bandHire\',' + i + ')">고용</button></div>';
+          var pf = window.portraitFor ? window.portraitFor({ job: c.spec || c.person || '' }) : '';
+          return '<div class="item"><span class="ic" style="overflow:hidden;border-radius:2px">' + (pf || '◆') + '</span><span class="grow"><span class="nm">' + c.name + '</span><span class="ds">' + c.origin + ' · ' + c.person + ' · 특기 ' + c.spec + ' · 급여 ' + c.wage + '</span></span><button class="btn sm" onclick="A(\'bandHire\',' + i + ')">고용</button></div>';
         }).join('');
     } else if (tab === '계약') {
       bandMakeContracts();
