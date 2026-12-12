@@ -353,6 +353,16 @@
       else return;
     }
     var p = sc.party;
+    /* 지난 프레임에서 실제로 움직였는가 (건물에 밀려 제자리인지 살핀다) */
+    var settled = (sc.lastPX != null && Math.hypot(p.x - sc.lastPX, p.y - sc.lastPY) < 0.012);
+    sc.lastPX = p.x; sc.lastPY = p.y;
+    if (sc.tx != null) sc.stuckT = settled ? (sc.stuckT || 0) + dt : 0;
+    else sc.stuckT = 0;
+    if (sc.stuckT > 1.2) {
+      sc.stuckT = 0;
+      if (sc.pending) { var pst = sc.pending; sc.pending = null; sc.pendX = null; sc.tx = null; sc.ty = null; p.moving = 0; if (sc.onItem) sc.onItem(pst); }
+      else { sc.tx = null; sc.ty = null; p.moving = 0; if (window.toast) toast('길이 막혀 더 갈 수 없다'); }
+    }
     /* 짚어 둔 상대가 걸어가면 목적지도 따라 옮긴다 (마을 사람·들판 사람·움직이는 짐승) */
     if (sc.pending) {
       var pit = sc.pending;
@@ -382,7 +392,9 @@
         if (solidAt(sc, nx, ny)) {
           if (!solidAt(sc, nx, p.y)) ny = p.y;
           else if (!solidAt(sc, p.x, ny)) nx = p.x;
-          else { nx = p.x; ny = p.y; sc.tx = null; sc.ty = null; p.moving = 0; }
+          else { nx = p.x; ny = p.y; sc.tx = null; sc.ty = null; p.moving = 0;
+            if (sc.pending) { var pit3 = sc.pending; sc.pending = null; sc.pendX = null; if (sc.onItem) sc.onItem(pit3); }
+          }
         }
         p.x = nx; p.y = ny;
         p.moving = 1;
@@ -2326,6 +2338,7 @@
       sc.pending = null;
       sc.tx = clamp(wpos.x, 0.8, sc.W - 0.8);
       sc.ty = clamp(wpos.y, 0.8, sc.H - 0.8);
+      sc.stuckT = 0;
       if (sc.onGround) sc.onGround(sc.tx, sc.ty);
     });
   }
@@ -2356,7 +2369,7 @@
       best = { x: tx0, y: ty0 };
     }
     sc.pending = it;
-    sc.pendX = it.x; sc.pendY = it.y; sc.pendMoving = 0;
+    sc.pendX = it.x; sc.pendY = it.y; sc.pendMoving = 0; sc.stuckT = 0;
     sc.tx = clamp(best.x, 0.8, sc.W - 0.8); sc.ty = clamp(best.y, 0.8, sc.H - 0.8);
   }
 

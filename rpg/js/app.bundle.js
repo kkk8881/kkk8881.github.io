@@ -5052,13 +5052,15 @@ function nearestItem(sc){var best=null,bd=1e9;for(var i=0;i<sc.items.length;i++)
 return best?{it:best,d:bd}:null;}
 function update(sc,dt){if(sc.gateAt){if(gateReady(sc)||Date.now()-sc.gateAt>6000){sc.gateAt=0;}
 else return;}
-var p=sc.party;if(sc.pending){var pit=sc.pending;if(pit.gone){sc.pending=null;sc.pendX=null;sc.tx=null;sc.ty=null;}
+var p=sc.party;var settled=(sc.lastPX!=null&&Math.hypot(p.x-sc.lastPX,p.y-sc.lastPY)<0.012);sc.lastPX=p.x;sc.lastPY=p.y;if(sc.tx!=null)sc.stuckT=settled?(sc.stuckT||0)+dt:0;else sc.stuckT=0;if(sc.stuckT>1.2){sc.stuckT=0;if(sc.pending){var pst=sc.pending;sc.pending=null;sc.pendX=null;sc.tx=null;sc.ty=null;p.moving=0;if(sc.onItem)sc.onItem(pst);}
+else{sc.tx=null;sc.ty=null;p.moving=0;if(window.toast)toast('길이 막혀 더 갈 수 없다');}}
+if(sc.pending){var pit=sc.pending;if(pit.gone){sc.pending=null;sc.pendX=null;sc.tx=null;sc.ty=null;}
 else{if(sc.pendX==null){sc.pendX=pit.x;sc.pendY=pit.y;}
 var pd=Math.hypot(pit.x-p.x,pit.y-p.y);var reach=(pit.stand||1.5)+(sc.pendMoving?0.9:0);if(pd<=reach){sc.tx=p.x;sc.ty=p.y;}
 else if(Math.hypot(pit.x-sc.pendX,pit.y-sc.pendY)>0.3){walkToItem(sc,pit);sc.pendMoving=1;}}}
 if(sc.tx!=null){var dx=sc.tx-p.x,dy=sc.ty-p.y;var d=Math.hypot(dx,dy);var sp=p.speed*(sc.mount==='horse'?2.1:sc.mount==='fly'?2.6:sc.mount==='cart'?0.85:1)*(window.weightSpeedMul?weightSpeedMul():1)*(ran()&&(!sc.mount||sc.mount==='walk')?1.72:1);if(d<0.06){p.x=sc.tx;p.y=sc.ty;sc.tx=null;sc.ty=null;p.moving=0;if(sc.pending){var it=sc.pending;sc.pending=null;sc.pendX=null;if(sc.onItem)sc.onItem(it);}
 else if(sc.onRockArrive){var rf=sc.onRockArrive;sc.onRockArrive=null;rf();}
-else if(sc.onArrive)sc.onArrive(p.x,p.y);}else{var st=Math.min(d,sp*dt);var nx=p.x+dx/d*st,ny=p.y+dy/d*st;if(solidAt(sc,nx,ny)){if(!solidAt(sc,nx,p.y))ny=p.y;else if(!solidAt(sc,p.x,ny))nx=p.x;else{nx=p.x;ny=p.y;sc.tx=null;sc.ty=null;p.moving=0;}}
+else if(sc.onArrive)sc.onArrive(p.x,p.y);}else{var st=Math.min(d,sp*dt);var nx=p.x+dx/d*st,ny=p.y+dy/d*st;if(solidAt(sc,nx,ny)){if(!solidAt(sc,nx,p.y))ny=p.y;else if(!solidAt(sc,p.x,ny))nx=p.x;else{nx=p.x;ny=p.y;sc.tx=null;sc.ty=null;p.moving=0;if(sc.pending){var pit3=sc.pending;sc.pending=null;sc.pendX=null;if(sc.onItem)sc.onItem(pit3);}}}
 p.x=nx;p.y=ny;p.moving=1;p.hx=dx/d;p.hy=dy/d;var sdx=(dx-dy);if(Math.abs(sdx)>0.12)p.dir=sdx<0?-1:1;gait(p,st);if(ran()&&(!sc.mount||sc.mount==='walk')&&window.vigorAdd){window.vigorAdd(dt*5.2);if(window.vigorSpent&&vigorSpent()){try{if(window.RUNOFF)RUNOFF();}catch(e){}}}}}else p.moving=0;if(!p.moving)p.phase=(p.phase||0)+dt*0.85;if(sc.mine){p.x=clamp(p.x,0.9,sc.W-0.9);p.y=clamp(p.y,0.9,sc.H-0.9);}
 var leader=p;for(var i=0;i<sc.members.length;i++){var m=sc.members[i];if(m.x==null){m.x=leader.x-0.5;m.y=leader.y+0.5;m.phase=Math.random()*6;}
 var gap=m.gap||0.95;var mx=leader.x-m.x,my=leader.y-m.y;var md=Math.hypot(mx,my)||0.001;if(md>gap){var want=md-gap;var mv=Math.min(want,(p.moving?Math.max(2.2,p.speed*(ran()?1.8:1.05)):1.4)*dt*2.4);m.x+=mx/md*mv;m.y+=my/md*mv;m.moving=1;var mm=(mx-my);if(Math.abs(mm)>0.1)m.dir=mm<0?-1:1;gait(m,mv);}else{m.moving=0;m.phase=(m.phase||0)+dt*0.8;}
@@ -5266,12 +5268,12 @@ var r=stage.getBoundingClientRect();var px=e.clientX-r.left,py=e.clientY-r.top;v
 if(best&&bd<34){walkToItem(sc,best);return;}
 if(sc.mine){var rk=rockAtScreen(sc,px,py);if(rk){walkToRock(sc,rk);return;}}
 var wpos=toWorld(sc,px,py);if(sc.mine&&!walkableCell(sc,wpos.x,wpos.y)){return;}
-sc.pending=null;sc.tx=clamp(wpos.x,0.8,sc.W-0.8);sc.ty=clamp(wpos.y,0.8,sc.H-0.8);if(sc.onGround)sc.onGround(sc.tx,sc.ty);});}
+sc.pending=null;sc.tx=clamp(wpos.x,0.8,sc.W-0.8);sc.ty=clamp(wpos.y,0.8,sc.H-0.8);sc.stuckT=0;if(sc.onGround)sc.onGround(sc.tx,sc.ty);});}
 function walkToItem(sc,it){var p=sc.party;var stand=(it.stand||1.5);var dx=p.x-it.x,dy=p.y-it.y;var d=Math.hypot(dx,dy)||1;var cands=[{x:it.x+dx/d*stand,y:it.y+dy/d*stand}];for(var a=0;a<8;a++){var ang=a/8*6.2832;cands.push({x:it.x+Math.cos(ang)*stand,y:it.y+Math.sin(ang)*stand});}
 var best=null,bd=1e9;for(var i=0;i<cands.length;i++){var c=cands[i];var cx=clamp(c.x,0.8,sc.W-0.8),cy=clamp(c.y,0.8,sc.H-0.8);if(solidAt(sc,cx,cy))continue;if(sc.mine&&!walkableCell(sc,cx,cy))continue;var dd=Math.hypot(cx-p.x,cy-p.y);if(dd<bd){bd=dd;best={x:cx,y:cy};}}
 if(!best){var tx0=it.x+dx/d*stand,ty0=it.y+dy/d*stand;if(sc.mine&&!walkableCell(sc,tx0,ty0)){tx0=it.x;ty0=it.y+stand;}
 best={x:tx0,y:ty0};}
-sc.pending=it;sc.pendX=it.x;sc.pendY=it.y;sc.pendMoving=0;sc.tx=clamp(best.x,0.8,sc.W-0.8);sc.ty=clamp(best.y,0.8,sc.H-0.8);}
+sc.pending=it;sc.pendX=it.x;sc.pendY=it.y;sc.pendMoving=0;sc.stuckT=0;sc.tx=clamp(best.x,0.8,sc.W-0.8);sc.ty=clamp(best.y,0.8,sc.H-0.8);}
 function cellOf(sc,x,y){var c=sc.mine.cell;return{i:Math.floor(x/c),j:Math.floor(y/c)};}
 function cellOpen(sc,i,j){if(i<0||j<0||i>=sc.mine.cols||j>=sc.mine.rows)return false;for(var k=0;k<sc.rocks.length;k++){var r=sc.rocks[k];if(r.i===i&&r.j===j)return!!r.open;}
 return true;}
