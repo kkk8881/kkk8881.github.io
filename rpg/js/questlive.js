@@ -99,10 +99,11 @@
       if (st.step >= c.steps.length) return;
       if (have[c.id]) return;
       var q = mkChainQuest(c.id, st.step); if (!q) return;
-      G.board.push(q); offered++;
+      G.board.unshift(q); offered++;
       have[c.id] = q;
     });
   }
+  var offered0 = 0;
   function offerEvo() {
     if (!window.EVO || !window.evoNode) return;
     var node = evoNode(); if (!node) return;
@@ -116,7 +117,7 @@
       if (G.flags && G.flags['evq_' + x.id]) return;
       if (have[x.id]) return;
       if (x.tier < 3) return;
-      G.board.push(mkEvoQuest(x)); n++;
+      G.board.splice(offered0, 0, mkEvoQuest(x)); n++;
     });
   }
   /* 게시판 새로고침에 연쇄·계통 의뢰를 얹는다 */

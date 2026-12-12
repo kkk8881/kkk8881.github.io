@@ -2747,7 +2747,8 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 
 /* ── 게시판의 연쇄·계통 의뢰 ───────────────────────────── */
 .bcard.liveq { border-color: #7a5c9a; box-shadow: 0 0 0 1px rgba(122,92,154,.35) inset; }
-.bcard.liveq::after { content: '이어지는 의뢰'; position: absolute; top: 6px; right: 8px; font-size: 10px; color: #c9a6ff; }
+.bcard.liveq::after { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px;
+  background: linear-gradient(180deg, #b98af0, #6a3a9a); }
 .bcard { position: relative; }
 
 .evmode #minimapHost { display: none !important; }
