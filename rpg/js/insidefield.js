@@ -46,7 +46,7 @@
       }
     },
     orc: {
-      floor: 'hide', wall: 'hide', bed: 'bed', lamp: 'orc_bonfire', fire: 'orc_bonfire',
+      floor: 'hide', wall: 'hide', bed: 'bed', lamp: 'orc_bonfire', fire: 'orc_bonfire', skip: ['shelf', 'rug'],
       npc: { src: 'img/iso/orc-f.png', name: '오크 주인' },
       n: { inn: '가죽천막 여관', shop: '장물 좌판', forge: '야전 대장간', kitchen: '불구덩이 부엌', hall: '족장의 천막', temple: '조상 신당', store: '전리품 창고', dock: '물가 창고' },
       extra: {
@@ -56,7 +56,7 @@
       }
     },
     monster: {
-      floor: 'bone', wall: 'hide', bed: 'bed', lamp: 'skull_totem', fire: 'orc_bonfire',
+      floor: 'bone', wall: 'hide', bed: 'bed', lamp: 'skull_totem', fire: 'orc_bonfire', skip: ['shelf', 'rug'],
       npc: { src: 'img/iso/goblin-vendor.png', name: '고블린 주인' },
       n: { inn: '뼈와 가죽 천막', shop: '고블린 잡화', forge: '오거 대장간', kitchen: '구덩이 부엌', hall: '족장의 움막', temple: '해골 신당', store: '전리품 굴', dock: '물가 창고' },
       extra: {
@@ -199,6 +199,7 @@
     (R.acts || []).forEach(function (a) { acts[a[0]] = a; });
     var byKey = {};
     var FURN = (R.furn || []).slice();
+    if (SK.skip) FURN = FURN.filter(function (f) { return SK.skip.indexOf(f[0]) < 0; });
     ((SK.extra && SK.extra[kind]) || []).forEach(function (f) { FURN.push(f); });
     FURN.forEach(function (f, i) {
       var t = f[0], x = f[1], y = f[2], o = f[3] || {};
