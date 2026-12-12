@@ -157,8 +157,8 @@
             o.sub = '걸어서 넘어간다 · ' + e0.km + '킬로미터 · 위험 ' + e0.lv + '단계';
           }
         } else {
-          o.sea = 1; o.to = null;
-          o.label = WORD[dir] + '쪽 끝 · 길이 없다';
+          o.sea = 0; o.dead = 1; o.to = null;
+          o.label = WORD[dir] + '쪽 끝 · 이어진 땅이 없다';
           o.sub = '지도에 이어진 땅이 보이지 않는다';
         }
         out.push(o);
@@ -202,7 +202,7 @@
     /* 널판 */
     var bw = S * 1.25, bh = S * .52;
     var bx = pos.x - bw / 2, by = pos.y - S * 1.95;
-    g.fillStyle = ex.sea ? 'rgba(34,52,58,.95)' : 'rgba(74,50,28,.95)';
+    g.fillStyle = ex.sea ? 'rgba(34,52,58,.95)' : ex.dead ? 'rgba(52,44,32,.95)' : 'rgba(74,50,28,.95)';
     g.strokeStyle = col; g.lineWidth = Math.max(1.4, S * .04);
     g.beginPath();
     g.moveTo(bx, by); g.lineTo(bx + bw, by); g.lineTo(bx + bw, by + bh); g.lineTo(bx, by + bh); g.closePath();
@@ -248,27 +248,32 @@
       var tr = sc.trails[i], pts = tr.pts;
       if (!pts || pts.length < 2) continue;
       var rs = resample(pts, 0.3);
-      /* 바탕: 조금 넓고 어두운 흙 */
-      for (var k = 0; k < rs.length; k++) {
-        var p = rs[k], jx = jit(k * 1.7 + i * 11) * 0.34, jy = jit(k * 2.3 + i * 5) * 0.26;
-        g.fillStyle = mt ? 'rgba(96,92,82,.26)' : 'rgba(96,74,46,.22)';
-        g.beginPath(); g.ellipse(p[0] + jx, p[1] + jy, 1.04 + Math.abs(jit(k + 3)) * .26, 0.74 + Math.abs(jit(k + 9)) * .2, 0, 0, 6.2832); g.fill();
+      /* 길의 중심선을 조금씩 흔들어 자연스럽게 만든다 */
+      var line = [];
+      for (var s1 = 0; s1 < rs.length; s1++) {
+        var a0 = rs[Math.max(0, s1 - 1)], b0 = rs[Math.min(rs.length - 1, s1 + 1)];
+        var tx = b0[0] - a0[0], ty = b0[1] - a0[1], tl = Math.hypot(tx, ty) || 1;
+        var nx = -ty / tl, ny = tx / tl;
+        var off = jit(s1 * 0.7 + i * 3.1) * 0.30;
+        line.push([rs[s1][0] + nx * off, rs[s1][1] + ny * off]);
       }
-      /* 길바닥: 밝은 흙 */
-      for (var k2 = 0; k2 < rs.length; k2++) {
-        var q = rs[k2], kx = jit(k2 * 1.7 + i * 11) * 0.34, ky = jit(k2 * 2.3 + i * 5) * 0.26;
-        g.fillStyle = mt ? 'rgba(176,170,154,.34)' : 'rgba(186,152,102,.34)';
-        g.beginPath(); g.ellipse(q[0] + kx, q[1] + ky, 0.78 + Math.abs(jit(k2 + 3)) * .22, 0.52 + Math.abs(jit(k2 + 9)) * .18, 0, 0, 6.2832); g.fill();
-        if (k2 % 7 === 0) {
-          g.fillStyle = mt ? 'rgba(232,228,214,.34)' : 'rgba(226,204,164,.30)';
-          g.beginPath(); g.arc(q[0] + kx * 1.6, q[1] + ky * 1.6, .16, 0, 6.2832); g.fill();
-        }
-      }
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath();
+      for (var s2 = 0; s2 < line.length; s2++) { if (s2) g.lineTo(line[s2][0], line[s2][1]); else g.moveTo(line[s2][0], line[s2][1]); }
+      g.strokeStyle = mt ? 'rgba(84,80,70,.22)' : 'rgba(86,66,42,.20)'; g.lineWidth = 2.15; g.stroke();
+      g.strokeStyle = mt ? 'rgba(178,172,156,.46)' : 'rgba(188,154,104,.44)'; g.lineWidth = 1.42; g.stroke();
+      g.strokeStyle = mt ? 'rgba(232,228,214,.16)' : 'rgba(228,204,162,.16)'; g.lineWidth = 0.62; g.stroke();
       /* 길가 잔돌·풀 */
-      g.fillStyle = mt ? 'rgba(92,88,78,.55)' : 'rgba(112,92,62,.45)';
-      for (var q2 = 0; q2 < rs.length; q2 += 3) {
-        var r2 = rs[q2], side = (jit(q2 * 3.1 + i) > 0 ? 1 : -1);
-        g.beginPath(); g.arc(r2[0] + side * (1.1 + Math.abs(jit(q2)) * .5), r2[1] + side * .5, .12, 0, 6.2832); g.fill();
+      for (var q3 = 2; q3 < line.length - 1; q3 += 5) {
+        var side = (jit(q3 * 3.1 + i) > 0 ? 1 : -1);
+        var ax3 = line[q3][0] + side * (0.82 + Math.abs(jit(q3)) * .36);
+        var ay3 = line[q3][1] + side * 0.42;
+        g.fillStyle = mt ? 'rgba(92,88,78,.45)' : 'rgba(112,92,62,.38)';
+        g.beginPath(); g.arc(ax3, ay3, .13, 0, 6.2832); g.fill();
+        if (q3 % 15 === 2) {
+          g.fillStyle = mt ? 'rgba(214,218,206,.28)' : 'rgba(150,164,110,.26)';
+          g.beginPath(); g.arc(ax3 + side * .22, ay3 - .12, .10, 0, 6.2832); g.fill();
+        }
       }
     }
     /* 길 끝: 나가는 자리에 바깥을 가리키는 갈매기 표시 하나 */
