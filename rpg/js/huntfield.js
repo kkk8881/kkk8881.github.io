@@ -117,7 +117,7 @@
     /* 마을 앞 들판: 울타리·성벽과 관문, 검문소 */
     if (town) {
       var ST = (window.rtPlaceStyle && rtPlaceStyle(region)) || null;
-      var fare = ST ? ST.fare : 'hostile';
+      var fare = (window.rtFareOf ? rtFareOf(region) : (ST ? ST.fare : 'hostile'));
       var gArt = (ST && ST.gate) || 'gate';
       var gSpan = { gate: 8.6, elf_gate: 9.2, dwarf_gate: 9.4, pirate_gate: 9.0, bone_gate: 9.2, free_gate: 9.4 }[gArt] || 8.6;
       var gh = gSpan * 0.78 / 2 - .35, gx = W * 0.5;
@@ -659,7 +659,7 @@
   /* ── 관문: 짚어 걸어가면 검문을 받고 마을로 들어간다 ───────── */
   function hfGateOpen() {
     var ST = (window.rtPlaceStyle && rtPlaceStyle(G.place)) || null;
-    var fare = ST ? ST.fare : 'hostile';
+    var fare = (window.rtFareOf ? rtFareOf(G.place) : (ST ? ST.fare : 'hostile'));
     var gword = ST ? ({ gate: '성문', elf_gate: '숲 관문', dwarf_gate: '산문', pirate_gate: '항구 관문', bone_gate: '부락 대문', free_gate: '열린문' }[ST.gate] || '성문') : '성문';
     var passed = G.flags['pass|' + G.place + '|' + G.day];
     var mon = !!(G.monster);
@@ -856,6 +856,7 @@
   var oldBEnd = ACT.bEnd;
   ACT.bEnd = function () {
     var B = UI.battle;
+    var preSide = B && B.raidSide, prePass = B && B.passKey;
     if (B && B.sideChoice && G.hp > 0) {
       if (B.sideChoice === 'guard') {
         gold(34); try { addRep(placeRepKey(), 3); } catch (e) { }
@@ -870,9 +871,8 @@
       B.sideChoice = null;
     }
     var r = oldBEnd.apply(this, arguments);
-    var B2 = UI.battle;
-    if (B2 && B2.raidSide && G.hp > 0) {
-      if (B2.raidSide === 'guard') {
+    if (preSide && G.hp > 0) {
+      if (preSide === 'guard') {
         gold(38); try { addRep(placeRepKey(), 3); } catch (e) { }
         toast('경비병과 함께 습격을 막았다 · 사례 38금화 · 평판이 올랐다');
       } else {
@@ -882,13 +882,9 @@
         try { addRep(placeRepKey(), -4); } catch (e) { }
         toast('몬스터와 함께 경비병을 밀었다 · 52금화 · 수배가 올랐다');
       }
-      clearRaid(B2.raidSide);
-      B2.raidSide = null;
+      clearRaid(preSide);
     }
-    if (B2 && B2.passKey && G.hp > 0) {
-      G.flags[B2.passKey] = 1;
-      B2.passKey = null;
-    }
+    if (prePass && G.hp > 0) G.flags[prePass] = 1;
     return r;
   };
 

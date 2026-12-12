@@ -255,11 +255,12 @@
     L.facs.push({ kind: 'shop', name: '시장 좌판' });
 
     L.actors.push({ kind: 'build', build: { type: 'board', seed: 5 }, x: 17.2, y: 22.0, dir: 1 });
+    var BOARD_N = ({ elf: '숲의 의뢰잎', dwarf: '씨족 게시판', pirate: '선원 모집판', orc: '부족의 의뢰판', monster: '부락의 의뢰판', free: '연방 의뢰판' })[style] || '의뢰 · 현상금 게시판';
     L.items.push({
       key: 'board', kind: 'fac', fac: 'board', x: 18.4, y: 22.0, stand: 1.2,
-      label: '의뢰 · 현상금 게시판', sub: '붙은 종이를 읽는다', tone: '#f2dc9e', mini: false
+      label: BOARD_N, sub: '붙은 종이를 읽는다', tone: '#f2dc9e', mini: false
     });
-    L.facs.push({ kind: 'board', name: '의뢰 · 현상금 게시판' });
+    L.facs.push({ kind: 'board', name: BOARD_N });
     L.marks.push({ x: 18.4, y: 22.0, t: 'board', label: '게시판' });
 
     /* 마차꾼 */

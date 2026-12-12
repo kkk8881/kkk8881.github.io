@@ -69,6 +69,7 @@
   window.rtFareOf = function (place) {
     var t = T[place];
     if (t) return t.fare;
+    if (window.KINGDOM_BY_REGION && KINGDOM_BY_REGION[place] === 'jayu') return 'free';
     return 'hostile';            /* 이름 없는 사람 마을은 이종족에 배타적 */
   };
 
