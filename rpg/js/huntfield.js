@@ -240,7 +240,10 @@
     }
     if (window.myTownSpot) { var sp0 = myTownSpot(W, H); if (sp0) items.push(sp0); }
     if (window.attachSecrets) attachSecrets(items, 'field', region, W, H);
-    return { W: W, H: H, items: items, actors: actors, water: water, start: sp, region: region, clash: clash };
+    var dress = { exits: [], trails: [] };
+    try { if (window.FL) dress = FL.dress(region, W, H, items, actors, { town: !!town }); } catch (e) { }
+    return { W: W, H: H, items: items, actors: actors, water: water, start: sp, region: region, clash: clash,
+      exits: dress.exits, trails: dress.trails };
   }
 
   /* 길 위의 사건: 침공·전투·호송 */
@@ -662,7 +665,11 @@
       stage: document.getElementById('isoStage'),
       mode: 'field', region: region, w: d.W, h: d.H,
       start: d.start, items: d.items, actors: d.actors, water: d.water,
-      night: night, dusk: light === 'dusk', light: light, weather: G.weather, clock: 1, speed: 2.7,
+      night: night, dusk: light === 'dusk', light: light, weather: G.weather, clock: 1,
+      speed: (window.FL ? FL.speedOf(region) : 2.7),
+      exits: d.exits, trails: d.trails, mountain: (window.FL ? FL.mountain(region) : 0),
+      paintGround: (window.FL ? FL.paintGround : null),
+      onEdge: function (ex0) { return hfEdgeGo(ex0); },
       marks: d.items.filter(function (i) { return i.kind === 'gate' || i.kind === 'check' || i.kind === 'battle' || i.kind === 'raid'; })
         .map(function (i) {
           return { x: i.x, y: i.y, t: i.kind === 'gate' ? 'gate' : i.kind === 'check' ? 'check' : 'battle', label: i.label };
@@ -782,6 +789,7 @@
       (rows || '<div class="isoempty">지금은 짐승이 보이지 않는다.</div>') +
       '<div class="isosec">가까운 나무 · 채집물 <i style="opacity:.6">' + trees.length + '그루 · ' + props.length + '자리</i></div>' +
       (treeRows || '') + (prs || '<div class="isoempty">거둘 것이 없다.</div>') +
+      exitRows(region) +
       '<div class="isosec">몸</div>' +
       '<div class="isobars">' +
       bar('hp', '체력', G.hp, (window.eff ? eff().hp : 100)) +
@@ -796,6 +804,29 @@
       '<div class="grid2 mt6"><button class="btn ghost sm" onclick="A(\'bwEnterField\')">블록 세계로</button>' +
       '<button class="btn ghost sm" onclick="go(\'region\')">마을로</button></div>' +
       '</div></aside>';
+  }
+  function exitRows(region) {
+    if (!window.FL) return '';
+    var ex = [];
+    try { ex = FL.exitsOf(region); } catch (e) { return ''; }
+    var rows = ex.map(function (e0) {
+      var act = e0.sea ? ("FL.seaOpen(FL.exitOf(G.place,'" + e0.dir + "'))") : ("ACT.hfExit('" + e0.dir + "')");
+      return '<button class="isorow sm" onclick="' + act + '">' +
+        '<span class="facic">' + e0.arrow + '</span>' +
+        '<span class="nm">' + es(e0.label) + '<i>' + es(e0.sub) + '</i></span>' +
+        '<span class="go">' + (e0.sea ? '배를 부른다' : '넘어간다') + '</span></button>';
+    }).join('');
+    /* 마을 들판의 남쪽은 성문이다: 그 문은 마을 안으로 난다 */
+    if (window.tmIsTown && tmIsTown(region) && !ex.filter(function (q) { return q.dir === 's'; }).length) {
+      var gword = '성문';
+      try { var ST = (window.rtPlaceStyle && rtPlaceStyle(region)) || null; gword = ({ gate: '성문', elf_gate: '숲 관문', dwarf_gate: '산문', pirate_gate: '항구 관문', bone_gate: '부락 대문', free_gate: '열린문' }[ST && ST.gate]) || '성문'; } catch (e) { }
+      rows = '<button class="isorow sm" onclick="ACT.hfGoItem(\'gate\')">' +
+        '<span class="facic">↘</span>' +
+        '<span class="nm">남쪽 · ' + gword + ' 안 ' + es((REG[region] && REG[region].name) || '마을') + '<i>문을 지나 마을로 들어간다 · 들판으로 나가려면 동·서·북쪽 길</i></span>' +
+        '<span class="go">들어간다</span></button>' + rows;
+    }
+    return '<div class="isosec">이어지는 길 <i style="opacity:.6">가장자리로 나가면 이웃 들판</i></div>' +
+      (rows || '<div class="isoempty">이어지는 땅이 보이지 않는다.</div>');
   }
   function bar(cls, label, cur, max) {
     var p = Math.round(cl((cur || 0) / Math.max(1, max) * 100, 0, 100));
@@ -924,8 +955,24 @@
     g.beginPath(); g.ellipse(pos.x, pos.y, S * .9, S * .4, 0, 0, 6.2832); g.stroke();
   }
 
+  /* ── 들판 가장자리: 이웃 들판으로 걸어 넘어간다 ─────────────
+     경계에 닿으면 잠깐 뒤에 다음 들판으로 이어 걸음한다. 바다 쪽은
+     배를 부르는 안내를 연다. */
+  function hfEdgeGo(ex) {
+    if (!ex || UI.flGoing) return false;
+    if (ex.sea) { try { FL.seaOpen(ex); } catch (e) { } return false; }
+    if (!ex.to) return false;
+    UI.flGoing = 1;
+    setTimeout(function () { UI.flGoing = 0; try { FL.cross(ex); } catch (e) { } }, 60);
+    return true;
+  }
+  ACT.hfExit = function (dir) {
+    var ex = (window.FL ? FL.exitOf(G.place, dir) : null);
+    if (ex) hfEdgeGo(ex);
+  };
   function arriveAt(it) {
     if (!it) return;
+    if (it.kind === 'exit') { hfEdgeGo(it.exit); return; }
     if (it.kind === 'gate') { hfGateOpen(); return; }
     if (it.kind === 'check') { checkpointOpen(); return; }
     if (it.kind === 'battle') { battleChoice(it); return; }

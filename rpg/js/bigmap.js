@@ -1287,6 +1287,22 @@
     G.flags['rg_' + id] = 1;
   }
 
+  /* 이웃 들판으로 걸어 넘어가는 길: 길이 없어도 산길로 이어진다 */
+  function nbSection(me) {
+    if (!me || !window.FL) return '';
+    var L = FL.linksOf(me.id), rows = [];
+    FL.DIRS.forEach(function (d) {
+      var e0 = L[d]; if (!e0) return;
+      rows.push('<button class="isorow sm" onclick="closeModal();FL.step(\'' + e0.to + '\',\'' + d + '\')">' +
+        '<span class="facic">' + FL.ARROW[d] + '</span>' +
+        '<span class="nm">' + FL.WORD[d] + '쪽 ' + (e0.sea ? '바다' : '산길') + ' · ' + es(e0.name) +
+        '<i>' + (e0.sea ? '물이 막고 있다 · 배를 부르거나 해안을 돌아간다' : ('걸어서 넘어간다 · ' + e0.km + '킬로미터 · 위험 ' + e0.lv + '단계')) + '</i></span>' +
+        '<span class="go">' + (e0.sea ? '배를 부른다' : '넘어간다') + '</span></button>');
+    });
+    if (!rows.length) return '';
+    return '<div class="sechead mt8"><span>들판 경계로 이어진 땅</span></div>' +
+      '<div class="isoblk">' + rows.join('') + '</div>';
+  }
   ACT.bmTap = function (id) {
     if (UI.bmMoved) { UI.bmMoved = 0; return; }
     var r = BYID[id]; if (!r) return;
@@ -1317,6 +1333,7 @@
       (boat ? '<button class="btn mt6 wide" onclick="closeModal();A(\'bmStart\',\'' + r.id + '\',\'boat\',1)">배로 건넌다 · ' + daysFor(off, travelOpts('boat', true, false)) + '일</button>' : '') +
       '<button class="btn ghost mt6 wide" onclick="closeModal();A(\'bmStart\',\'' + r.id + '\',\'walk\',1)">길 밖으로 가로지른다 · ' + dof + '일</button>' +
       '</div>' +
+      nbSection(me) +
       '<div class="small mt8">' + (known ? '산물 ' + (r.prod || []).join(' · ') : '아직 모르는 땅이다.') + ' · 깃발을 꽂아 두면 지도에 남는다.</div>' +
       '<button class="btn ghost wide mt6" onclick="closeModal()">닫기</button></div>');
   };
@@ -1829,6 +1846,7 @@
   window.BIGMAP = {
     list: BIG, byId: BYID, edges: EDGES, days: daysBetween, draw: drawBase, terrain: TERRAIN,
     route: routeBetween, ri: ri,
+    inLand: inLand, terrainAt: terrainAt, natName: natName, seenSet: seenSet, seeRegion: seeRegion, arriveRegion: arriveRegion,
     stats: function () {
       var nearDays = [], nearRaw = [];
       BIG.forEach(function (a) {

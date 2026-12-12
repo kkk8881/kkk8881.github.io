@@ -159,6 +159,8 @@
       rootSrc: o.ground || null, clock: o.clock || null,
       support: o.support || null, scroll: 0, dark: !!o.dark,
       mine: o.mine || null, pave: (o.pave || []).slice(), marks: (o.marks || []).slice(),
+      exits: (o.exits || []).slice(), trails: (o.trails || []).slice(), mountain: !!o.mountain,
+      onEdge: o.onEdge || null, edgeLock: 1.2, paintGround: o.paintGround || null,
       foot: [], backdrop: o.backdrop || null, sun: (o.sun === false) ? 0 : 1, light: o.light || (o.night ? 'night' : o.dusk ? 'dusk' : 'day'),
       camLook: 0, busy: 0
     };
@@ -410,6 +412,27 @@
       }
     } else p.moving = 0;
     if (!p.moving) p.phase = (p.phase || 0) + dt * 0.85;
+
+    /* 들판 가장자리: 이웃 들판으로 걸어 넘어가는 자리 */
+    if (sc.exits && sc.exits.length && sc.onEdge) {
+      if (sc.edgeLock > 0) sc.edgeLock -= dt;
+      else {
+        for (var ei = 0; ei < sc.exits.length; ei++) {
+          var ex0 = sc.exits[ei];
+          var hit = 0;
+          if (ex0.dir === 'e' && p.x >= sc.W - 1.3 && Math.abs(p.y - ex0.y) < 9) hit = 1;
+          else if (ex0.dir === 'w' && p.x <= 1.3 && Math.abs(p.y - ex0.y) < 9) hit = 1;
+          else if (ex0.dir === 'n' && p.y >= sc.H - 1.3 && Math.abs(p.x - ex0.x) < 9) hit = 1;
+          else if (ex0.dir === 's' && p.y <= 1.3 && Math.abs(p.x - ex0.x) < 9) hit = 1;
+          if (hit) {
+            sc.edgeLock = 8;
+            try { if (sc.onEdge(ex0) !== false) return; } catch (e) { }
+            sc.edgeLock = 1.2;
+            break;
+          }
+        }
+      }
+    }
 
     /* 들어갈 수 있는 곳인지 */
     if (sc.mine) {
@@ -720,6 +743,8 @@
         g.beginPath(); g.arc(dc.x, dc.y, dc.r * 0.18, 0, 6.2832); g.fill();
       }
     }
+    /* 오솔길·산길: 들판 바닥과 같은 변환 위에 깔아 둔다 */
+    if (sc.paintGround) { try { sc.paintGround(g, sc); } catch (e) { } }
     g.restore();
 
     /* ── 땅 위에 세울 것들: 깊이 순서 ── */
@@ -1879,7 +1904,8 @@
       var it = sc.items[i];
       if (it.gone || !it.label) continue;
       var d = Math.hypot(it.x - p.x, it.y - p.y);
-      if (d > 5.6) continue;
+      var farD = it.far ? 19 : 5.6;
+      if (d > farD) continue;
       /* 그림이 아직 안 온 인물은 이름표도 띄우지 않는다 */
       if (it.follow && it.follow.src) {
         var fim = img(it.follow.src);
@@ -1888,13 +1914,19 @@
       var pos = toScreen(sc, it.x, it.y);
       var f = depthF(sc, pos.y);
       var hpx = pxOf(sc, (it.h || 1.5)) * f;
+      if (it.far && (pos.x < 10 || pos.x > sc.w - 10 || pos.y < 20 || pos.y > sc.h + 6)) continue;
       shown.push({ pos: pos, hpx: hpx, it: it, d: d });
     }
-    shown.sort(function (a, b) { return a.d - b.d; });
+    shown.sort(function (a, b) {
+      var fa = a.it.far ? 0 : 1, fb = b.it.far ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+      return a.d - b.d;
+    });
     var boxes = [], drawn = 0;
-    for (var k = 0; k < shown.length && drawn < 4; k++) {
+    var cap = (sc.exits && sc.exits.length) ? 7 : 4;
+    for (var k = 0; k < shown.length && drawn < cap; k++) {
       var sh = shown[k];
-      var alpha = clamp(1.5 - sh.d / 5.6, 0.62, 1);
+      var alpha = clamp(1.5 - sh.d / (sh.it.far ? 19 : 5.6), 0.62, 1);
       var fs = sc.w < 520 ? 11 : 12;
       g.font = '600 ' + fs + 'px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
       var tw = g.measureText(sh.it.label).width;
@@ -2250,6 +2282,26 @@
         disc(ix, iy, big ? .7 : .42, it.miniCol || 'rgba(232,216,178,.85)');
       }
     }
+    /* 이어지는 들판으로 나가는 길: 가장자리에 바깥을 가리키는 화살 */
+    if (sc.exits) for (var exi = 0; exi < sc.exits.length; exi++) {
+      var exg = sc.exits[exi];
+      var exp = PX(exg.x, exg.y), eyp = PY(exg.x, exg.y);
+      var eax = AX * (exg.vx - exg.vy), eay = -AY * (exg.vx + exg.vy);
+      var ean = Math.atan2(eay, eax);
+      var er = big ? 9 : 5.2;
+      m.save(); m.translate(exp, eyp); m.rotate(ean);
+      m.beginPath(); m.moveTo(er, 0); m.lineTo(-er * .55, er * .62); m.lineTo(-er * .55, -er * .62); m.closePath();
+      m.fillStyle = exg.sea ? 'rgba(126,186,206,.95)' : 'rgba(255,214,142,.96)';
+      m.strokeStyle = 'rgba(38,26,10,.88)'; m.lineWidth = big ? 1.8 : 1.1;
+      m.fill(); m.stroke(); m.restore();
+      if (big && exg.name) {
+        m.font = '600 13px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
+        m.textAlign = 'center'; m.textBaseline = 'middle';
+        m.fillStyle = 'rgba(255,232,190,.92)';
+        m.fillText(exg.word + ' · ' + exg.name, exp + (exg.vx - exg.vy) * 14, eyp + (exg.vy + exg.vx) * 10 - 8);
+      }
+    }
+
     /* 일행: 걷는 방향을 그대로 가리키는 화살 */
     var p = sc.party;
     var hx = p.hx, hy = p.hy;
