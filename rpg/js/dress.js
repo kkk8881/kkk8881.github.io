@@ -97,15 +97,16 @@
   }
 
   window.dressComp = function (baseSrc, node) {
+    if (!baseSrc) return 'img/btl/hero.png';
     var key = baseSrc + '|' + (node ? node.id : '');
-    if (CACHE[key] !== undefined) return CACHE[key];
+    if (CACHE[key] !== undefined) return CACHE[key] || baseSrc;
     CACHE[key] = null;
     var im = new Image();
     im.onload = function () {
       try { CACHE[key] = paint(im, node).toDataURL('image/png'); if (window.render) render(); }
       catch (e) { CACHE[key] = baseSrc; }
     };
-    im.onerror = function () { CACHE[key] = baseSrc; };
+    im.onerror = function () { CACHE[key] = baseSrc; if (window.render) render(); };
     im.src = baseSrc;
     if (im.complete && im.naturalWidth) {
       try { CACHE[key] = paint(im, node).toDataURL('image/png'); return CACHE[key]; } catch (e) { CACHE[key] = baseSrc; }
