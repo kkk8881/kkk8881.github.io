@@ -155,7 +155,7 @@
       headBars(o) +
       '<div class="figwrap">' + (o.state ? '<i class="stagchip">' + o.state + '</i>' : '') + '<i class="gtile"></i><img class="fig" src="' + o.fig + '" alt=""' + (o.flip ? ' style="transform:scaleX(-1)"' : '') + ' decoding="async">' +
       '<i class="gshadow"></i>' + dmg + '<i class="spark"></i></div>' +
-      (o.topName ? '' : '<div class="unm">' + o.name + (o.sub ? ' <em>' + o.sub + '</em>' : '') + '</div>') +
+      ((o.topName !== undefined) ? '' : '<div class="unm">' + o.name + (o.sub ? ' <em>' + o.sub + '</em>' : '') + '</div>') +
       (o.tag ? '<div class="utag">' + o.tag + '</div>' : '') +
       '</div>';
   }
@@ -263,6 +263,17 @@
   }
 
   /* ── 표적 줄: 적을 직접 골라 때린다 ────────────────── */
+  /* 적 이름표는 따로 한 층에 얹어, 앞에 선 적 몸에 가리지 않게 한다 */
+  function foeTags(B, NF, slotsN) {
+    if (NF.length < 2) return '';
+    return '<div class="bfoetags">' + NF.map(function (f, i) {
+      var sl = slotsN[i] || [72, 20, .8];
+      var on = B.target === i;
+      return '<button class="bfoetag' + (on ? ' on' : '') + (f.hp <= 0 ? ' dead' : '') + '" style="left:' + sl[0] + '%;bottom:calc(' + sl[1] + '% + var(--hF) * ' + sl[2] + ' + 22px)" onclick="A(\'btlTarget\',' + i + ')">' +
+        esc(f.shortName || f.name) + ' <em>' + f.lv + '단계</em>' + (f.hp <= 0 ? ' <s>쓰러짐</s>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+
   function targetRow(B) {
     if (!B.foes || B.foes.length < 2) return '';
     return '<div class="btarget"><span class="tlabel">표적</span>' +
@@ -336,7 +347,7 @@
         foe: 1, idx: i, fig: monFig(f.art), name: esc(f.shortName || f.name), hp: f.hp, maxHp: f.maxHp,
         armor: f.armor, armorMax: f.armorMax, fxWho: 'foe', fxName: f.uid || f.name,
         down: f.hp <= 0, next: !B.done && f.next && f.hp > 0, target: on && f.hp > 0 && !B.done,
-        topName: NF.length > 1 ? esc(f.shortName || f.name) : '',
+        topName: (NF.length > 1 ? '' : undefined),
         pos: 'left:' + sl[0] + '%;bottom:' + sl[1] + '%;--h:calc(var(--hF)*' + sl[2] + ')',
         sub: f.lv + '단계', swing: foeSwing,
         state: (f.stagger > 0 ? '기진맥진' : (f.hp > 0 && f.hp <= f.maxHp * .32 ? '숨이 차오른다' : '')),
@@ -367,6 +378,7 @@
       '<div class="btlfield"><div class="btlfieldin">' +
       bgLayer(art) +
       '<div class="bunits">' + foeUnit + heroUnit + allies + '</div>' +
+      foeTags(B, NF, slotsN) +
 
       slots +
       '<div class="bturn">' + (B.done ? '싸움 끝' : (B.waiting && !B.waitingSoft ? '동료 차례 · 누구를 움직일까' : '내 차례 · ' + (B.round || 1) + '번째 수')) + '</div>' +
