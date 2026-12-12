@@ -2674,3 +2674,91 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 .btl2 .bfoetag.on{background:rgba(120,36,24,.94);border-color:rgba(255,150,110,.75);color:#fff0e0;box-shadow:0 0 0 1px rgba(255,150,110,.3)}
 .btl2 .bfoetag.dead{opacity:.45}
 @media (min-width:1000px){.btl2 .bfoetag{font-size:11px;max-width:160px}}
+
+/* ── ?v=23: 종족 갈래 · 진화 계통도 · 야영 · 달리기 · 교습소 ───── */
+
+/* ── 새로 시작하기: 큰 갈래 카드 ─────────────────────────── */
+.catgrid { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 4px 12px 8px; }
+@media (min-width: 560px) { .catgrid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .catgrid { grid-template-columns: 1fr 1fr 1fr; } }
+.catc { display: flex; gap: 10px; text-align: left; padding: 8px; border-radius: 12px; border: 1px solid #4a3a2a;
+  background: linear-gradient(180deg, rgba(38,30,22,.92), rgba(22,18,14,.96)); color: #e9dcc4; cursor: pointer; }
+.catc.on, .catc:active { border-color: #c9a227; box-shadow: 0 0 0 1px rgba(201,162,39,.35) inset; }
+.catfig { position: relative; width: 84px; min-width: 84px; height: 108px; border-radius: 9px; overflow: hidden;
+  background: radial-gradient(60% 60% at 50% 40%, #3a2f22, #14100d); }
+.catfig img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 90%; }
+.catfig i { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.55)); }
+.catbody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.catbody .stname { font-size: 17px; color: #f4e6c8; }
+.catbody .stdesc { font-size: 12px; line-height: 1.45; color: #c3b39a; }
+
+/* ── 직업·기초 개체 고르기 ───────────────────────────────── */
+.gngrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (min-width: 700px) { .gngrid { grid-template-columns: 1fr 1fr 1fr; } }
+.gnc { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px; border-radius: 11px;
+  border: 1px solid #453626; background: linear-gradient(180deg, rgba(34,27,20,.94), rgba(18,15,12,.96)); color: #ecdfc7; cursor: pointer; }
+.gnc:active { border-color: #c9a227; }
+.gnfig { width: 100%; height: 78px; border-radius: 8px; overflow: hidden; background: radial-gradient(60% 60% at 50% 40%, #3a2f22, #13100c); display: flex; align-items: flex-end; justify-content: center; }
+.gnfig img { max-height: 100%; max-width: 100%; object-fit: contain; }
+.gnc b { font-size: 14.5px; color: #f2e4c8; }
+.gnc i { font-size: 11.5px; font-style: normal; line-height: 1.4; color: #bfae94; }
+.gnc u { font-size: 11px; text-decoration: none; color: #c9a227; }
+
+/* ── 진화·전직 계통도 ───────────────────────────────────── */
+.evwrap { display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px 12px; scroll-snap-type: x proximity; }
+.evcol { min-width: 106px; flex: 1 0 106px; scroll-snap-align: start; }
+@media (min-width: 760px) { .evcol { min-width: 180px; } }
+.evhead { font-size: 12px; color: #c9a227; letter-spacing: .04em; padding: 2px 2px 6px; }
+.evc { display: flex; flex-direction: column; gap: 2px; width: 100%; margin-bottom: 8px; padding: 6px;
+  border-radius: 11px; border: 1px solid #413224; background: linear-gradient(180deg, rgba(32,26,20,.95), rgba(17,14,11,.97));
+  color: #e6d8bf; cursor: pointer; text-align: left; }
+.evc .evfig { width: 100%; height: 84px; border-radius: 8px; overflow: hidden; background: radial-gradient(60% 60% at 50% 40%, #352a1e, #120f0c); display: flex; align-items: flex-end; justify-content: center; }
+.evc .evfig img { max-height: 100%; max-width: 100%; object-fit: contain; }
+.evc b { font-size: 13.5px; color: #f2e4c8; }
+.evc i { font-size: 11px; font-style: normal; color: #a99a84; }
+.evc u { font-size: 10.5px; text-decoration: none; color: #c9a227; }
+.evc.now { border-color: #e0c060; box-shadow: 0 0 0 1px rgba(224,192,96,.45) inset; }
+.evc.ready { border-color: #6ab07a; }
+.evc.past { opacity: .62; }
+.evc.locked { opacity: .82; }
+.evcbar { display: block; height: 3px; border-radius: 2px; background: #2a2118; margin-top: 3px; }
+.evcbar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #8a6a2a, #c9a227); }
+.evempty { font-size: 11.5px; color: #8d8069; padding: 6px 2px; }
+.evmodal { text-align: left; }
+.evmfig { width: 100%; height: 168px; border-radius: 10px; overflow: hidden; background: radial-gradient(60% 60% at 50% 40%, #3a2f22, #13100c); display: flex; align-items: flex-end; justify-content: center; }
+.evmfig img { max-height: 100%; max-width: 100%; object-fit: contain; }
+.evreq { display: grid; gap: 3px; }
+.evreq .ok { color: #8fd8a0; font-size: 12.5px; }
+.evreq .no { color: #d8a08a; font-size: 12.5px; }
+
+/* ── 달리기·야영 단추 ──────────────────────────────────── */
+.runfab { position: fixed; right: 8px; bottom: 76px; z-index: 60; display: flex; flex-direction: column; gap: 6px; }
+.runfab button { min-width: 72px; padding: 8px 10px; border-radius: 11px; border: 1px solid #5c4433;
+  background: rgba(20,16,12,.9); color: #e9dcc4; font-size: 12.5px; line-height: 1.2; cursor: pointer;
+  backdrop-filter: blur(2px); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.runfab button.on { border-color: #c9a227; color: #1a1409; background: linear-gradient(180deg, #e0c060, #b8902a); }
+.runfab button i { display: block; font-size: 10px; font-style: normal; opacity: .85; }
+
+/* ── 야영 화면 ─────────────────────────────────────────── */
+.tentwrap { position: relative; margin: 0 12px; border-radius: 12px; overflow: hidden; border: 1px solid #3a2c1e;
+  background: #0a0d12; box-shadow: inset 0 0 40px rgba(0,0,0,.6); }
+.tentwrap canvas { display: block; width: 100%; height: auto; }
+.tentnote { position: absolute; left: 8px; bottom: 6px; font-size: 11.5px; color: #e8d9b0; text-shadow: 0 1px 3px #000; opacity: .9; }
+
+/* ── 게시판의 연쇄·계통 의뢰 ───────────────────────────── */
+.bcard.liveq { border-color: #7a5c9a; box-shadow: 0 0 0 1px rgba(122,92,154,.35) inset; }
+.bcard.liveq::after { content: '이어지는 의뢰'; position: absolute; top: 6px; right: 8px; font-size: 10px; color: #c9a6ff; }
+.bcard { position: relative; }
+
+.evmode #minimapHost { display: none !important; }
+
+.runfab.instage { position: absolute; left: 8px; bottom: 8px; right: auto; flex-direction: row; z-index: 32; }
+.runfab.instage button { min-width: 66px; padding: 7px 9px; font-size: 12px; }
+@media (max-width: 420px) { .runfab.instage { left: 6px; bottom: 6px; } .runfab.instage button { min-width: 58px; font-size: 11.5px; padding: 6px 8px; } }
+.nomap #minimapHost { display: none !important; }
+
+.nomap #tmBtn { display: none !important; }
+.evcol { min-width: 0; }
+.evc { min-width: 0; overflow: hidden; }
+.evc .evfig img { width: 100%; height: 100%; object-fit: contain; }
+.evc b, .evc i, .evc u { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }

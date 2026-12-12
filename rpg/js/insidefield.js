@@ -168,6 +168,8 @@
   };
 
   var SCN = null;
+  /* 바깥 파일이 방을 하나 더 세울 수 있게 열어 둔다 (교습소 등) */
+  window.INSIDE_ROOMS = ROOM;
   function roomKind() { return ROOM[UI.insideKind] ? UI.insideKind : 'inn'; }
 
   function build(kind) {

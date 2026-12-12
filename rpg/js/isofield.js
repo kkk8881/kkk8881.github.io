@@ -38,6 +38,23 @@
 
   var S = null;
 
+  /* ── 걸음걸이 ────────────────────────────────
+     발은 '지난 시간'이 아니라 '실제로 움직인 거리'로 내딛는다.
+     그래서 빨리 걸어도 느리게 걸어도 발이 땅을 미끄러지지 않고,
+     무게가 실리는 대로 몸이 들썩이고 흙먼지가 발밑에서 인다. */
+  var STRIDE = 1.58;                   /* 두 걸음(한 주기)에 나아가는 거리 */
+  function ran() { try { return window.RUNON ? !!window.RUNON() : false; } catch (e) { return false; } }
+  function gait(o, dist) {
+    if (dist > 0.0001) o.walk = (o.walk || 0) + dist;
+    var ph = (o.walk || 0) / STRIDE * Math.PI * 2;
+    var step = Math.floor(ph / Math.PI);
+    o.contact = (o.step != null && step !== o.step);
+    o.step = step;
+    o.phase = ph;
+    return o.contact;
+  }
+  window.GAIT = { stride: STRIDE, gait: gait, running: ran };
+
   /* ── 지형 천 ────────────────────────────────── */
   var GROUND = {
     village: 'plains', forest: 'forest', tomb: 'rock', tower: 'ruin', port: 'coast',
@@ -334,7 +351,7 @@
     if (sc.tx != null) {
       var dx = sc.tx - p.x, dy = sc.ty - p.y;
       var d = Math.hypot(dx, dy);
-      var sp = p.speed * (sc.mount === 'horse' ? 2.1 : sc.mount === 'fly' ? 2.6 : sc.mount === 'cart' ? 0.85 : 1) * (window.weightSpeedMul ? weightSpeedMul() : 1);
+      var sp = p.speed * (sc.mount === 'horse' ? 2.1 : sc.mount === 'fly' ? 2.6 : sc.mount === 'cart' ? 0.85 : 1) * (window.weightSpeedMul ? weightSpeedMul() : 1) * (ran() && (!sc.mount || sc.mount === 'walk') ? 1.72 : 1);
       if (d < 0.06) {
         p.x = sc.tx; p.y = sc.ty; sc.tx = null; sc.ty = null; p.moving = 0;
         if (sc.pending) { var it = sc.pending; sc.pending = null; if (sc.onItem) sc.onItem(it); }
@@ -354,9 +371,15 @@
         p.hx = dx / d; p.hy = dy / d;
         var sdx = (dx - dy);
         if (Math.abs(sdx) > 0.12) p.dir = sdx < 0 ? -1 : 1;
+        gait(p, st);
+        /* 달리면 기력이 훨씬 빨리 준다. 바닥나면 걷는다. */
+        if (ran() && (!sc.mount || sc.mount === 'walk') && window.vigorAdd) {
+          window.vigorAdd(dt * 5.2);
+          if (window.vigorSpent && vigorSpent()) { try { if (window.RUNOFF) RUNOFF(); } catch (e) { } }
+        }
       }
     } else p.moving = 0;
-    p.phase += dt * (p.moving ? 7.4 : 1.3);
+    if (!p.moving) p.phase = (p.phase || 0) + dt * 0.85;
 
     /* 들어갈 수 있는 곳인지 */
     if (sc.mine) {
@@ -373,13 +396,14 @@
       var md = Math.hypot(mx, my) || 0.001;
       if (md > gap) {
         var want = md - gap;
-        var mv = Math.min(want, (p.moving ? Math.max(2.2, p.speed * 1.05) : 1.4) * dt * 2.4);
+        var mv = Math.min(want, (p.moving ? Math.max(2.2, p.speed * (ran() ? 1.8 : 1.05)) : 1.4) * dt * 2.4);
         m.x += mx / md * mv; m.y += my / md * mv;
         m.moving = 1;
         var mm = (mx - my);
         if (Math.abs(mm) > 0.1) m.dir = mm < 0 ? -1 : 1;
-      } else { m.moving = 0; }
-      m.phase = (m.phase || 0) + dt * (m.moving ? 7.4 : 1.1);
+        gait(m, mv);
+      } else { m.moving = 0; m.phase = (m.phase || 0) + dt * 0.8; }
+      m.phase = m.phase || 0;
       leader = m;
     }
 
@@ -387,7 +411,7 @@
     for (var k = 0; k < sc.actors.length; k++) {
       var a = sc.actors[k];
       if (a.kind === 'static') continue;
-      a.phase = (a.phase || 0) + dt * (a.speed ? 4.2 : 0.8);
+      a.phase = a.phase || 0;
       if (a.home == null) { a.home = { x: a.x, y: a.y }; }
       if (a.wander) {
         if (a.tx == null || Math.hypot(a.tx - a.x, a.ty - a.y) < 0.2) {
@@ -405,6 +429,10 @@
             a.moving = 1;
             var axs = ax - ay;
             if (Math.abs(axs) > 0.08) a.dir = axs < 0 ? -1 : 1;
+            gait(a, Math.min(ad, asp));
+            if (a.contact && (a.kind === 'npc' || a.kind === 'mob') && Math.random() < 0.6) {
+              sc.dust.push({ x: a.x + (Math.random() - 0.5) * 0.35, y: a.y + (Math.random() - 0.5) * 0.3, r: 0.07 + Math.random() * 0.11, a: 0.34, vx: (Math.random() - 0.5) * 0.2, vy: (Math.random() - 0.2) * 0.14 });
+            }
           } else a.moving = 0;
         }
       }
@@ -426,9 +454,18 @@
       sc.cam.y = lerp(sc.cam.y, wantY, Math.min(1, dt * camT));
     }
 
-    /* 흙먼지·불티 */
-    if (p.moving && Math.random() < dt * 9) {
-      sc.dust.push({ x: p.x + (Math.random() - 0.5) * 0.5, y: p.y + (Math.random() - 0.5) * 0.5, r: 0.1 + Math.random() * 0.16, a: 0.5, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.2) * 0.2 });
+    /* 흙먼지·불티: 발이 땅에 닿는 순간마다 인다 */
+    if (p.moving && p.contact) {
+      try {
+        if (sc.mount === 'horse') sfx('hoof');
+        else if (!sc.mount) sfx(ran() ? 'run' : 'step', { gain: .7 });
+      } catch (e) { }
+      var dq = ran() ? 3 : (sc.mount === 'horse' ? 3 : 2);
+      for (var dqi = 0; dqi < dq; dqi++) {
+        sc.dust.push({ x: p.x + (Math.random() - 0.5) * (ran() ? 0.9 : 0.55), y: p.y + (Math.random() - 0.5) * 0.5, r: 0.1 + Math.random() * (ran() ? 0.26 : 0.17), a: ran() ? 0.62 : 0.46, vx: (Math.random() - 0.5) * (ran() ? 0.7 : 0.32), vy: (Math.random() - 0.2) * 0.24 });
+      }
+    } else if (p.moving && Math.random() < dt * 3.2) {
+      sc.dust.push({ x: p.x + (Math.random() - 0.5) * 0.4, y: p.y + (Math.random() - 0.5) * 0.4, r: 0.08 + Math.random() * 0.1, a: 0.3, vx: (Math.random() - 0.5) * 0.2, vy: (Math.random() - 0.2) * 0.16 });
     }
     for (var q = sc.dust.length - 1; q >= 0; q--) {
       var d0 = sc.dust[q];
@@ -442,14 +479,10 @@
     }
     if (sc.shake > 0) sc.shake = Math.max(0, sc.shake - dt * 2.6);
 
-    /* 발자국: 걸은 자리에 남아 서서히 옅어진다 */
-    if (p.moving) {
-      sc.footAcc = (sc.footAcc || 0) + (p.speed || 2.6) * dt;
-      if (sc.footAcc > 0.62) {
-        sc.footAcc = 0;
-        sc.foot.push({ x: p.x + (Math.random() - .5) * .4, y: p.y + (Math.random() - .5) * .4, dir: p.dir, life: 1 });
-        if (sc.foot.length > 80) sc.foot.shift();
-      }
+    /* 발자국: 발이 땅에 닿은 자리에만 남아 서서히 옅어진다 */
+    if (p.moving && p.contact && (!sc.mount || sc.mount === 'walk')) {
+      sc.foot.push({ x: p.x + (Math.random() - .5) * .22, y: p.y + (Math.random() - .5) * .22, dir: p.dir, life: 1 });
+      if (sc.foot.length > 80) sc.foot.shift();
     }
     for (var fq = sc.foot.length - 1; fq >= 0; fq--) {
       sc.foot[fq].life -= dt * 0.045;
@@ -775,6 +808,7 @@
     return null;
   }
   function hsp(sc) { return pxOf(sc, 1.82); }
+  function leaderSrc2(sc) { return (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png'); }
   function leaderSrc(sc) {
     var M = sc.mount;
     if (M === 'horse') return 'img/art/mount-horse.png';
@@ -1503,13 +1537,14 @@
     g.drawImage(im, -wpx / 2, -hpx, wpx, hpx);
     g.restore();
   }
-  function figure(g, im, sx, sy, hpx, flip, alpha, lean) {
+  function figure(g, im, sx, sy, hpx, flip, alpha, lean, sq, lift) {
     if (!im || !im.__ok || !hpx) return;
     var wpx = hpx * (im.naturalWidth / im.naturalHeight);
     g.save();
-    g.translate(sx, sy);
+    g.translate(sx + (lift || 0), sy);
     if (flip < 0) g.scale(-1, 1);
     if (lean) g.rotate(lean);
+    if (sq && sq !== 1) g.scale(1, sq);
     g.globalAlpha = alpha == null ? 1 : alpha;
     g.drawImage(im, -wpx / 2, -hpx, wpx, hpx);
     g.restore();
@@ -1527,30 +1562,89 @@
     if (M === 'boat') return 'img/art/mount-boat.png';
     return (window.heroFigUrl ? heroFigUrl() : 'img/btl/hero.png');
   }
+  /* 걷는 몸의 자세: 발이 땅에 닿는 순간 몸이 가장 낮고, 발을 딛고
+     지나갈 때 가장 높다. 무게가 실리는 쪽으로 몸이 조금 기운다. */
+  function pose(o, tall, running) {
+    var ph = o.phase || 0, s = Math.sin(ph);
+    var amp = tall * (running ? 0.062 : 0.036);
+    return {
+      bob: Math.abs(s) * amp,
+      sq: 1 - (1 - Math.abs(s)) * (running ? 0.05 : 0.032),
+      lean: (o.moving ? (running ? 0.075 : 0.028) : 0) * (o.dir || 1) + s * (running ? 0.028 : 0.016) * (o.dir || 1),
+      lift: s * amp * 0.42 * (o.dir || 1)
+    };
+  }
+  function puff(sc, x, y, n, pow, light) {
+    for (var i = 0; i < (n || 2); i++) {
+      sc.dust.push({
+        x: x + (Math.random() - .5) * .55, y: y + (Math.random() - .5) * .35,
+        r: .09 + Math.random() * (light ? .1 : .2), a: light ? .34 : .55,
+        vx: (Math.random() - .5) * (pow || .4), vy: (Math.random() - .15) * .24
+      });
+    }
+  }
   function drawLeader(sc, g, shx, shy) {
     var p = sc.party, pos = toScreen(sc, p.x, p.y);
     pos.x += shx || 0; pos.y += shy || 0;
     var f = depthF(sc, pos.y);
-    var M = sc.mount;
+    var M = sc.mount, running = !!(p.moving && ran() && (!M || M === 'walk'));
+    var ph = p.phase || 0;
     if (M === 'horse') {
+      /* 말: 네 발이 차례로 땅을 밟는다. 고개와 몸통이 물결처럼 오르내리고
+         발굽마다 흙먼지가 연달아 인다. */
       var him = img('img/art/mount-horse.png');
-      shadow(g, pos.x, pos.y, 26 * f, 0.5);
-      var bob = p.moving ? Math.sin(p.phase) * 1.4 : 0;
-      fig(g, him, pos.x, pos.y - bob, pxOf(sc, 2.6) * f, p.dir, 1, p.moving ? Math.sin(p.phase * 0.5) * 0.012 : 0);
+      var gallop = p.moving ? Math.sin(ph * 2) : 0;
+      var bob = p.moving ? Math.abs(Math.sin(ph * 2)) * pxOf(sc, 0.11) * f : 0;
+      shadow(g, pos.x, pos.y, 27 * f, 0.5);
+      fig(g, him, pos.x, pos.y - bob, pxOf(sc, 2.6) * f, p.dir, 1,
+        p.moving ? (0.035 * (p.dir || 1) + gallop * 0.022 * (p.dir || 1)) : 0,
+        p.moving ? 1 + Math.abs(Math.sin(ph)) * 0.022 : 1);
+      /* 말 위의 나: 말 등에 앉아 함께 오르내린다 */
+      var rim = img(leaderSrc2(sc));
+      if (rim && rim.__ok) {
+        fig(g, rim, pos.x + (p.dir || 1) * pxOf(sc, 0.06) * f, pos.y - bob - pxOf(sc, 1.28) * f,
+          pxOf(sc, 1.25) * f, p.dir, 1,
+          (p.moving ? Math.sin(ph) * 0.02 * (p.dir || 1) : 0), 1);
+      }
+      if (p.moving && p.contact) puff(sc, p.x - p.hx * 0.3, p.y - p.hy * 0.3, 4, 0.75, false);
+      else if (p.moving && Math.random() < 0.16) puff(sc, p.x - p.hx * 0.35, p.y - p.hy * 0.35, 1, 0.35, true);
       return;
     }
     if (M === 'fly') {
+      /* 하늘 탈것: 힘찬 날갯짓, 땅의 그림자가 함께 오르내린다, 바람 결이 스친다 */
       var fim = img('img/art/mount-griffin.png');
-      var fl = Math.sin(p.phase * 1.4) * 2.2;
-      shadow(g, pos.x + 4, pos.y, 30 * f, 0.22);
-      fig(g, fim, pos.x, pos.y - pxOf(sc, 1.4) - fl, pxOf(sc, 3.1) * f, p.dir, 1, Math.sin(p.phase) * 0.03);
+      var flap = Math.sin(sc.t * (p.moving ? 8.4 : 3.6));
+      var lift = pxOf(sc, 1.25) + flap * pxOf(sc, 0.26);
+      shadow(g, pos.x + 5, pos.y + 3, 30 * f * (1 - lift / (pxOf(sc, 6) || 1) * 0.35), 0.20);
+      fig(g, fim, pos.x, pos.y - lift, pxOf(sc, 3.0) * f * (1 + flap * 0.035), p.dir, 1,
+        flap * 0.07 * (p.dir || 1), 1 - flap * 0.025);
+      if (p.moving && Math.random() < 0.5) {
+        sc.parts.push({ x: p.x - p.hx * 1.2 + (Math.random() - .5) * .6, y: p.y - p.hy * 1.2 + (Math.random() - .5) * .6, z: 1.1 + Math.random() * .5, vx: -p.hx * 2.2, vy: -p.hy * 2.2, life: .5, r: .16, c: 'rgba(226,236,244,.5)' });
+      }
       return;
     }
     if (M === 'boat') {
+      /* 배: 뱃머리가 물을 가르며 흰 물보라가 인다, 돛과 선체가 함께 일렁인다 */
       var bim = img('img/art/mount-boat.png');
-      shadow(g, pos.x, pos.y + 2, 32 * f, 0.28);
-      fig(g, bim, pos.x, pos.y - 2 + Math.sin(p.phase * 0.8) * 1.4, pxOf(sc, 1.9) * f, p.dir, 1, Math.sin(p.phase * 0.6) * 0.02);
-      fig(g, img(leaderSrc(sc)), pos.x - p.dir * pxOf(sc, 0.14) * f, pos.y - pxOf(sc, 0.55) + Math.sin(p.phase * 0.8) * 1.4, pxOf(sc, 1.5) * f, p.dir, 1, 0);
+      shadow(g, pos.x, pos.y + 2, 33 * f, 0.26);
+      var swell = Math.sin(sc.t * 1.25) * pxOf(sc, 0.045);
+      fig(g, bim, pos.x, pos.y - 2 + swell, pxOf(sc, 1.9) * f, p.dir, 1, Math.sin(sc.t * 0.85) * 0.018 * (p.dir || 1), 1 + Math.sin(sc.t * 1.1) * 0.008);
+      fig(g, img(leaderSrc(sc)), pos.x - (p.dir || 1) * pxOf(sc, 0.14) * f, pos.y - pxOf(sc, 0.55) + swell, pxOf(sc, 1.5) * f, p.dir, 1, 0);
+      if (p.moving) {
+        for (var bi = 0; bi < 2; bi++) {
+          sc.parts.push({ x: p.x + p.hx * 0.6 + (Math.random() - .5) * .5, y: p.y + p.hy * 0.6 + (Math.random() - .5) * .5, z: .1, vx: p.hx * 1.2 + (Math.random() - .5) * .5, vy: p.hy * 1.2, life: .7, r: .12 + Math.random() * .12, c: 'rgba(228,242,248,.62)' });
+        }
+      }
+      return;
+    }
+    if (M === 'cart') {
+      /* 수레: 앞 말이 걷고 바퀴가 구르며 수레가 조금씩 흔들린다 */
+      var cim = img('img/art/mount-cart.png');
+      var cb = p.moving ? Math.abs(Math.sin(ph)) * pxOf(sc, 0.09) * f : 0;
+      shadow(g, pos.x, pos.y, 30 * f, 0.45);
+      fig(g, cim, pos.x, pos.y - cb, pxOf(sc, 2.5) * f, p.dir, 1,
+        p.moving ? Math.sin(ph) * 0.014 * (p.dir || 1) : 0, 1 + cb / (pxOf(sc, 8) || 1));
+      if (p.moving && p.contact) puff(sc, p.x - p.hx * 0.4, p.y - p.hy * 0.4, 2, 0.5, true);
       return;
     }
     /* 걸어서 */
@@ -1564,10 +1658,11 @@
     g.beginPath(); g.arc(pos.x, pos.y - hsp(sc) * 0.5, hsp(sc) * 0.95, 0, 6.2832); g.fill();
     var im = him0;
     var hpx = pxOf(sc, 1.82) * f * (sc.heroScale || 1);
-    var bob = p.moving ? Math.abs(Math.sin(p.phase)) * 2.1 : Math.sin(sc.t * 1.6) * 0.5;
-    shadow(g, pos.x, pos.y, 13 * f, 0.46);
+    var P = pose(p, hpx, running);
+    var bob = p.moving ? P.bob : Math.sin(sc.t * 1.6) * 0.5;
+    shadow(g, pos.x, pos.y, 13 * f, p.moving ? 0.46 : 0.42);
     try { g.filter = 'drop-shadow(0 0 3px rgba(0,0,0,.85))'; } catch (e) { }
-    fig(g, im, pos.x, pos.y - bob, hpx, p.dir, 1, p.moving ? Math.sin(p.phase) * 0.018 * p.dir : 0);
+    fig(g, im, pos.x, pos.y - bob, hpx, p.dir, 1, p.moving ? P.lean : 0, p.moving ? P.sq : 1, p.moving ? P.lift : 0);
     g.filter = 'none';
     /* 짐수레 */
     if (sc.cart && sc.cart.x != null) {
@@ -1584,10 +1679,11 @@
     var im = img(m.src);
     if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (m.h || 1.7)) * f;
-    var bob = m.moving ? Math.abs(Math.sin(m.phase || 0)) * 1.8 : Math.sin(sc.t * 1.3 + m.x) * 0.4;
+    var P = pose(m, hpx, false);
+    var bob = m.moving ? P.bob : Math.sin(sc.t * 1.3 + m.x) * 0.4;
     shadow(g, pos.x, pos.y, hpx * 0.2, 0.4);
     try { g.filter = 'drop-shadow(0 0 2px rgba(0,0,0,.7))'; } catch (e) { }
-    fig(g, im, pos.x, pos.y - bob, hpx, m.dir || 1, 1, m.moving ? Math.sin(m.phase || 0) * 0.016 * (m.dir || 1) : 0);
+    fig(g, im, pos.x, pos.y - bob, hpx, m.dir || 1, 1, m.moving ? P.lean : 0, m.moving ? P.sq : 1, m.moving ? P.lift : 0);
     g.filter = 'none';
   }
   function drawActor(sc, g, a) {
@@ -1598,10 +1694,12 @@
     var im = img(a.src);
     if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (a.h || 1.8)) * f;
-    var bob = a.moving ? Math.abs(Math.sin(a.phase || 0)) * 1.5 : 0;
+    var walker = a.kind === 'npc' || a.kind === 'mob' || a.kind === 'beast' || a.speed;
+    var P = pose(a, hpx, false);
+    var bob = a.moving ? P.bob : (walker ? Math.sin(sc.t * 1.35 + a.x * 2.1) * 0.55 : 0);
     if (a.kind !== 'bush' && a.kind !== 'rock') shadow(g, pos.x, pos.y, hpx * (a.kind === 'tree' ? 0.34 : 0.2), a.kind === 'tree' ? 0.42 : 0.36);
     if (a.rot) { figureRot(g, im, pos.x, pos.y - bob, hpx, a.dir || 1, a.a == null ? 1 : a.a, a.rot); return; }
-    fig(g, im, pos.x, pos.y - bob, hpx, a.dir || 1, a.a == null ? 1 : a.a, 0);
+    fig(g, im, pos.x, pos.y - bob, hpx, a.dir || 1, a.a == null ? 1 : a.a, a.moving ? P.lean : 0, a.moving ? P.sq : 1, a.moving ? P.lift : 0);
   }
   function drawItem(sc, g, it) {
     var pos = toScreen(sc, it.x, it.__wy != null ? it.__wy : it.y);
@@ -1611,10 +1709,11 @@
     var im = img(it.src);
     if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (it.h || 1.5)) * f;
-    var bob = it.bob ? Math.sin(sc.t * 1.7 + it.x * 2) * 1.2 : 0;
+    var P = pose(it, hpx, false);
+    var bob = it.bob ? Math.sin(sc.t * 1.7 + it.x * 2) * 1.2 : (it.moving ? P.bob : (it.kind === 'mob' ? Math.sin(sc.t * 1.3 + it.x) * 0.4 : 0));
     shadow(g, pos.x, pos.y, hpx * (it.shadow == null ? 0.22 : it.shadow), it.alpha ? 0.3 : 0.4);
     if (it.rot) { figureRot(g, im, pos.x, pos.y - bob, hpx, it.dir || 1, it.alpha == null ? 1 : it.alpha, it.rot); return; }
-    fig(g, im, pos.x, pos.y - bob, hpx, it.dir || 1, it.alpha == null ? 1 : it.alpha, 0);
+    fig(g, im, pos.x, pos.y - bob, hpx, it.dir || 1, it.alpha == null ? 1 : it.alpha, it.moving ? P.lean : 0, it.moving ? P.sq : 1, it.moving ? P.lift : 0);
     if (it.glow) {
       var gr = g.createRadialGradient(pos.x, pos.y - hpx * 0.4, 0, pos.x, pos.y - hpx * 0.4, hpx * 0.7);
       gr.addColorStop(0, 'rgba(255,214,132,.22)');

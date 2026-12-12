@@ -213,6 +213,11 @@
     });
     put('house1', 31.6, 24.4, { type: 'house', art: 'house_b', w: 3.6, d: 3.2, h: 2.5, name: '주민의 집', sub: '노크한다' });
     put('house3', 35.8, 24.4, { type: 'house', art: 'house_c', w: 3.4, d: 3.0, h: 2.4, name: '주민의 집', sub: '노크한다' });
+    /* 교습소: 초급 기술을 금화로 가르치는 연습장 */
+    put('train', 5.2, 14.6, {
+      type: 'house', art: 'house_a', w: 3.8, d: 3.4, h: 2.6, rh: 1.3, wallTex: 'plank', sign: 'anvil',
+      name: '교습소 · 훈련장', sub: '초급 기술을 배운다 · 금화'
+    });
 
     /* ── 동쪽 줄: 광장을 향해 서쪽을 향한 문 ── */
     put('forge', 33.2, 6.4, {
@@ -642,6 +647,7 @@
       if (it.fac === 'gate') { ACT.tmLeave(); return; }
       if (it.fac === 'coach') { coachOpen(); return; }
       if (it.fac === 'board') { go('tmboard'); return; }
+      if (it.fac === 'train') { try { sfx('door'); } catch (e) { } UI.insideKind = 'train'; UI.insideName = it.label || '교습소'; go('inside'); return; }
       enterFac(it.fac, it.label);
       return;
     }
@@ -670,6 +676,7 @@
   }
   function enterFac(kind, name) {
     /* 문 앞에 서서 안으로 들어간다 */
+    try { sfx('door'); } catch (e) { }
     UI.insideKind = kind;
     UI.insideName = name || '';
     go('inside');

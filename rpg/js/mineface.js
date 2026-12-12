@@ -245,6 +245,7 @@
   }
   function strike(rk) {
     if (BUSY || !rk || rk.open) return;
+    try { sfx('pick'); } catch (e) { }
     var id = siteId();
     if (!haveRight(id)) { toast('채굴권이 있어야 캔다'); return; }
     var st = window.mineState ? mineState(id) : null;

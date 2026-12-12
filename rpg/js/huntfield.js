@@ -412,9 +412,12 @@
         }
         if (it.hunt && d > 0.9) {
           var sp = (it.spd || 1.7) * dt;
-          it.x += dx / d * Math.min(d - 0.8, sp);
-          it.y += dy / d * Math.min(d - 0.8, sp);
+          var stepA = Math.min(d - 0.8, sp);
+          it.x += dx / d * stepA;
+          it.y += dy / d * stepA;
           it.moving = 1;
+          if (window.GAIT) GAIT.gait(it, stepA);
+          if (Math.abs(dx - dy) > 0.1) it.dir = (dx - dy) < 0 ? -1 : 1;
           if (d < 1.55 && !busyModal && !engaging && !it.fighting) {
             it.fighting = 1;
             startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt', ambush: 1 });
@@ -432,6 +435,8 @@
           it.x = cl(it.x - dx / d * fs, 1, s.W - 1);
           it.y = cl(it.y - dy / d * fs, 1, s.H - 1);
           it.moving = 1;
+          if (window.GAIT) GAIT.gait(it, fs);
+          it.dir = (dx - dy) < 0 ? 1 : -1;
         } else it.fleeing = 0;
       }
       /* 제자리 근처를 어슬렁거린다 */
@@ -447,6 +452,8 @@
           var ws = 0.55 * dt;
           it.x += wdx / wd * Math.min(wd, ws); it.y += wdy / wd * Math.min(wd, ws);
           it.moving = 1;
+          if (window.GAIT) GAIT.gait(it, Math.min(wd, ws));
+          if (Math.abs(wdx - wdy) > 0.08) it.dir = (wdx - wdy) < 0 ? -1 : 1;
         }
       }
     }
@@ -511,9 +518,11 @@
         var tx = toward.x + (i - 1) * .9, ty = toward.y + (i % 2 ? .7 : -.7);
         var ax = tx - a.x, ay = ty - a.y, ad = Math.hypot(ax, ay);
         if (ad > 1.1) {
-          a.x += ax / ad * Math.min(ad - 1.0, sp * dt); a.y += ay / ad * Math.min(ad - 1.0, sp * dt);
-          a.moving = 1; a.phase = (a.phase || 0) + dt * 7;
-        } else { a.moving = 0; a.phase = (a.phase || 0) + dt * 9; }
+          var clStep = Math.min(ad - 1.0, sp * dt);
+          a.x += ax / ad * clStep; a.y += ay / ad * clStep;
+          a.moving = 1;
+          if (window.GAIT) GAIT.gait(a, clStep);
+        } else { a.moving = 0; a.phase = (a.phase || 0) + dt * 0.9; }
         a.dir = (a.x < toward.x) ? 1 : -1;
       });
     }
@@ -572,6 +581,7 @@
   function chopTree(it) {
     if (!it || it.gone) return;
     var ax = axeName();
+    try { sfx('chop'); } catch (e) { }
     if ((G.fatigue || 0) >= 96) { toast('기력이 바닥나 도끼를 들 수 없다 · 쉬어야 한다'); return; }
     var tier = (G.tools && G.tools.wood) || (ax ? 1 : 0);
     var fills = [];
@@ -672,9 +682,9 @@
             var sp2 = (a.speed || .9) * dt;
             a.x += dx2 / d2 * Math.min(d2, sp2); a.y += dy2 / d2 * Math.min(d2, sp2);
             a.moving = 1; a.dir = (dx2 - dy2) < 0 ? -1 : 1;
-            a.phase = (a.phase || 0) + dt * 7;
+            if (window.GAIT) GAIT.gait(a, Math.min(d2, sp2));
           } else {
-            a.moving = 0; a.phase = (a.phase || 0) + dt * 9;
+            a.moving = 0; a.phase = (a.phase || 0) + dt * 0.9;
             if (Math.random() < dt * 2.2) {
               try { ISO.burst(a.x, a.y, Math.random() < .5 ? '#ffcf8a' : '#d86a4a', 3, .22); } catch (e) { }
             }
