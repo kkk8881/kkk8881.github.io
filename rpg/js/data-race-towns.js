@@ -16,9 +16,10 @@
     elfhame: {
       style: 'elf', name: '이슬잎 마을', kind: '엘프 숲 마을', scale: '숲 마을',
       nation: 'elfwood', lv: 4, fare: 'wary', guardName: '엘프 순찰병', guardSrc: 'img/iso/elf-guard.png',
-      ground: 'forest', ground2: 'grass', paveKinds: ['stone', 'stone'], walls: 'tree', gate: 'elf_gate',
+      ground: 'forest', ground2: 'grass', paveKinds: ['plank', 'dirt'], walls: 'tree', gate: 'elf_gate',
       lamp: 'elf_lamp', fountain: 'elf_shrine',
-      desc: '거대한 나무줄기 사이에 집을 짓고 사는 엘프들의 마을. 바닥은 이끼와 낙엽이고, 바람이 잎을 훑는다.',
+      chief: '숲의 어른 아일린',
+      desc: '거대한 나무줄기 사이에 집을 짓고 사는 엘프들의 마을. 바닥은 널빤지 길과 이끼이고, 바람이 잎을 훑는다.',
       noshop: 0
     },
     dwarfhome: {
@@ -26,6 +27,7 @@
       nation: 'dwarfdeep', lv: 9, fare: 'wary', guardName: '드워프 수문병', guardSrc: 'img/iso/dwarf-guard.png',
       ground: 'rock', ground2: 'stone', paveKinds: ['stone', 'stone'], walls: 'stone', gate: 'dwarf_gate',
       fountain: 'well',
+      chief: '씨족장 토르딘',
       desc: '산허리를 깎아 세운 드워프의 성. 거대한 화로의 불이 꺼지지 않고, 쇠 두드리는 소리가 골짜기를 채운다.',
       noshop: 0
     },
@@ -33,6 +35,7 @@
       style: 'pirate', name: '칼날물결 소굴', kind: '해적 항구', scale: '항구',
       nation: 'geomun', lv: 12, fare: 'free', guardName: '항구 파수꾼', guardSrc: 'img/iso/pirate-sailor.png',
       ground: 'coast', ground2: 'sand', paveKinds: ['plank', 'dirt'], walls: 'none', gate: 'pirate_gate', fountain: 'well',
+      chief: '선장 붉은톱니',
       desc: '부두와 판자 길, 검은 돛의 배들이 늘어선 해적들의 항구. 법보다 주먹과 계약이 먼저다.',
       noshop: 0
     },
@@ -41,6 +44,7 @@
       nation: 'orcfed', lv: 7, fare: 'wary', guardName: '오크 경비병', guardSrc: 'img/iso/orc-guard.png',
       ground: 'steppe', ground2: 'dirt', paveKinds: ['dirt'], walls: 'none', gate: 'bone_gate',
       fountain: 'orc_bonfire',
+      chief: '족장 우르카',
       desc: '가죽 천막과 뼈 장식, 한가운데 큰 모닥불이 타는 오크·수인들의 부락. 힘을 보이면 존중받는다.',
       noshop: 0
     },
@@ -49,6 +53,7 @@
       nation: 'geomun', lv: 6, fare: 'monster', guardName: '부락 파수꾼', guardSrc: 'img/iso/orc-guard.png',
       ground: 'ash', ground2: 'swamp', paveKinds: ['dirt', 'stone'], walls: 'none', gate: 'bone_gate',
       fountain: 'monster_pit',
+      chief: '족장 크라그',
       desc: '큰 뼈로 천막을 세우고 해골을 쌓아 문을 만든 마물들의 부락. 고블린·오크·오거·언데드가 저마다 자리를 잡고 산다.',
       noshop: 0
     },
@@ -56,6 +61,7 @@
       style: 'free', name: '열린문', kind: '자유 도시', scale: '도시',
       nation: 'jayu', lv: 8, fare: 'free', guardName: '자유 도시 경비대', guardSrc: 'img/iso/free-warden.png',
       ground: 'plains', ground2: 'stone', paveKinds: ['cobble', 'stone'], walls: 'stone', gate: 'free_gate',
+      chief: '문지기 회장 마를렌',
       desc: '모든 종족과 몬스터가 문을 두드리지 않고 들어오는 자유 도시. 성문에는 어느 나라의 깃발도 걸리지 않고, 시장에는 온갖 말이 섞인다.',
       noshop: 0
     }

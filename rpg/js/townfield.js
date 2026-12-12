@@ -330,12 +330,19 @@
       var nn2 = npcs[MINOR.idx];
       nn2.src = MINOR.who.src; nn2.h = MINOR.who.h; nn2.minor = MINOR.who;
     }
+    /* 종족 마을의 족장·어른 */
+    if (ST && ST.chief) {
+      var ch = npcs[0];
+      ch.chief = ST.chief;
+      if (ROSTER) { ch.src = ROSTER[4] || ch.src; ch.h = HS; }
+    }
     npcs.forEach(function (n) {
       var nm = (window.rtWordFor ? rtWordFor(place, n.role) : null) || ({ villager: '마을 사람', merchant: '행상인', pilgrim: '순례자', guard: '순찰 경비병', traveller: '마차꾼' })[n.role] || '사람';
       if (n.minor) nm = n.minor.label;
+      if (n.chief) nm = n.chief;
       var it = {
         key: 'npc|' + n.id, kind: 'npc', id: n.id, role: n.role, x: n.home[0], y: n.home[1],
-        stand: 1.5, label: nm, sub: '말을 건다', tone: '#dfe8f2', mini: false, w: 1, d: 1, minor: n.minor || null
+        stand: 1.5, label: nm, sub: n.chief ? '족장 · 마을의 어른' : '말을 건다', tone: '#dfe8f2', mini: false, w: 1, d: 1, minor: n.minor || null, chief: n.chief || null
       };
       L.items.push(it);
       var ac = {
@@ -483,6 +490,16 @@
       '<button class="btn sm" onclick="A(\'tmTravel\')">길 떠나기</button></div>' +
       '<button class="btn ghost wide sm mt6" onclick="ACT.tmLeave()">성문 밖 들판으로</button></div></aside>';
   }
+  function chiefLine(style) {
+    return ({
+      elf: '숲은 오래 기억한다. 네가 무엇을 하든 잎이 보고 있지.',
+      dwarf: '돌은 거짓말을 하지 않는다. 네 일도 그렇게 하라.',
+      pirate: '내 배에 오르려면 값을 내든지, 목숨을 걸든지 해라.',
+      orc: '힘을 보여라. 말은 그다음이다.',
+      monster: '사람은 문 앞에서 막힌다. 하지만 같은 부락 것이면 내 식구다.',
+      free: '이 문에는 나라가 없다. 다투지만 않으면 누구든 손님이다.'
+    })[style] || '천천히 둘러보게.';
+  }
   function raceStance(place) {
     var T = window.rtPlaceStyle && rtPlaceStyle(place);
     if (T) {
@@ -550,6 +567,7 @@
       var pool = LINES[style] || ['오늘 장에 사람이 많소.', '성문 검문이 깐깐해졌다오.', '요즘 들에서 짐승이 늘었어.', '마차를 부르면 먼 길도 하루면 가오.'];
       var line = pool;
       if (it.minor) line = [it.minor.line, it.minor.line];
+      if (it.chief) line = [chiefLine(style), chiefLine(style)];
       npcOpen(it.id, {
         role: it.role, name: it.label, place: G.place,
         line: line[hash(it.id + G.day) % line.length]
