@@ -276,23 +276,6 @@
         }
       }
     }
-    /* 길 끝: 나가는 자리에 바깥을 가리키는 갈매기 표시 하나 */
-    for (var e = 0; e < (sc.exits || []).length; e++) {
-      var ex = sc.exits[e];
-      if (!ex.to && !ex.sea) continue;
-      var col = ex.sea ? 'rgba(158,212,228,' : 'rgba(246,220,164,';
-      var vx = ex.vx, vy = ex.vy;
-      var px0 = ex.x + vx * 1.4, py0 = ex.y + vy * 1.4;
-      g.save();
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      g.strokeStyle = col + '0.34)'; g.lineWidth = 0.24;
-      g.beginPath();
-      g.moveTo(px0 - vy * 0.95 - vx * 0.42, py0 + vx * 0.95 - vy * 0.42);
-      g.lineTo(px0 + vx * 0.46, py0 + vy * 0.46);
-      g.lineTo(px0 + vy * 0.95 - vx * 0.42, py0 - vx * 0.95 - vy * 0.42);
-      g.stroke();
-      g.restore();
-    }
     g.restore();
   }
 
