@@ -655,6 +655,8 @@
     if (it.kind === 'plot' || it.kind === 'plan') { ACT.myTownPlan(); return; }
     if (it.kind === 'found') { ACT.foundTown(); return; }
     if (it.kind === 'npc') {
+      var L0 = build(G.place);
+      var style = L0.style || 'human';
       var LINES = {
         elf: ['잎이 오늘 유난히 떨린다. 무슨 일이 있으려나.', '숲은 낯선 이를 오래 기억한다오.', '활을 다루면 숲이 길을 열어 주지.', '인간 마을은 급해서 싫어. 여긴 느려서 좋아.'],
         dwarf: ['쇠가 잘 붙는 날이오. 화로에 불이 좋아.', '돌은 거짓말을 하지 않는다. 사람은 하지.', '표면 사람은 믿기 어렵지만, 값은 정확히 받지.', '수염을 다듬는 동안 이 이야기를 하세.'],
@@ -667,8 +669,10 @@
       var line = pool;
       if (it.minor) line = [it.minor.line, it.minor.line];
       if (it.chief) line = [chiefLine(style), chiefLine(style)];
+      var role = it.role || 'villager';
+      if (/도적|강도|산적/.test(it.label || '')) role = 'raider';
       npcOpen(it.id, {
-        role: it.role, name: it.label, place: G.place,
+        role: role, name: it.label, place: G.place, placeName: (REG[G.place] && REG[G.place].name) || '',
         line: line[hash(it.id + G.day) % line.length]
       });
       return;

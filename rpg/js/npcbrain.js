@@ -31,6 +31,19 @@
     else t.talk += n;
     if (who) { var p = memOf(who); if (kind === 'good') p.good += n; else if (kind === 'bad') p.bad += n; else if (kind === 'trade') p.trade += n; else p.talk += n; }
   };
+  /* 쫓아낸·제압한 사람은 그날은 다시 서성대지 않는다 */
+  window.npcRetire = function (key) {
+    if (!G) return;
+    if (!G.flags) G.flags = {};
+    var pre = 'gone|', day = String(G.day);
+    Object.keys(G.flags).forEach(function (k) {
+      if (k.indexOf(pre) === 0 && k.slice(pre.length).split('|')[0] !== day) delete G.flags[k];
+    });
+    G.flags[pre + day + '|' + G.place + '|' + key] = 1;
+  };
+  window.npcIsRetired = function (key) {
+    return !!(G && G.flags && G.flags['gone|' + G.day + '|' + G.place + '|' + key]);
+  };
   /* 마을 소문: 무엇이 도는가 · 값과 태도에 얼마나 붙는가 */
   window.rumorOf = function (place) {
     var m = M(); var t = m.town[place || G.place] || { good: 0, bad: 0, trade: 0, talk: 0 };
@@ -128,12 +141,13 @@
       { role: 'villager', n: '아이', src: 'img/btl/villager-m.png', h: 1.25 },
       { role: 'merchant', n: '노점상', src: 'img/btl/peddler.png', h: 1.7 },
       { role: 'villager', n: '대장장이 수습', src: 'img/btl/smith.png', h: 1.7 },
-      { role: 'villager', n: '도적', src: 'img/btl/raider.png', h: 1.74 },
+      { role: 'raider', n: '도적', src: 'img/btl/raider.png', h: 1.74 },
       { role: 'guard', n: '경비병', src: (style === 'free' ? 'img/iso/free-warden.png' : 'img/npc/npc-guard.png'), h: 1.78 }
     ];
     var per = ['겁많음', '용감', '호기심', '탐욕'];
     extra.forEach(function (e, i) {
       var key = 'bnpc' + i;
+      if (window.npcIsRetired && npcIsRetired(key)) return;
       var home = { x: 8 + R() * 30, y: 10 + R() * 24 };
       var it = {
         key: 'npc|' + key, kind: 'npc', id: key, role: e.role, x: home.x, y: home.y, stand: 1.5,
@@ -198,6 +212,7 @@
     for (var i = 0; i < sc.actors.length; i++) {
       var a = sc.actors[i];
       if (a.kind !== 'npc') continue;
+      if (a.gone || a.hidden) continue;
       if (!a.person) a.person = ['겁많음', '용감', '호기심', '탐욕'][hh(a.key || i) % 4];
       /* 반응: 싸움이 났다 */
       var want = null, sp = .55;

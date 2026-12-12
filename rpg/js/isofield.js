@@ -308,7 +308,13 @@
     if (!sc || !sc.alive) return;
     if (!sc.last) sc.last = t;
     var dt = Math.min(0.05, (t - sc.last) / 1000); sc.last = t; sc.t += dt;
-    update(sc, dt);
+    /* 한 번의 잘못이 화면 전체를 멈추지 않게 한다 (상호작용 처리 중 오류 포함) */
+    try { update(sc, dt); }
+    catch (e) {
+      sc.errN = (sc.errN || 0) + 1;
+      try { (window.__errs = window.__errs || []).push('update:' + (e && e.message)); } catch (e2) { }
+      if (sc.errN < 4 && window.console && console.error) console.error(e);
+    }
     try { draw(sc, dt); } catch (e) { console && console.error && console.error(e); }
     sc.raf = requestAnimationFrame(function (tt) { frame(sc, tt); });
   }
@@ -347,6 +353,18 @@
       else return;
     }
     var p = sc.party;
+    /* 짚어 둔 상대가 걸어가면 목적지도 따라 옮긴다 (마을 사람·들판 사람·움직이는 짐승) */
+    if (sc.pending) {
+      var pit = sc.pending;
+      if (pit.gone) { sc.pending = null; sc.pendX = null; sc.tx = null; sc.ty = null; }
+      else {
+        if (sc.pendX == null) { sc.pendX = pit.x; sc.pendY = pit.y; }
+        var pd = Math.hypot(pit.x - p.x, pit.y - p.y);
+        var reach = (pit.stand || 1.5) + (sc.pendMoving ? 0.9 : 0);
+        if (pd <= reach) { sc.tx = p.x; sc.ty = p.y; }
+        else if (Math.hypot(pit.x - sc.pendX, pit.y - sc.pendY) > 0.3) { walkToItem(sc, pit); sc.pendMoving = 1; }
+      }
+    }
     /* 움직임 */
     if (sc.tx != null) {
       var dx = sc.tx - p.x, dy = sc.ty - p.y;
@@ -354,7 +372,7 @@
       var sp = p.speed * (sc.mount === 'horse' ? 2.1 : sc.mount === 'fly' ? 2.6 : sc.mount === 'cart' ? 0.85 : 1) * (window.weightSpeedMul ? weightSpeedMul() : 1) * (ran() && (!sc.mount || sc.mount === 'walk') ? 1.72 : 1);
       if (d < 0.06) {
         p.x = sc.tx; p.y = sc.ty; sc.tx = null; sc.ty = null; p.moving = 0;
-        if (sc.pending) { var it = sc.pending; sc.pending = null; if (sc.onItem) sc.onItem(it); }
+        if (sc.pending) { var it = sc.pending; sc.pending = null; sc.pendX = null; if (sc.onItem) sc.onItem(it); }
         else if (sc.onRockArrive) { var rf = sc.onRockArrive; sc.onRockArrive = null; rf(); }
         else if (sc.onArrive) sc.onArrive(p.x, p.y);
       } else {
@@ -2338,6 +2356,7 @@
       best = { x: tx0, y: ty0 };
     }
     sc.pending = it;
+    sc.pendX = it.x; sc.pendY = it.y; sc.pendMoving = 0;
     sc.tx = clamp(best.x, 0.8, sc.W - 0.8); sc.ty = clamp(best.y, 0.8, sc.H - 0.8);
   }
 

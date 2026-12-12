@@ -429,14 +429,20 @@
           return;
         }
       } else if (it.ai === 'timid') {
-        if (d < 5.2) {
-          it.fleeing = 1;
-          var fs = (it.spd || 2.5) * dt;
-          it.x = cl(it.x - dx / d * fs, 1, s.W - 1);
-          it.y = cl(it.y - dy / d * fs, 1, s.H - 1);
-          it.moving = 1;
-          if (window.GAIT) GAIT.gait(it, fs);
-          it.dir = (dx - dy) < 0 ? 1 : -1;
+        /* 겁이 많은 짐승은 한참 달아나다 지챈다: 끝없이 쫓기만 하는 일이 없다 */
+        var tired = !!(it.tiredAt && Date.now() - it.tiredAt < 6000);
+        if (d < 5.2 && !tired) {
+          if (!it.fleeAt) it.fleeAt = Date.now();
+          if (Date.now() - it.fleeAt > 2400) { it.tiredAt = Date.now(); it.fleeAt = 0; it.fleeing = 0; }
+          else {
+            it.fleeing = 1;
+            var fs = (it.spd || 2.5) * dt;
+            it.x = cl(it.x - dx / d * fs, 1, s.W - 1);
+            it.y = cl(it.y - dy / d * fs, 1, s.H - 1);
+            it.moving = 1;
+            if (window.GAIT) GAIT.gait(it, fs);
+            it.dir = (dx - dy) < 0 ? 1 : -1;
+          }
         } else it.fleeing = 0;
       }
       /* 제자리 근처를 어슬렁거린다 */
@@ -722,30 +728,48 @@
   function sideHtml(region, r, d, mode) {
     var mobs = d.items.filter(function (i) { return i.mob; });
     var props = d.items.filter(function (i) { return PROP[i.kind]; });
-    var rows = mobs.map(function (t) {
+    /* 같은 이름의 짐승·채집물은 한 줄로 묶는다 (같은 이름이 여러 번 뜨던 목록) */
+    var px = ISO.scene() ? ISO.scene().party : { x: d.W / 2, y: d.H / 2 };
+    function groupsOf(list, keyOf) {
+      var map = {}, out = [];
+      list.forEach(function (t) {
+        var k = keyOf(t);
+        var g = map[k];
+        if (!g) { g = map[k] = { k: k, first: t, items: [], d: 1e9 }; out.push(g); }
+        g.items.push(t);
+        var dd = Math.hypot(t.x - px.x, t.y - px.y);
+        if (dd < g.d) { g.d = dd; g.first = t; }
+      });
+      out.sort(function (a, b) { return a.d - b.d; });
+      return out;
+    }
+    var mGroups = groupsOf(mobs, function (t) { return t.kind + '|' + t.id; });
+    var rows = mGroups.map(function (g) {
+      var t = g.first, n = g.items.length;
       return '<button class="isorow" onclick="ACT.hfGoItem(\'' + es(t.key) + '\')">' +
         '<img src="' + figOf(t.id) + '" alt="">' +
-        '<span class="nm">' + es(nameOf(t.id)) + '<i>' + (KIND_W[t.kind] || '') + ' · ' + ((MON[t.id] && MON[t.id].lv) || 1) + '단계</i></span>' +
+        '<span class="nm">' + es(nameOf(t.id)) + '<i>' + (KIND_W[t.kind] || '') + ' · ' + ((MON[t.id] && MON[t.id].lv) || 1) + '단계' + (n > 1 ? ' · ' + n + '마리' : '') + '</i></span>' +
         '<span class="go">다가간다</span></button>';
     }).join('');
     var trees = d.items.filter(function (i) { return i.kind === 'tree'; });
     var treeRows = '';
     if (trees.length && ISO.scene()) {
       var px0 = ISO.scene().party.x, py0 = ISO.scene().party.y;
-      trees.sort(function (a, b) {
-        return Math.hypot(a.x - px0, a.y - py0) - Math.hypot(b.x - px0, b.y - py0);
-      });
-      treeRows = trees.slice(0, 4).map(function (t) {
+      var tGroups = groupsOf(trees, function (t) { return t.label; });
+      treeRows = tGroups.slice(0, 4).map(function (g) {
+        var t = g.first;
         return '<button class="isorow sm" onclick="ACT.hfGoItem(\'' + es(t.key) + '\')">' +
-          '<img src="' + t.src + '" alt=""><span class="nm">' + es(t.label) + '<i>벌목 · 목재를 얻는다</i></span>' +
+          '<img src="' + t.src + '" alt=""><span class="nm">' + es(t.label) + '<i>벌목 · 목재를 얻는다' + (g.items.length > 1 ? ' · 이 근처 ' + g.items.length + '그루' : '') + '</i></span>' +
           '<span class="go">벤다</span></button>';
       }).join('');
     }
-    var prs = props.map(function (t) {
+    var prGroups = groupsOf(props, function (t) { return t.kind; });
+    var prs = prGroups.map(function (g) {
+      var t = g.first;
       var left = t.kind === 'lair' ? 0 : (window.nodeLeft ? nodeLeft(region, t.kind) : 3);
       return '<button class="isorow sm" onclick="ACT.hfGoItem(\'' + es(t.key) + '\')">' +
         '<img src="' + PROP[t.kind].src + '" alt="">' +
-        '<span class="nm">' + es(PROP[t.kind].n) + '<i>' + (t.kind === 'lair' ? '들어가 본다' : '남은 자리 ' + left) + '</i></span>' +
+        '<span class="nm">' + es(PROP[t.kind].n) + '<i>' + (t.kind === 'lair' ? '들어가 본다' : '남은 자리 ' + left + (g.items.length > 1 ? ' · 이 근처 ' + g.items.length + '곳' : '')) + '</i></span>' +
         '<span class="go">' + es(PROP[t.kind].act) + '</span></button>';
     }).join('');
     var mx = Math.round(cl((G.hp || 0) / Math.max(1, (window.eff ? eff().hp : 100)) * 100, 0, 100));
@@ -987,7 +1011,7 @@
   function talk(it) {
     if (window.npcOpen) {
       var line = (it.npc && it.npc.line) || '길은 조용하오. 조심해서 가시오.';
-      var role = /경비/.test(it.label || '') ? 'guard' : /행상/.test(it.label || '') ? 'merchant' : /강도/.test(it.label || '') ? 'raider' : 'traveller';
+      var role = /경비|순찰|징집/.test(it.label || '') ? 'guard' : /행상|약재|노점/.test(it.label || '') ? 'merchant' : /도적|강도|산적/.test(it.label || '') ? 'raider' : 'traveller';
       npcOpen(it.id || it.key, { role: role, name: it.label || '나그네', line: line, placeName: (REG[G.place] && REG[G.place].name) || '' });
       return;
     }

@@ -42,14 +42,44 @@
 
   /* 첫 안내 */
   var guideShown = false;
+  /* 꾸미기·시작 화면에서는 처음 안내가 끼어들지 못한다.
+     새로하기 → 종족 → 직업 → 꾸미기 도중에 안내 화면이 덮어쓰던 문제 */
+  var CREATE_V = {
+    title: 1, start: 1, startpick: 1, startpick2: 1, create: 1, sfbody: 1, sfpick: 1, sfbase: 1,
+    look: 1, monster: 1, monsterlook: 1, guide: 1, practice: 1, story: 1, path: 1, dress: 1
+  };
+  function inCreate() { return !!(CREATE_V[UI.view] || UI.noGuide); }
+  var guideTimer = 0;
+  function cancelGuide() { if (guideTimer) { clearTimeout(guideTimer); guideTimer = 0; } }
   var oldRender = render;
   render = function () {
     oldRender();
-    if (G && !guideShown && !G.flags.guideDone && UI.view !== 'title' && UI.view !== 'start' && UI.view !== 'story' && UI.view !== 'path' && UI.view !== 'create' && UI.view !== 'look' && UI.view !== 'monster' && UI.view !== 'monsterlook' && UI.view !== 'guide' && UI.view !== 'practice') {
+    if (inCreate()) { cancelGuide(); return; }
+    if (G && !guideShown && !G.flags.guideDone) {
       guideShown = true;
-      setTimeout(function () { if (G && !G.flags.guideDone) { go('guide'); } }, 400);
+      guideTimer = setTimeout(function () {
+        guideTimer = 0;
+        if (G && !G.flags.guideDone && !inCreate()) go('guide');
+      }, 400);
     }
   };
+  /* 새로하기를 누르면 옛 안내 예약을 모두 버리고, 시작을 마치면 다시 연다 */
+  if (ACT.titleNew) {
+    var _titleNew0 = ACT.titleNew;
+    ACT.titleNew = function () {
+      UI.noGuide = 1; guideShown = false; cancelGuide();
+      return _titleNew0.apply(this, arguments);
+    };
+  }
+  ['crStart', 'sfBegin', 'sfPickBase'].forEach(function (k) {
+    if (!ACT[k]) return;
+    var o = ACT[k];
+    ACT[k] = function () {
+      if (k !== 'sfPickBase') { UI.noGuide = 0; guideShown = false; }
+      cancelGuide();
+      return o.apply(this, arguments);
+    };
+  });
 
   /* 안내 마치면 표시 */
   var oldGuide = VIEWS.guide;
