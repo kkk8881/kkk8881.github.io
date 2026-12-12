@@ -73,8 +73,9 @@
         var j = window.JOBS && JOBS[jid]; if (!j) return '';
         var lineKey = (window.evoLineForJob && evoLineForJob(jid)) || '';
         var line = lineKey && window.EVO ? EVO.lines[lineKey] : null;
+        var catArt = (!c.races.length || c.id === 'human') ? '' : ((window.raceFigUrl && c.races[0]) ? raceFigUrl(UI.sfSub || c.races[0]) : '');
         return '<button class="gnc" onclick="A(\'sfPickJob\',\'' + jid + '\')">' +
-          '<span class="gnfig"><img src="' + (window.jobFigUrl ? jobFigUrl(jid) : 'img/btl/hero.png') + '" alt="" loading="lazy" decoding="async"></span>' +
+          '<span class="gnfig"><img src="' + (catArt || (window.jobFigUrl ? jobFigUrl(jid) : 'img/btl/hero.png')) + '" alt="" loading="lazy" decoding="async"></span>' +
           '<b>' + es(j.name) + '</b><i>' + es(j.desc) + '</i>' +
           '<u>' + es(j.passive || '') + ' · 첫 기술 ' + es(j.skill || '없음') + (line ? ' · ' + es(line.name) : '') + '</u></button>';
       }).join('');
@@ -223,7 +224,8 @@
     var base = baseId ? baseOf(baseId) : null;
     var wantRace = UI.crRace || (c && c.races[0]) || 'human';
     var wantPlace = (c && c.town) || null;
-    var wantEvo = base ? base.line : evoLineForJob(UI.crJob || 'wanderer');
+    var CAT_LINE = { elf: 'elf', dwarf: 'dwarf', beastkin: 'beastkin', dragonkin: 'dragonkin', merfolk: 'merfolk', automaton: 'automaton', demonkin: 'demonkin' };
+    var wantEvo = base ? base.line : (CAT_LINE[catId] || evoLineForJob(UI.crJob || 'wanderer'));
     _crStart();
     if (!G) return;
     /* 종족·거점을 갈래에 맞춘다 */

@@ -77,6 +77,7 @@
   window.evoTitle = function () {
     var n = evoNode();
     if (!n) return '';
+    if (G.monster && G.monster.n && n.tier === 1) return G.monster.n;
     /* 사람은 지금 직업 이름을 1차 호칭으로 쓴다 */
     if (n.tier === 1 && n.line.indexOf('human_') === 0 && G.job && JOBS[G.job.main]) return JOBS[G.job.main].name;
     return n.name;
@@ -93,6 +94,14 @@
       var v = window.skillVal ? skillVal(node.m[0]) : 0, nm = window.skillName ? skillName(node.m[0]) : node.m[0];
       var okM = v >= node.m[1];
       (okM ? met : miss).push(nm + ' 솜씨 ' + node.m[1] + (okM ? '' : ' · 지금 ' + v));
+    }
+    if (node.st) {
+      var e = window.eff ? eff() : {};
+      Object.keys(node.st).forEach(function (k) {
+        var word = ({ atk: '공격', def: '방어', agi: '민첩', hp: '체력', mp: '마력' })[k] || k;
+        var okS = (e[k] || 0) >= node.st[k];
+        (okS ? met : miss).push(word + ' ' + node.st[k] + (okS ? '' : ' · 지금 ' + (e[k] || 0)));
+      });
     }
     if (node.item) {
       var hn = itemName(node.item[0]), cn = (G.bag[node.item[0]] || 0);
@@ -311,6 +320,7 @@
       '<p class="lead mt6">' + es(node.d || '') + '</p>' +
       (node.sk ? '<div class="small">고유 기술 · <b>' + es(node.sk.n) + '</b> (마력 ' + (node.sk.mp || 6) + ')</div>' : '') +
       (Object.keys(node.b).length ? '<div class="small">얻는 것 · ' + Object.keys(node.b).map(function (k) { return ({ atk: '공격', def: '방어', hp: '체력', mp: '마력', agi: '민첩' }[k] || k) + ' +' + node.b[k]; }).join(' · ') + '</div>' : '') +
+      '<div class="small">지금 능력치 · 공격 ' + (window.eff ? eff().atk : 0) + ' · 방어 ' + (window.eff ? eff().def : 0) + ' · 민첩 ' + (window.eff ? eff().agi : 0) + '</div>' +
       '<div class="sechead"><span>오를 조건</span></div>' +
       '<div class="evreq">' + chk.met.map(function (m) { return '<div class="ok">✓ ' + es(m) + '</div>'; }).join('') +
       chk.miss.map(function (m) { return '<div class="no">· ' + es(m) + '</div>'; }).join('') +

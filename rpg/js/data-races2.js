@@ -56,7 +56,7 @@
     {
       id: 'dragonkin', name: '용인족', sub: '비늘과 숨결의 종족', art: 'img/btl/dragon.png',
       desc: '용의 피가 반쯤 남았다. 비늘 방패병·화염 술사로 갈라져 고룡 기사·적룡 대마법사가 된다.',
-      good: '숨결과 비늘', bad: '오만하다', races: ['dragonred', 'dragonblue', 'dragongreen', 'dragonwhite', 'dragonblack'], town: null
+      good: '숨결과 비늘', bad: '오만하다', races: ['dragonred', 'dragonblue', 'dragongreen', 'dragonwhite', 'dragonblack'], town: 'plains'
     },
     {
       id: 'merfolk', name: '어인족', sub: '물속에서 온 종족', art: 'img/btl/ghost.png',
@@ -81,7 +81,7 @@
     {
       id: 'beast', name: '짐승', sub: '들판의 기초 개체', art: 'img/btl/wolf.png',
       desc: '들개·어린 늑대·새끼 멧돼지·곰 새끼·산토끼·어린 매·거미로 시작한다. 사냥으로 몸을 키운다.',
-      good: '빠른 발과 이빨', bad: '말을 못 한다', races: [], town: null
+      good: '빠른 발과 이빨', bad: '말을 못 한다', races: [], town: 'forest'
     }
   ];
   window.RACE_CAT = CAT;
@@ -173,6 +173,13 @@
       if (!TMK.TYPES.blackspire) TMK.TYPES.blackspire = { kind: '봉인된 탑', scale: '탑', base: { ground: '#33302c', ground2: '#3e3a34', road: '#4e463a', grass: '#2f3a28', rock: '#54504a', water: '#1e3238', roof: '#3e2e30', roof2: '#4e3a3a', wall: '#7a7268', wood: '#3e2e22', leaf: '#25301e', leaf2: '#2e3a22', fog: 1 } };
     }
   } catch (e) { }
+  /* 두 거점의 사람 이름: 자동인형과 마인은 제 이름으로 부른다 */
+  var _word = window.rtWordFor;
+  window.rtWordFor = function (place, role) {
+    if (place === 'gearhall') return ({ villager: '태엽 인형', merchant: '부품 장수', pilgrim: '되감긴 자', guard: '무쇠 수호기', traveller: '짐꾼 인형', smith: '되감기 장인' })[role] || '자동인형';
+    if (place === 'blackspire') return ({ villager: '마인 주민', merchant: '계약 상인', pilgrim: '봉인 순례자', guard: '탑의 파수꾼', traveller: '뿔 마부', smith: '흑철 장인' })[role] || '마인';
+    return _word ? _word(place, role) : '사람';
+  };
   /* 경비병의 태도 */
   var _fare = window.rtFareOf;
   window.rtFareOf = function (place) {
