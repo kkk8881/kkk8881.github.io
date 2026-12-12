@@ -103,7 +103,7 @@
       fountain: 'well', badge: '서당 의뢰판',
       art: { inn: 'house_b', shop: 'house_a', hall: 'hall', temple: 'temple', house1: 'house_b', house2: 'house_a', house3: 'house_b', store: 'store', forge: 'smith', dock: 'house_c' },
       fname: { inn: '객주 「글방」', shop: '서책 상점', kitchen: '서당 부엌', hall: '서당 회관', temple: '글 신당', house1: '서생 집', house2: '훈장 집', house3: '서고', store: '책 창고', forge: '먹방', dock: '부두 창고' },
-      roster: ['img/npc/sp-eastman.jpg', 'img/npc/eastwoman.jpg', 'img/iso/elf-m.png', 'img/btl/peddler.png', 'img/iso/dwarf-m.png', 'img/iso/free-warden.png', 'img/btl/villager-m.png', 'img/iso/goblin-vendor.png'],
+      roster: ['img/npc/sp-eastman.jpg', 'img/npc/npc-eastwoman.jpg', 'img/iso/elf-m.png', 'img/btl/peddler.png', 'img/iso/dwarf-m.png', 'img/iso/free-warden.png', 'img/btl/villager-m.png', 'img/iso/goblin-vendor.png'],
       shops: ['potion', 'herb', 'bread', 'salt', 'seal', 'a1', 'w5', 'rope', 'torch'],
       fish: ['carp'], inn: 14
     },
