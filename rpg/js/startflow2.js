@@ -58,7 +58,9 @@
         }).join('') + '</div><div class="small mt4">' +
         (function () { var r = window.raceById ? raceById(sub) : null; return r ? es(r.home + ' · ' + r.look + ' · ' + r.good) : ''; })() + '</div></div>';
     }
-    h += '<div class="pad" style="padding-top:4px"><div class="gngrid">';
+    h += '<div class="pad" style="padding-top:4px">' +
+      (isMon ? '' : '<div class="small mb6">고른 직업이 주 직업이 되어 스무 번째 전직까지 오른다. 뒤에 부 직업을 두 개까지 익히고, 부 직업은 저마다 열 번째에서 멈춘다.</div>') +
+      '<div class="gngrid">';
     if (isMon) {
       h += list.map(function (id) {
         var b = baseOf(id); if (!b) return '';

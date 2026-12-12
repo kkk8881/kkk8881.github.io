@@ -57,6 +57,8 @@
       if (p.k === 'mob' || p.k === 'hunt' || p.k === 'wild') {
         var art = artOf(p.id);
         var tp = temperOf(p.id, p.k);
+        /* 사나운 개체: 같은 무리라도 저마다 성질이 달라 먼저 덤비는 이가 있다 */
+        if (tp === 'guard' && p.k !== 'hunt' && Math.random() < .34) tp = 'aggro';
         items.push({
           key: p.k + '|' + p.id + '|' + i, kind: p.k, id: p.id, x: x, y: y,
           src: figOf(p.id), h: (CRE_H[art] || 38), stand: 1.7, mob: p.k !== 'wild',
@@ -381,22 +383,28 @@
     slime: 'guard', bear: 'guard', boar: 'guard', golem: 'guard', treant: 'guard', dragon: 'guard',
     deer: 'timid', hare: 'timid', falcon: 'timid'
   };
+  /* 사나운 짐승과 사람을 해치는 것들: 무리로 다니며 먼저 덤빈다 */
+  var AGGRO_NAME = /wolf|cat|worm|snake|serpent|lizard|spider|troll|ogre|orc|goblin|hobgoblin|kobold|skeleton|wraith|ghost|ghoul|mummy|specter|bandit|raider|outlaw|pirate|smuggler|assassin|griffin|harpy|wyvern|minotaur|cyclops|centaur|golem|dragon|demon|imp|fiend|zombie/;
+  var AGGRO_ART = /wolf|cat|snake|spider|lizard|troll|orc|goblin|skeleton|wraith|ghost|raider|pirate|dragon|golem|demon/;
   function temperOf(id, kind) {
+    var m0 = (window.MON && MON[id]) || {};
+    var a0 = m0.art || '';
+    if (m0.behavior && /도망|겁|숨|회피/.test(m0.behavior)) return 'timid';
     if (kind === 'hunt') {
-      var m0 = window.MON && MON[id];
-      var a0 = m0 && m0.art;
-      if (TEMPER_ART[a0] === 'timid' || /deer|hare|falcon|bird|fox/.test(String(id))) return 'timid';
+      if (TEMPER_ART[a0] === 'timid' || /deer|hare|falcon|bird|fox|pheasant|duck|gull|goat|rabbit|elk/.test(String(id))) return 'timid';
       return 'guard';
     }
-    var m = (window.MON && MON[id]) || {};
-    var art = m.art || 'raider';
-    if (m.behavior && /도망|겁|숨|회피/.test(m.behavior)) return 'timid';
-    return TEMPER_ART[art] || 'guard';
+    if (TEMPER_ART[a0] === 'timid') return 'timid';
+    if (TEMPER_ART[a0] === 'aggro') return 'aggro';
+    /* 그림이 수수해도 이름이나 생김새가 사나우면 먼저 덤빈다 */
+    if (AGGRO_NAME.test(String(id || '')) || AGGRO_ART.test(a0)) return 'aggro';
+    return TEMPER_ART[a0] || 'guard';
   }
 
   /* ── 들판 위 짐승의 움직임 ───────────────────── */
   function tickMobs(s, dt) {
     if (!s || !s.items) return;
+    if (s.t < 2.2) return;   /* 들판에 들어선 직후 바로 덮치지는 않는다 */
     var p = s.party;
     var busyModal = false;
     try { var mo = document.getElementById('modal'); busyModal = !!(mo && mo.classList.contains('on')); } catch (e) { }
@@ -409,13 +417,15 @@
       var dx = p.x - it.x, dy = p.y - it.y, d = Math.hypot(dx, dy) || 0.001;
       it.moving = 0;
       if (it.ai === 'aggro') {
-        if (d < 7.2 && !it.hunt) {
+        if (d < 9.8 && !it.hunt) {
           it.hunt = 1;
+          it.alert = 1; it.alertAt = Date.now();
           toast(nameOf(it.id) + '이(가) 기척을 느끼고 달려든다');
           try { if (window.sfxCry) sfxCry((window.MON && MON[it.id] && MON[it.id].art) || it.id); } catch (e) { }
         }
+        if (it.hunt && d > 14) { it.hunt = 0; it.alert = 0; }
         if (it.hunt && d > 0.9) {
-          var sp = (it.spd || 1.7) * dt;
+          var sp = (it.spd || 1.8) * dt;
           var stepA = Math.min(d - 0.8, sp);
           it.x += dx / d * stepA;
           it.y += dy / d * stepA;
@@ -423,12 +433,12 @@
           if (window.GAIT) GAIT.gait(it, stepA);
           if (Math.abs(dx - dy) > 0.1) it.dir = (dx - dy) < 0 ? -1 : 1;
           if (d < 1.55 && !busyModal && !engaging && !it.fighting) {
-            it.fighting = 1;
+            it.fighting = 1; it.alert = 0;
             startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt', ambush: 1 });
             return;
           }
         } else if (it.hunt && d <= 1.0 && !busyModal && !engaging && !it.fighting) {
-          it.fighting = 1;
+          it.fighting = 1; it.alert = 0;
           startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt', ambush: 1 });
           return;
         }

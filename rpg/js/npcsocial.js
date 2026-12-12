@@ -46,7 +46,7 @@
     var e = window.eff ? eff() : { agi: 8 };
     var p = 0.34 + (e.agi || 8) * 0.016;
     if (window.jobHas && (jobHas('은밀') || jobHas('도적'))) p += 0.12;
-    if (G.job && (G.job.main === 'thief' || G.job.side === 'thief')) p += 0.08;
+    if (G.job && (G.job.main === 'thief' || G.job.side === 'thief' || (window.jobIsSide && jobIsSide('thief')))) p += 0.08;
     if (/경비|병사|순찰/.test(roleOf({ role: role }).n)) p -= 0.18;
     if (G.light !== undefined) { }
     return cl(p, 0.08, 0.92);
@@ -157,7 +157,7 @@
         try { addItem(it.id, it.n); } catch (e) { }
         names.push(itName(it.id) + ' ' + it.n + '개');
       }
-      if (G.job) { G.job.xp[G.job.main] = (G.job.xp[G.job.main] || 0) + 3; }
+      if (G.job) { if (window.jobAddXp) jobAddXp(G.job.main, 3); else G.job.xp[G.job.main] = (G.job.xp[G.job.main] || 0) + 3; }
       toast('슬쩍 챙겼다 · ' + (got ? num(got) + '금화 ' : '') + (names.join(' ') || ''));
       closeModal();
       return;

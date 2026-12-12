@@ -633,7 +633,7 @@
   function spawnRivalSquad(sc, rec, rival, local) {
     var R = rngOf(hh('vsq|' + G.place + '|' + (G.day || 1)));
     var regLv = Math.max(1, (REG[G.place] || {}).lv || 3);
-    if (R() < .18) return;
+    if (R() < .06) return;
     var n = 2 + (R() < .5 ? 1 : 0);
     var x0 = 8 + R() * (sc.W - 16), y0 = 14 + R() * (sc.H - 20);
     var squad = [];
@@ -1132,40 +1132,53 @@
     if (camp.item) camp.item.label = '노역장 · ' + camp.kind;
   }
 
-  /* 적국 사람이 나를 보고 먼저 덤빈다 */
+  /* 적국 사람·무법자·원한을 품은 자가 나를 보고 먼저 덤빈다.
+     가까이 오면 붉은 표식을 띄우고 쫓아와 칼을 뽀든다. 오늘 한 번
+     겨룬 뒤에도 자리를 뜰 뿐이고, 다시 만나면 또 겨눈다. */
   function preempt(sc, R, dt) {
     if (UI.v27NoPreempt) return;
+    if (sc.t < 2.2) return;   /* 들판에 들어선 직후 바로 칼을 뽑지는 않는다 */
     var p = sc.party;
     if (!R.npcs) return;
+    var myF = W().home || R.local || '';
     for (var i = 0; i < R.npcs.length; i++) {
       var w = R.npcs[i];
       if (!w.p || w.p.uid !== w.a.uid) continue;
-      if (w.gone || w.a.hidden || w.a.down) continue;
-      if (G.flags['v27fought|' + G.place + '|' + G.day + '|' + w.p.uid]) continue;
-      if (w.rival || (w.p.faction && isEnemy(w.p.faction, W().home || R.local) && w.p.job !== 'trader' && w.p.job !== 'cook')) {
-        var d = Math.hypot(w.a.x - p.x, w.a.y - p.y);
-        if (d < 5.4 && d > 1.2) {
-          w.state = 'engage'; w.engageT = (w.engageT || 0) + dt;
-          walkTo(w.a, p.x, p.y, 1.6, dt);
-          idleFx(w);
-          if (w.engageT > 1.1 && !w.didEngage) {
-            w.didEngage = 1;
-            G.flags['v27fought|' + G.place + '|' + G.day + '|' + w.p.uid] = 1;
-            var nm = (w.p.faction || '적국') + ' ' + titleOfP(w.p);
-            toast(nm + ' ' + w.p.name + ' — 칼을 뽑아 든다');
-            try { startBattle(foeOf(w.p), { back: UI.view === 'region' ? 'region' : 'hunt', count: 1, ambush: 1 }); } catch (e) { }
-            if (UI.battle) UI.battle.v27 = { uid: w.a.uid, name: w.p.name, from: 'preempt' };
-            return;
-          }
-          continue;
-        }
-        if (d <= 1.2 && !w.didEngage) {
-          w.didEngage = 1;
-          G.flags['v27fought|' + G.place + '|' + G.day + '|' + w.p.uid] = 1;
-          try { startBattle(foeOf(w.p), { back: UI.view === 'region' ? 'region' : 'hunt', count: 1, ambush: 1 }); } catch (e) { }
-          if (UI.battle) UI.battle.v27 = { uid: w.a.uid, name: w.p.name, from: 'preempt' };
-          return;
-        }
+      if (w.gone || w.a.hidden || w.a.down || w.a.w27gone) continue;
+      var hostile = false;
+      if (w.rival) hostile = true;
+      else if (w.p.faction && isEnemy(w.p.faction, myF) && w.p.job !== 'trader' && w.p.job !== 'cook') hostile = true;
+      else if (w.p.job === 'thief' && w.p.squad) hostile = true;
+      else {
+        try {
+          var mem = window.memOf ? memOf(w.p.uid) : null;
+          if (mem && mem.bad > 0) hostile = true;
+        } catch (e) { }
+      }
+      if (!hostile) { w.a.alert = 0; if (w.it) w.it.alert = 0; continue; }
+      var d = Math.hypot(w.a.x - p.x, w.a.y - p.y);
+      if ((w.a.__preemptCd && Date.now() < w.a.__preemptCd) || d > 9.2) {
+        if (w.a.alert) { w.a.alert = 0; if (w.it) w.it.alert = 0; }
+        if (w.engageT) { w.engageT = 0; w.didEngage = 0; if (w.state === 'engage') w.state = 'roam'; }
+        continue;
+      }
+      /* 기척을 느꼈다: 머리 위에 붉은 표식, 발밑에 붉은 테 */
+      w.a.alert = 1; if (w.it) w.it.alert = 1;
+      if (!w.noted) { w.noted = 1; try { if (window.sfxCry) sfxCry('raider'); } catch (e) { } }
+      w.state = 'engage'; w.engageT = (w.engageT || 0) + dt;
+      if (d > 1.15) walkTo(w.a, p.x, p.y, 1.7, dt);
+      idleFx(w);
+      var closer = d <= 1.15;
+      if ((closer || w.engageT > 1.4) && !w.didEngage) {
+        w.didEngage = 1;
+        w.noted = 0;
+        w.a.alert = 0; if (w.it) w.it.alert = 0;
+        w.a.__preemptCd = Date.now() + 25000;
+        var nm = (w.p.faction || '적국') + ' ' + titleOfP(w.p);
+        toast(nm + ' ' + w.p.name + ' — 칼을 뽑아 든다');
+        try { startBattle(foeOf(w.p), { back: UI.view === 'region' ? 'region' : 'hunt', count: 1, ambush: 1 }); } catch (e) { }
+        if (UI.battle) UI.battle.v27 = { uid: w.a.uid, name: w.p.name, from: 'preempt' };
+        return;
       }
     }
   }
@@ -1184,6 +1197,26 @@
         var alive = camp.cap.filter(function (w) { return !w.freed; });
         alive.forEach(function (w) { freeCaptive(w, 1); });
         toast('감시병을 눕히고 포로 ' + alive.length + '명을 풀어 주었다');
+      }
+      return;
+    }
+    /* 나를 겨눈 자와의 결투: 이겼으면 그 자리에서 물러나고,
+       졌어도 다시 일어나 또 겨누지 않는다(한동안 멀리 둔다) */
+    if (B.v27 && !B.v27clash && R.npcs) {
+      for (var pi2 = 0; pi2 < R.npcs.length; pi2++) {
+        var pw = R.npcs[pi2];
+        if (!pw.p || pw.p.uid !== B.v27.uid) continue;
+        pw.a.alert = 0; if (pw.it) pw.it.alert = 0;
+        pw.a.__preemptCd = Date.now() + 60000;
+        pw.didEngage = 0; pw.engageT = 0;
+        if (B.won) {
+          pw.gone = 1;
+          pw.a.hidden = 1; pw.a.w27gone = 1;
+          if (pw.it) pw.it.gone = 1;
+          G.flags['v27fought|' + G.place + '|' + G.day + '|' + B.v27.uid] = 1;
+          try { ISO.burst(pw.a.x, pw.a.y, '#c0503a', 8, .3); } catch (e) { }
+        }
+        break;
       }
       return;
     }

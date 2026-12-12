@@ -819,10 +819,62 @@
     /* 이름표 */
     if (sc.labels) drawLabels(sc, g);
 
+    /* 먼저 덥비려는 이에게 붉은 표식 (이름표 위에 또렷하게) */
+    try { drawAlerts(sc, g); } catch (e) { }
+
     /* 빛·날씨 */
     drawLight(sc, g);
     drawWeather(sc, g, dt);
     if (sc.mini.parentNode) drawMini(sc);
+  }
+
+
+  /* ══ 먼저 덤비는 이의 붉은 표식 ══════════════
+     짐승이나 사람이 기척을 느끼고 달려들기 전에, 머리 위에 붉은 표식과
+     발밑 붉은 테를 띄운다. 달려드는 순간까지 따라간다. */
+  function drawAlerts(sc, g) {
+    var p = sc.party;
+    if (!p) return;
+    var list = [];
+    var i;
+    for (i = 0; i < sc.items.length && list.length < 14; i++) {
+      var it = sc.items[i];
+      if (it.gone || !it.alert) continue;
+      if (Math.hypot(it.x - p.x, it.y - p.y) > 17) continue;
+      list.push(it);
+    }
+    for (i = 0; i < sc.actors.length && list.length < 16; i++) {
+      var a = sc.actors[i];
+      if (!a.alert || a.hidden) continue;
+      if (Math.hypot(a.x - p.x, a.y - p.y) > 17) continue;
+      list.push(a);
+    }
+    if (!list.length) return;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (var k = 0; k < list.length; k++) {
+      var o = list[k];
+      var pos = toScreen(sc, o.x, o.__wy != null ? o.__wy : o.y);
+      if (pos.x < -20 || pos.x > sc.w + 20 || pos.y < -30 || pos.y > sc.h + 30) continue;
+      var hpx = pxOf(sc, Math.min(3.4, o.h || 1.8)) * depthF(sc, pos.y);
+      var mx = pos.x + Math.max(10, hpx * 0.34);
+      var by = pos.y - Math.max(26, hpx) - 34;
+      var pulse = 1 + Math.sin(sc.t * 7 + k) * 0.07;
+      g.save();
+      g.globalAlpha = 0.93;
+      g.fillStyle = 'rgba(150,32,24,.94)';
+      g.beginPath(); g.arc(mx, by, 8.4 * pulse, 0, 6.2832); g.fill();
+      g.strokeStyle = 'rgba(255,196,156,.88)'; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(mx, by, 8.4 * pulse, 0, 6.2832); g.stroke();
+      g.fillStyle = '#ffeada';
+      g.font = '700 ' + (sc.w < 520 ? 11 : 12) + 'px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
+      g.fillText('!', mx, by + 0.5);
+      g.restore();
+      g.save();
+      g.globalAlpha = 0.42 + 0.24 * Math.sin(sc.t * 5 + k);
+      g.strokeStyle = 'rgba(224,86,56,.92)'; g.lineWidth = 1.5;
+      g.beginPath(); g.ellipse(pos.x, pos.y, hpx * 0.36, hpx * 0.14, 0, 0, 6.2832); g.stroke();
+      g.restore();
+    }
   }
 
   /* ── 일행 ───────────────────────────────────── */
@@ -1741,9 +1793,85 @@
     fig(g, im, pos.x, pos.y - bob, hpx, m.dir || 1, 1, m.moving ? P.lean : 0, m.moving ? P.sq : 1, m.moving ? P.lift : 0);
     g.filter = 'none';
   }
+  /* ── 앞을 가리는 나무·건물은 옅게 (v28) ──────────────────
+     나무나 건물이 캐릭터보다 앞쪽 깊이에 서서 머리·몸을 가리면, 그 그림만
+     부드럽게 옅게(약 0.38) 그리고 캐릭터는 또렷하게 남긴다. 캐릭터가 그
+     자리에서 벗어나면 제 빛으로 서서히 돌아온다. */
+  var FADE_A = 0.38;
+  function fadeChars(sc) {
+    if (sc.__fcT === sc.t && sc.__fc) return sc.__fc;
+    var out = [];
+    function add(x, y, h) { if (x != null && y != null && isFinite(x) && isFinite(y)) out.push({ x: x, y: y, h: h || 1.8 }); }
+    var p = sc.party;
+    if (p) add(p.x, p.y, sc.mount === 'horse' ? 2.3 : sc.mount === 'fly' ? 2.6 : 1.82);
+    var mm = sc.members || [];
+    for (var i = 0; i < mm.length; i++) add(mm[i].x, mm[i].y, mm[i].h || 1.7);
+    var aa = sc.actors || [];
+    for (var j = 0; j < aa.length; j++) {
+      var a = aa[j];
+      if (a.kind !== 'npc' || a.hidden) continue;
+      add(a.x, a.y, a.h || 1.75);
+    }
+    var ii = sc.items || [];
+    for (var k = 0; k < ii.length; k++) {
+      var it = ii[k];
+      if (it.kind !== 'npc' || it.gone) continue;
+      if (it.follow && it.follow.hidden) continue;
+      add(it.x, it.y, it.h || 1.7);
+    }
+    sc.__fc = out; sc.__fcT = sc.t;
+    return out;
+  }
+  function fadeStep(o, target) {
+    var cur = o.__fadeA;
+    if (cur == null) cur = target;
+    else {
+      var d = target - cur;
+      if (Math.abs(d) < 0.012) cur = target;
+      else cur += d * 0.34;
+    }
+    o.__fadeA = cur;
+    return cur;
+  }
+  function occludes(sc, o, box) {
+    var chars = fadeChars(sc);
+    var oy = (o.__wy != null ? o.__wy : o.y);
+    var odep = o.x + oy;
+    for (var i = 0; i < chars.length; i++) {
+      var c = chars[i];
+      /* 캐릭터가 사물보다 앞(카메라 쪽, x+y가 작음)이면 가려지지 않는다 */
+      if (c.x + c.y < odep - 0.06) continue;
+      if (Math.abs(c.x - o.x) > 7 || Math.abs(c.y - oy) > 7) continue;
+      var cp = toScreen(sc, c.x, c.y);
+      var ch = pxOf(sc, c.h) * depthF(sc, cp.y);
+      if (ch < 6) continue;
+      var cw = Math.max(5, ch * 0.46);
+      var cy0 = cp.y - ch * 0.92, cy1 = cp.y - ch * 0.08;
+      var ix = Math.min(box.x + box.w, cp.x + cw * 0.5) - Math.max(box.x, cp.x - cw * 0.5);
+      var iy = Math.min(box.y + box.h, cy1) - Math.max(box.y, cy0);
+      if (ix > cw * 0.42 && iy > ch * 0.30) return true;
+    }
+    return false;
+  }
+  function fadeForTree(sc, o, pos, im, hpx) {
+    if (!im || !im.naturalHeight) return 1;
+    var w0 = hpx * (im.naturalWidth / im.naturalHeight);
+    var box = { x: pos.x - w0 * 0.5, y: pos.y - hpx, w: w0, h: hpx };
+    return occludes(sc, o, box) ? fadeStep(o, FADE_A) : fadeStep(o, 1);
+  }
   function drawActor(sc, g, a) {
     var pos = toScreen(sc, a.x, a.__wy != null ? a.__wy : a.y);
-    if (a.build && window.ISOBUILD) { try { ISOBUILD.paint(g, sc, a, pos); } catch (e) { console && console.error && console.error(e); } return; }
+    if (a.build && window.ISOBUILD) {
+      try {
+        var bbox = a.__isoRect;
+        var bal = 1;
+        if (bbox && bbox.w > 0) bal = occludes(sc, a, bbox) ? fadeStep(a, FADE_A) : fadeStep(a, 1);
+        ISOBUILD.fade(bal);
+        ISOBUILD.paint(g, sc, a, pos);
+      } catch (e) { console && console.error && console.error(e); }
+      try { ISOBUILD.fade(1); } catch (e) { }
+      return;
+    }
     if (a.paint) { try { a.paint(g, sc, a, pos); } catch (e) { console && console.error && console.error(e); } return; }
     var f = depthF(sc, pos.y);
     var im = img(a.src);
@@ -1752,13 +1880,25 @@
     var walker = a.kind === 'npc' || a.kind === 'mob' || a.kind === 'beast' || a.speed;
     var P = pose(a, hpx, false);
     var bob = a.moving ? P.bob : (walker ? Math.sin(sc.t * 1.35 + a.x * 2.1) * 0.55 : 0);
-    if (a.kind !== 'bush' && a.kind !== 'rock') shadow(g, pos.x, pos.y, hpx * (a.kind === 'tree' ? 0.34 : 0.2), a.kind === 'tree' ? 0.42 : 0.36);
-    if (a.rot) { figureRot(g, im, pos.x, pos.y - bob, hpx, a.dir || 1, a.a == null ? 1 : a.a, a.rot); return; }
-    fig(g, im, pos.x, pos.y - bob, hpx, a.dir || 1, a.a == null ? 1 : a.a, a.moving ? P.lean : 0, a.moving ? P.sq : 1, a.moving ? P.lift : 0);
+    var fadeA = a.kind === 'tree' ? fadeForTree(sc, a, pos, im, hpx) : 1;
+    var baseA = (a.a == null ? 1 : a.a) * fadeA;
+    if (a.kind !== 'bush' && a.kind !== 'rock') shadow(g, pos.x, pos.y, hpx * (a.kind === 'tree' ? 0.34 : 0.2), (a.kind === 'tree' ? 0.42 : 0.36) * fadeA);
+    if (a.rot) { figureRot(g, im, pos.x, pos.y - bob, hpx, a.dir || 1, baseA, a.rot); return; }
+    fig(g, im, pos.x, pos.y - bob, hpx, a.dir || 1, baseA, a.moving ? P.lean : 0, a.moving ? P.sq : 1, a.moving ? P.lift : 0);
   }
   function drawItem(sc, g, it) {
     var pos = toScreen(sc, it.x, it.__wy != null ? it.__wy : it.y);
-    if (it.build && window.ISOBUILD) { try { ISOBUILD.paint(g, sc, it, pos); } catch (e) { } return; }
+    if (it.build && window.ISOBUILD) {
+      try {
+        var bbox2 = it.__isoRect;
+        var bal2 = 1;
+        if (bbox2 && bbox2.w > 0) bal2 = occludes(sc, it, bbox2) ? fadeStep(it, FADE_A) : fadeStep(it, 1);
+        ISOBUILD.fade(bal2);
+        ISOBUILD.paint(g, sc, it, pos);
+      } catch (e) { }
+      try { ISOBUILD.fade(1); } catch (e) { }
+      return;
+    }
     if (it.paint) { try { it.paint(g, sc, it, pos); } catch (e) { } return; }
     var f = depthF(sc, pos.y);
     var im = img(it.src);
@@ -1766,9 +1906,11 @@
     var hpx = pxOf(sc, (it.h || 1.5)) * f;
     var P = pose(it, hpx, false);
     var bob = it.bob ? Math.sin(sc.t * 1.7 + it.x * 2) * 1.2 : (it.moving ? P.bob : (it.kind === 'mob' ? Math.sin(sc.t * 1.3 + it.x) * 0.4 : 0));
-    shadow(g, pos.x, pos.y, hpx * (it.shadow == null ? 0.22 : it.shadow), it.alpha ? 0.3 : 0.4);
-    if (it.rot) { figureRot(g, im, pos.x, pos.y - bob, hpx, it.dir || 1, it.alpha == null ? 1 : it.alpha, it.rot); return; }
-    fig(g, im, pos.x, pos.y - bob, hpx, it.dir || 1, it.alpha == null ? 1 : it.alpha, it.moving ? P.lean : 0, it.moving ? P.sq : 1, it.moving ? P.lift : 0);
+    var fadeI = it.kind === 'tree' ? fadeForTree(sc, it, pos, im, hpx) : 1;
+    var baseI = (it.alpha == null ? 1 : it.alpha) * fadeI;
+    shadow(g, pos.x, pos.y, hpx * (it.shadow == null ? 0.22 : it.shadow), (it.alpha ? 0.3 : 0.4) * fadeI);
+    if (it.rot) { figureRot(g, im, pos.x, pos.y - bob, hpx, it.dir || 1, baseI, it.rot); return; }
+    fig(g, im, pos.x, pos.y - bob, hpx, it.dir || 1, baseI, it.moving ? P.lean : 0, it.moving ? P.sq : 1, it.moving ? P.lift : 0);
     if (it.glow) {
       var gr = g.createRadialGradient(pos.x, pos.y - hpx * 0.4, 0, pos.x, pos.y - hpx * 0.4, hpx * 0.7);
       gr.addColorStop(0, 'rgba(255,214,132,.22)');

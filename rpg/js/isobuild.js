@@ -117,6 +117,8 @@
     var im = img('img/town/' + e.f);
     return (im && im.__ok) ? im : null;
   }
+  /* 앞을 가리면 이 값만큼 옅게 그린다(1이면 그대로). 들판·마을 그리개가 정한다 */
+  var FADE = 1;
   /* 화면 좌표에 붓그림 한 장을 세운다 (폭 wpx) */
   function sprAt(g, name, sx, sy, wpx, flip, alpha) {
     var im = townImg(name);
@@ -125,7 +127,7 @@
     g.save();
     g.translate(sx, sy);
     if (flip) g.scale(-1, 1);
-    g.globalAlpha = alpha == null ? 1 : alpha;
+    g.globalAlpha = (alpha == null ? 1 : alpha) * FADE;
     try { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; } catch (e) { }
     g.drawImage(im, -wpx * .5, -hpx, wpx, hpx);
     g.restore();
@@ -155,8 +157,10 @@
     g.fillStyle = gr;
     g.beginPath(); g.ellipse(bx, by - hpx * .01, sr, sr * .40, 0, 0, 6.2832); g.fill();
     try { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; } catch (e2) { }
-    g.globalAlpha = 1;
+    g.globalAlpha = FADE;
     g.drawImage(im, bx - wpx * .5, by - hpx, wpx, hpx);
+    g.globalAlpha = 1;
+    a.__isoRect = { x: bx - wpx * .5, y: by - hpx, w: wpx, h: hpx };
     return true;
   }
 
@@ -483,7 +487,10 @@
       CACHE[key] = c;
       if (CN > 90) { CACHE = {}; CN = 0; }
     }
+    g.globalAlpha = FADE;
     g.drawImage(c.cv, pos.x - c.ox, pos.y - c.oy, c.w, c.h);
+    g.globalAlpha = 1;
+    a.__isoRect = { x: pos.x - c.ox, y: pos.y - c.oy, w: c.w, h: c.h };
     /* 굴뚝 연기 */
     if (a.build.chimney) {
       var S2 = ISO.scale();
@@ -1016,6 +1023,8 @@
       return paintBuild(g, sc, a, pos);
     },
     clear: function () { CACHE = {}; CN = 0; },
+    fade: function (v) { FADE = (v == null ? 1 : v); return FADE; },
+    fadeNow: function () { return FADE; },
     town: function (g, sc, a, pos, t, w, d) { return drawTown(g, sc, a || {}, pos, t, w, d); },
     spr: function (g, name, sx, sy, wpx, flip, alpha) { return sprAt(g, name, sx, sy, wpx, flip, alpha); },
     hasTown: function (t) { return !!townImg(t); },

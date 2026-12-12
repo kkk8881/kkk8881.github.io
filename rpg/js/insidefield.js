@@ -393,8 +393,8 @@
     var map = { cook: 'cook', smith: 'smith', mine: 'miner', fish: 'fisher', gather: 'farmer', hunt: 'hunter' };
     var job = map[kind] || 'wanderer';
     if (!G.job) G.job = { main: 'wanderer', side: '', xp: {} };
-    G.job.xp[job] = (G.job.xp[job] || 0) + 9;
-    if (G.job.main === job) G.job.xp[job] += 3;
+    if (window.jobAddXp) { jobAddXp(job, 9); if (G.job.main === job) jobAddXp(job, 3); }
+    else { G.job.xp[job] = (G.job.xp[job] || 0) + 9; if (G.job.main === job) G.job.xp[job] += 3; }
     advance(2);
     G.fatigue = cl((G.fatigue || 0) + 8, 0, 100);
     var pay = 6 + Math.round((G.level || 1) * 1.2);

@@ -114,8 +114,9 @@
       var jobMap = { gather: 'farmer', kill: 'hunter', hunt: 'hunter', job: { cook: 'cook', smith: 'smith', mine: 'miner', fish: 'fisher', gather: 'farmer', hunt: 'hunter' }[b.target] };
       var jid = b.type === 'job' ? jobMap.job : (jobMap[b.type] || null);
       if (jid && G.job) {
-        G.job.xp[jid] = (G.job.xp[jid] || 0) + 6;
-        toast('숙련이 올랐다 · ' + ((window.JOBS && JOBS[jid] && JOBS[jid].name) || jid));
+        var gotJob = window.jobAddXp ? jobAddXp(jid, 6) : (G.job.xp[jid] = (G.job.xp[jid] || 0) + 6, 6);
+        if (gotJob) toast('숙련이 올랐다 · ' + ((window.JOBS && JOBS[jid] && JOBS[jid].name) || jid));
+        else toast(((window.JOBS && JOBS[jid] && JOBS[jid].name) || '그 직업') + '은(는) 상한에 닿았다');
       }
     } catch (e) { }
     G.board = G.board.filter(function (x) { return x.id !== id; });

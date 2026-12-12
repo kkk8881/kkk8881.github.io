@@ -31,7 +31,7 @@
   ACT.cheatHeal = function () { cheatMark(); G.hp = hpMax(); G.mp = mpMax(); G.hunger = 100; G.fatigue = 0; toast('모두 회복했다'); render(); };
   ACT.cheatInvincible = function () { cheatInit(); cheatMark(); G.cheat.invincible = G.cheat.invincible ? 0 : 1; toast('무적 ' + (G.cheat.invincible ? '켜짐' : '꺼짐')); render(); };
   ACT.cheatLevel = function () { cheatMark(); G.level = Math.min(200, G.level + 5); G.hp = hpMax(); G.mp = mpMax(); toast('단계 ' + G.level); render(); };
-  ACT.cheatJobmax = function () { cheatMark(); if (!G.job) G.job = { main: 'swordsman', side: '', xp: {} }; G.job.xp[G.job.main] = (G.job.xp[G.job.main] || 0) + 300; if (typeof grantJobSkills === 'function') grantJobSkills(G.job.main); toast('숙련을 올렸다'); render(); };
+  ACT.cheatJobmax = function () { cheatMark(); if (!G.job) G.job = { main: 'swordsman', side: '', sides: [], xp: {} }; if (window.jobAddXp) jobAddXp(G.job.main, 400); else G.job.xp[G.job.main] = (G.job.xp[G.job.main] || 0) + 400; if (typeof grantJobSkills === 'function') grantJobSkills(G.job.main); toast('숙련을 올렸다'); render(); };
   ACT.cheatSkills = function () { cheatMark(); for (var k in SKILLS) if (G.skills.indexOf(k) < 0) G.skills.push(k); toast('기술 ' + G.skills.length + '개'); render(); };
   ACT.cheatItems = function () { cheatMark(); var ids = Object.keys(ITEMS); for (var i = 0; i < 30; i++) { var id = ids[(i * 37) % ids.length]; addItem(id, 5); } toast('물건을 넣었다'); render(); };
   ACT.cheatDays = function () { cheatMark(); for (var i = 0; i < 7; i++) { advance(24); } toast('7일이 지났다 · ' + G.day + '일째'); render(); };
