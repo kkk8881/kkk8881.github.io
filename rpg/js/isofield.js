@@ -1935,6 +1935,10 @@
       var bx = sh.pos.x - bw / 2, by = sh.pos.y - sh.hpx - bh - 8;
       if (bx < 3) bx = 3; if (bx + bw > sc.w - 3) bx = sc.w - 3 - bw;
       if (by < 4) by = 4;
+      /* 오른쪽 위 곁지도·안내판과 겹치면 표지 아래로 내린다 */
+      if (sh.it.far && by < sc.h * 0.42 && bx + bw > sc.w * 0.55) {
+        by = Math.min(Math.max(4, sc.h - bh - 6), sh.pos.y + 10);
+      }
       var hit = false;
       for (var bI = 0; bI < boxes.length; bI++) {
         var b0 = boxes[bI];
