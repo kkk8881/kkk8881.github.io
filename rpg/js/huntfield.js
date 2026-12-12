@@ -114,23 +114,56 @@
 
     var sp = savedPos() || { x: W * 0.5, y: 8 };
     var town = window.tmIsTown && tmIsTown(region);
-    /* 마을 앞 들판: 성벽과 성문, 검문소 */
+    /* 마을 앞 들판: 울타리·성벽과 관문, 검문소 */
     if (town) {
-      actors.push({ kind: 'build', build: { type: 'wall', len: W * 0.36, h: 2.4, axis: 'x' }, x: 1, y: 0.6, dir: 1 });
-      actors.push({ kind: 'build', build: { type: 'wall', len: W * 0.36, h: 2.4, axis: 'x' }, x: W * 0.64, y: 0.6, dir: 1 });
-      actors.push({ kind: 'build', build: { type: 'gate', seed: 2 }, x: W * 0.5, y: 0.9, dir: 1 });
+      var ST = (window.rtPlaceStyle && rtPlaceStyle(region)) || null;
+      var fare = ST ? ST.fare : 'hostile';
+      var gArt = (ST && ST.gate) || 'gate';
+      var gSpan = { gate: 8.6, elf_gate: 9.2, dwarf_gate: 9.4, pirate_gate: 9.0, bone_gate: 9.2, free_gate: 9.4 }[gArt] || 8.6;
+      var gh = gSpan * 0.78 / 2 - .35, gx = W * 0.5;
+      var GWORD = ({ gate: '성문', elf_gate: '숲 관문', dwarf_gate: '산문', pirate_gate: '항구 관문', bone_gate: '부락 대문', free_gate: '열린문' })[gArt] || '성문';
+      var wallStyle = ST ? ST.walls : 'stone';
+      if (wallStyle === 'stone' || wallStyle === 'wood') {
+        var wtex = wallStyle === 'wood' ? 'plank' : '';
+        actors.push({ kind: 'build', build: { type: 'wall', len: (gx - gh) - 1, h: 2.4, axis: 'x', tex: wtex }, x: 1, y: 0.7, dir: 1 });
+        actors.push({ kind: 'build', build: { type: 'wall', len: (W - 1) - (gx + gh), h: 2.4, axis: 'x', tex: wtex }, x: gx + gh, y: 0.7, dir: 1 });
+      } else if (wallStyle === 'tree') {
+        for (var wt = 0; wt < 16; wt++) {
+          var wx = 1 + wt * (W - 2) / 15;
+          if (Math.abs(wx - gx) < gh + 1) continue;
+          actors.push({ kind: 'tree', src: wt % 3 === 0 ? 'img/iso/tree-pine.png' : 'img/iso/tree-oak.png', x: wx, y: 0.8 + R() * 1.2, h: 4.4 + R() * 2.6, dir: 1, a: .96 });
+        }
+      } else if (wallStyle === 'none') {
+        for (var wr = 0; wr < 8; wr++) {
+          var wrx = 1 + wr * (W - 2) / 7;
+          if (Math.abs(wrx - gx) < gh + 1) continue;
+          actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: wrx, y: 0.9 + R() * 1.4, h: 1 + R() * 1.2, dir: 1, a: .95 });
+        }
+      }
+      actors.push({ kind: 'build', build: { type: 'gate', art: gArt, seed: 2 }, x: gx, y: 0.7, dir: 1 });
       items.push({
-        key: 'gate', kind: 'gate', x: W * 0.5, y: 2.4, stand: 1.9, label: '성문', sub: '마을로 들어간다',
+        key: 'gate', kind: 'gate', x: gx, y: 2.4, stand: 1.9, label: GWORD,
+        sub: fare === 'free' ? '모든 종족이 드나든다' : (ST && ST.style === 'monster' ? '마물의 부락으로 들어간다' : '경비병의 검문을 받고 들어간다'),
         tone: '#f0d8a4', mini: false
       });
-      items.push({
-        key: 'check', kind: 'check', x: W * 0.5 + 3.2, y: 5.2, stand: 1.8, label: '검문소',
-        sub: '경비병이 길을 막는다', tone: '#f2c8a0', mini: false
-      });
-      actors.push({ kind: 'npc', src: 'img/npc/npc-guard.png', x: W * 0.5 + 3.4, y: 6.1, h: 1.8, dir: -1, wander: .8, speed: .25, moving: 0, phase: 0, home: { x: W * 0.5 + 3.4, y: 6.1 } });
-      actors.push({ kind: 'npc', src: 'img/npc/npc-guard.png', x: W * 0.5 + 4.6, y: 5.0, h: 1.8, dir: -1, wander: .6, speed: .2, moving: 0, phase: 0, home: { x: W * 0.5 + 4.6, y: 5.0 } });
-      actors.push({ kind: 'build', build: { type: 'signpost' }, x: W * 0.5 - 2.4, y: 3.4, dir: 1 });
+      var GS = (ST && ST.guardSrc) || 'img/npc/npc-guard.png';
+      if (fare !== 'free') {
+        items.push({
+          key: 'check', kind: 'check', x: gx + 3.2, y: 5.2, stand: 1.8, label: '검문소',
+          sub: '경비병이 길을 막는다', tone: '#f2c8a0', mini: false
+        });
+        actors.push({ kind: 'npc', src: GS, x: gx + 3.4, y: 6.1, h: 1.8, dir: -1, wander: .8, speed: .25, moving: 0, phase: 0, home: { x: gx + 3.4, y: 6.1 } });
+        actors.push({ kind: 'npc', src: GS, x: gx + 4.6, y: 5.0, h: 1.8, dir: -1, wander: .6, speed: .2, moving: 0, phase: 0, home: { x: gx + 4.6, y: 5.0 } });
+      } else {
+        actors.push({ kind: 'npc', src: GS, x: gx + 3.0, y: 4.6, h: 1.8, dir: -1, wander: 1.4, speed: .35, moving: 0, phase: 0, home: { x: gx + 3.0, y: 4.6 } });
+        items.push({
+          key: 'welcome', kind: 'gate', x: gx + 2.4, y: 4.2, stand: 1.6, label: '열린 손 표지',
+          sub: '모든 종족 출입 자유', tone: '#cfe8dc', mini: false
+        });
+      }
+      actors.push({ kind: 'build', build: { type: 'signpost' }, x: gx - 2.4, y: 3.4, dir: 1 });
       spawnEvent(W, H, items, actors, R);
+      spawnRaid(W, H, items, actors, R, ST, fare);
     } else {
       actors.push({ kind: 'build', build: { type: 'signpost' }, x: W * 0.5 - 2.2, y: 4.2, dir: 1 });
       spawnEvent(W, H, items, actors, R);
@@ -192,6 +225,88 @@
     }
   }
   function rng2(s) { var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 2147483647; if (!x) x = 7; return function () { x = x * 16807 % 2147483647; return (x - 1) / 2147483646; }; }
+
+  /* ── 마을 앞 습격: 몬스터가 몰려오고 경비병이 달려 나가 진압한다 ──
+     관문 밖 길목에서 창과 이빨이 부딪치는 자리를 세운다. 그 자리를
+     짚으면 경비병 편에 붙어 함께 싸우거나, 몬스터 편에 설 수 있다. */
+  function spawnRaid(W, H, items, actors, R, ST, fare) {
+    if (fare === 'free') return;
+    var hour = (G && G.hour !== undefined) ? G.hour : 12;
+    if (hour < 6 || hour >= 22) return;
+    var rr = rng2('raid|' + G.place + '|' + G.day);
+    if (rr() > .78) return;
+    var gx = W * 0.5, side = rr() < .5 ? -1 : 1;
+    var cx2 = gx + side * (5 + rr() * 5), cy2 = 8 + rr() * 5;
+    var mobPool = ((REG[G.place] && REG[G.place].mobs) || ['wolf']).filter(function (id) { return MON[id] && !/human|bandit|guard/i.test(id); });
+    if (!mobPool.length) mobPool = ['wolf'];
+    var lead = mobPool[Math.floor(rr() * mobPool.length)];
+    var GS = (ST && ST.guardSrc) || 'img/npc/npc-guard.png';
+    var GW = (ST && ST.guardName) || '마을 경비병';
+    var an = ['r1', 'r2', 'r3'];
+    for (var i = 0; i < 3; i++) {
+      actors.push({
+        kind: 'npc', src: figOf(lead), x: cx2 + (i - 1) * 1.3, y: cy2 + 4.6 + (i % 2) * .8, h: (CRE_H[artOf(lead)] || 1.6) * 1.1,
+        dir: 1, wander: 0, speed: .9, moving: 1, phase: i, raid: 1,
+        tx: cx2 + (i - 1) * 1.1, ty: cy2 + .8 + (i % 2) * .5
+      });
+    }
+    for (var j = 0; j < 2; j++) {
+      actors.push({
+        kind: 'npc', src: GS, x: gx + (j ? 1.6 : -1.4), y: 4.4 + j * .9, h: 1.8,
+        dir: 1, wander: 0, speed: 1.1, moving: 1, phase: j + 2, raid: 1,
+        tx: cx2 + (j ? 1.4 : -1.0), ty: cy2 + 2.0 + j * .6
+      });
+    }
+    items.push({
+      key: 'raid', kind: 'raid', x: cx2, y: cy2 + 1.6, stand: 2.0, label: '경비병이 진압 중',
+      sub: nameOf(lead) + ' 무리가 마을로 몰려왔다', tone: '#ffc48a', miniCol: 'rgba(255,140,60,.98)',
+      w: 1, d: 1, raidLead: lead, guardSpr: GS, guardWord: GW, W: W
+    });
+    actors.push({ kind: 'build', build: { type: 'signpost' }, x: cx2 - 2.0, y: cy2 - 1.4, dir: 1 });
+  }
+
+  /* 습격 표식에 붙는다 */
+  function raidOpen(it) {
+    var lead = (it && it.raidLead) || 'wolf';
+    modal('<h3>마을 앞 전투</h3><p class="lead">' + esc(nameOf(lead)) + ' 무리가 관문으로 몰려오고, ' + esc((it && it.guardWord) || '경비병') + '들이 창을 들고 달려 나갔다.<br>이빨과 창이 부딪치는 소리가 길게 이어진다.<br>어느 편에 붙을 것인가.</p>' +
+      '<div class="grid2 mt10"><button class="btn gold" onclick="closeModal();ACT.hfRaidSide(\'guard\')">경비병 편에 붙는다</button>' +
+      '<button class="btn ember" onclick="closeModal();ACT.hfRaidSide(\'mob\')">몬스터 편에 붙는다</button></div>' +
+      '<button class="btn ghost wide mt8" onclick="closeModal();ACT.hfRaidSide(\'pass\')">지나친다</button>');
+  }
+  ACT.hfRaidSide = function (side) {
+    if (side === 'pass') { toast('몰려오는 무리를 비켜 지나갔다'); return; }
+    var it = findItem('raid');
+    var lead = (it && it.raidLead) || 'wolf';
+    var GS = (it && it.guardSpr) || 'img/npc/npc-guard.png';
+    var GW = (it && it.guardWord) || '마을 경비병';
+    try {
+      if (side === 'guard') {
+        startBattle(lead, { back: UI.view === 'region' ? 'region' : 'hunt', raidSide: 'guard' });
+        if (UI.battle) {
+          UI.battle.foe.name = nameOf(lead) + ' 무리';
+          UI.battle.raidSide = 'guard';
+          UI.battle.allies.push({ kind: 'guest', id: 'rg1', name: GW, hp: 54, maxHp: 54, atk: 12, def: 5, fig: GS });
+          UI.battle.allies.push({ kind: 'guest', id: 'rg2', name: GW, hp: 54, maxHp: 54, atk: 12, def: 5, fig: GS });
+        }
+      } else {
+        startBattle('guard', { back: UI.view === 'region' ? 'region' : 'hunt', raidSide: 'mob' });
+        if (UI.battle) {
+          UI.battle.foe.name = '마을 경비병 무리';
+          UI.battle.foe.art = 'human';
+          UI.battle.raidSide = 'mob';
+          UI.battle.allies.push({ kind: 'guest', id: 'rm1', name: nameOf(lead), hp: 46, maxHp: 46, atk: 11, def: 3, fig: figOf(lead) });
+          UI.battle.allies.push({ kind: 'guest', id: 'rm2', name: nameOf(lead), hp: 46, maxHp: 46, atk: 11, def: 3, fig: figOf(lead) });
+        }
+      }
+    } catch (e) { toast('전투가 붙었다'); }
+  };
+  function clearRaid(win) {
+    var sc = ISO.scene(); if (!sc) return;
+    for (var i = sc.items.length - 1; i >= 0; i--) if (sc.items[i].kind === 'raid') sc.items.splice(i, 1);
+    for (var j = sc.actors.length - 1; j >= 0; j--) if (sc.actors[j].raid) sc.actors.splice(j, 1);
+    if (win && window.ISO) { try { ISO.burst(sc.party.x, sc.party.y - 1, win === 'guard' ? '#ffd9a0' : '#c86a4a', 14); } catch (e) { } }
+  }
+  window.hfClearRaid = clearRaid;
   function hfMean() { return UI.hfMean || 'walk'; }
 
   /* ── 화면 ─────────────────────────────────────── */
@@ -224,7 +339,7 @@
       mode: 'field', region: region, w: d.W, h: d.H,
       start: d.start, items: d.items, actors: d.actors, water: d.water,
       night: night, dusk: light === 'dusk', light: light, weather: G.weather, clock: 1, speed: 2.7,
-      marks: d.items.filter(function (i) { return i.kind === 'gate' || i.kind === 'check' || i.kind === 'battle'; })
+      marks: d.items.filter(function (i) { return i.kind === 'gate' || i.kind === 'check' || i.kind === 'battle' || i.kind === 'raid'; })
         .map(function (i) {
           return { x: i.x, y: i.y, t: i.kind === 'gate' ? 'gate' : i.kind === 'check' ? 'check' : 'battle', label: i.label };
         }),
@@ -234,10 +349,27 @@
       onItem: function (it) { arriveAt(it); },
       onGround: function (x, y) { storePos(x, y); },
       onArrive: function (x, y) { storePos(x, y); },
-      onTick: function (s) {
+      onTick: function (s, dt) {
         for (var i = 0; i < s.items.length; i++) {
           var it2 = s.items[i];
           if (it2.follow) { it2.x = it2.follow.x; it2.y = it2.follow.y; }
+        }
+        /* 습격: 몬스터는 관문으로, 경비병은 몬스터에게 달려간다 */
+        for (var k = 0; k < s.actors.length; k++) {
+          var a = s.actors[k];
+          if (!a.raid || a.tx == null) continue;
+          var dx2 = a.tx - a.x, dy2 = a.ty - a.y, d2 = Math.hypot(dx2, dy2);
+          if (d2 > 1.1) {
+            var sp2 = (a.speed || .9) * dt;
+            a.x += dx2 / d2 * Math.min(d2, sp2); a.y += dy2 / d2 * Math.min(d2, sp2);
+            a.moving = 1; a.dir = (dx2 - dy2) < 0 ? -1 : 1;
+            a.phase = (a.phase || 0) + dt * 7;
+          } else {
+            a.moving = 0; a.phase = (a.phase || 0) + dt * 9;
+            if (Math.random() < dt * 2.2) {
+              try { ISO.burst(a.x, a.y, Math.random() < .5 ? '#ffcf8a' : '#d86a4a', 3); } catch (e) { }
+            }
+          }
         }
       }
     });
@@ -339,6 +471,7 @@
       if (it.kind === 'gate') it.paint = function () { };
       else if (it.kind === 'check') it.paint = paintCheck;
       else if (it.kind === 'battle') it.paint = paintBattle;
+      else if (it.kind === 'raid') it.paint = paintRaid;
       else if (it.kind === 'convoy') it.paint = paintConvoy;
     });
   }
@@ -375,6 +508,41 @@
       g.beginPath(); g.arc(pos.x + Math.sin(sc.t + k) * S * .2, cy - ph * S * 1.8, S * (.2 + ph * .45), 0, 6.2832); g.fill();
     }
   }
+  /* 습격 표식: 붉은 테두리에 뿔 달린 해골 */
+  function paintRaid(g, sc, it, pos) {
+    var S = window.ISO ? ISO.scale() : 24;
+    var pulse = 0.5 + 0.5 * Math.sin(sc.t * 3.4);
+    var gr = g.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, S * 2.1);
+    gr.addColorStop(0, 'rgba(214,70,50,' + (0.32 + pulse * 0.18) + ')');
+    gr.addColorStop(1, 'rgba(200,60,40,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(pos.x, pos.y, S * 2.1, S * 2.1 * .55, 0, 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(255,120,90,' + (0.55 + pulse * .35) + ')'; g.lineWidth = Math.max(1.6, S * .07);
+    g.beginPath(); g.ellipse(pos.x, pos.y, S * (1.1 + pulse * .4), S * (.5 + pulse * .18), 0, 0, 6.2832); g.stroke();
+    var cy = pos.y - S * 2.0;
+    g.save();
+    g.translate(pos.x, cy);
+    g.fillStyle = 'rgba(22,12,9,.9)';
+    g.beginPath(); g.arc(0, 0, S * .68, 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(255,150,110,.95)'; g.lineWidth = Math.max(1.6, S * .07); g.stroke();
+    /* 뿔 */
+    g.fillStyle = '#efe2c2';
+    g.beginPath(); g.moveTo(-S * .56, -S * .34); g.lineTo(-S * .82, -S * .92); g.lineTo(-S * .26, -S * .56); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(S * .56, -S * .34); g.lineTo(S * .82, -S * .92); g.lineTo(S * .26, -S * .56); g.closePath(); g.fill();
+    /* 해골 얼굴 */
+    g.fillStyle = '#f2e4c6';
+    g.beginPath(); g.ellipse(0, -S * .05, S * .34, S * .38, 0, 0, 6.2832); g.fill();
+    g.fillStyle = '#2a1a12';
+    g.beginPath(); g.arc(-S * .13, -S * .1, S * .09, 0, 6.2832); g.fill();
+    g.beginPath(); g.arc(S * .13, -S * .1, S * .09, 0, 6.2832); g.fill();
+    g.fillRect(-S * .08, S * .12, S * .16, S * .1);
+    g.restore();
+    for (var k = 0; k < 3; k++) {
+      var ph = (sc.t * .55 + k / 3) % 1;
+      g.fillStyle = 'rgba(150,80,60,' + (0.16 * (1 - ph)) + ')';
+      g.beginPath(); g.arc(pos.x + Math.sin(sc.t + k) * S * .22, cy - ph * S * 1.9, S * (.2 + ph * .5), 0, 6.2832); g.fill();
+    }
+  }
   function paintCheck(g, sc, it, pos) {
     var S = window.ISO ? ISO.scale() : 24;
     g.fillStyle = 'rgba(14,10,6,.24)';
@@ -399,14 +567,10 @@
 
   function arriveAt(it) {
     if (!it) return;
-    if (it.kind === 'gate') {
-      modal('<h3>성문 앞</h3><p class="lead">성문이 열려 있다. 안으로 걸어 들어가면 마을이 이어진다.</p>' +
-        '<div class="grid2 mt10"><button class="btn gold" onclick="closeModal();ACT.hfEnterTown()">마을로 들어간다</button>' +
-        '<button class="btn ghost" onclick="closeModal()">돌아선다</button></div>');
-      return;
-    }
+    if (it.kind === 'gate') { hfGateOpen(); return; }
     if (it.kind === 'check') { checkpointOpen(); return; }
     if (it.kind === 'battle') { battleChoice(it); return; }
+    if (it.kind === 'raid') { raidOpen(it); return; }
     if (it.kind === 'convoy') { convoyOpen(); return; }
     if (it.kind === 'bounty') { if (window.bountyMeet) bountyMeet(it.id); return; }
     if (it.kind === 'secret') { if (window.ACT.secretOpen) ACT.secretOpen(it); return; }
@@ -492,28 +656,105 @@
     modal('<h3>' + es(it.label || '나그네') + '</h3><button class="btn gold wide mt10" onclick="closeModal()">알겠다</button>');
   }
 
+  /* ── 관문: 짚어 걸어가면 검문을 받고 마을로 들어간다 ───────── */
+  function hfGateOpen() {
+    var ST = (window.rtPlaceStyle && rtPlaceStyle(G.place)) || null;
+    var fare = ST ? ST.fare : 'hostile';
+    var gword = ST ? ({ gate: '성문', elf_gate: '숲 관문', dwarf_gate: '산문', pirate_gate: '항구 관문', bone_gate: '부락 대문', free_gate: '열린문' }[ST.gate] || '성문') : '성문';
+    var passed = G.flags['pass|' + G.place + '|' + G.day];
+    var mon = !!(G.monster);
+    if (ST && ST.style === 'monster') {
+      if (mon) {
+        modal('<h3>' + esc(gword) + ' 앞</h3><p class="lead">파수꾼이 뼈 창을 세웠다가, 네 냄새를 맡고 비켜선다.<br>“……같은 부락 것이군. 들어가라.”</p>' +
+          '<button class="btn gold wide mt10" onclick="closeModal();ACT.hfEnterTown()">부락으로 들어간다</button>');
+      } else {
+        modal('<h3>' + esc(gword) + ' 앞 · 파수꾼</h3><p class="lead">해골을 꿴 창이 길을 막는다. 파수꾼이 낮게 웃는다.<br>“사람 냄새가 나는군. 무엇을 가지러 왔나.”</p>' +
+          '<div class="small">부락의 파수꾼은 힘을 보이거나 값을 내면 길을 비켜 준다.</div>' +
+          '<div class="grid2 mt10">' +
+          '<button class="btn gold" onclick="closeModal();ACT.hfPass(\'monfee\',' + (4 + (G.level || 1)) + ')">값을 낸다 · ' + (4 + (G.level || 1)) + '금화</button>' +
+          '<button class="btn" onclick="closeModal();ACT.hfPass(\'monfight\',0)">힘을 보인다</button>' +
+          '<button class="btn ghost" onclick="closeModal();ACT.hfPass(\'montalk\',0)">말로 설득한다</button>' +
+          '<button class="btn ghost" onclick="closeModal()">돌아선다</button></div>');
+      }
+      return;
+    }
+    if (fare === 'free') {
+      modal('<h3>' + esc(gword) + ' 앞</h3><p class="lead">문에는 어느 왕국 깃발도 없다. 대신 열린 손을 새긴 나무패가 걸려 있다.<br>경비대가 고개를 끄덕인다.<br>“종족은 묻지 않소. 무기만 들고 다투지 마시오.”</p>' +
+        '<div class="small">자유 도시 연방 · 모든 종족과 몬스터의 출입이 허락된 땅이다.</div>' +
+        '<button class="btn gold wide mt10" onclick="closeModal();ACT.hfEnterTown()">' + esc(gword) + '을 지나 들어간다</button>');
+      return;
+    }
+    if (mon) {
+      modal('<h3>' + esc(gword) + ' 앞 · 경비병</h3><p class="lead">창끝이 일제히 너를 향한다. 경비병이 뒤로 물러서며 소리친다.<br>“몬스터다! 문을 닫아라!”<br>이 마을은 너 같은 것을 들이지 않는다.</p>' +
+        '<div class="grid2 mt10">' +
+        '<button class="btn gold" onclick="closeModal();ACT.hfMonHide()">모습을 감추고 몰래 들어간다</button>' +
+        '<button class="btn ember" onclick="closeModal();ACT.hfMonFight()">경비병을 밀어붙인다</button></div>' +
+        '<button class="btn ghost wide mt8" onclick="closeModal()">물러난다</button>');
+      return;
+    }
+    if (passed) {
+      modal('<h3>' + esc(gword) + ' 앞</h3><p class="lead">경비병이 손을 흔든다. “오늘은 이미 확인했소. 들어가시오.”</p>' +
+        '<button class="btn gold wide mt10" onclick="closeModal();ACT.hfEnterTown()">마을로 들어간다</button>');
+      return;
+    }
+    checkpointOpen(function () { ACT.hfEnterTown(); }, gword);
+  }
+  ACT.hfMonHide = function () {
+    var p = 0.32 + ((G.moral && G.moral.good) || 0) * 0.003;
+    if (Math.random() < p) { toast('낮은 자세로 성벽 그늘을 지나 마을에 들었다'); ACT.hfEnterTown(); return; }
+    toast('경비병이 발소리를 들었다 · 창이 겨눠진다');
+    G.flags.wanted = 1;
+    try { if (window.moralInit) { var m = moralInit(); m.wanted = Math.min(5, m.wanted + 1); m.bounty = (m.bounty || 0) + 25; } } catch (e) { }
+    ACT.hfMonFight();
+  };
+  ACT.hfMonFight = function () {
+    try {
+      startBattle('guard', { back: UI.view === 'region' ? 'region' : 'hunt', raidSide: 'mob' });
+      if (UI.battle) {
+        UI.battle.foe.name = '마을 경비병 무리';
+        UI.battle.foe.art = 'human';
+        UI.battle.allies.push({ kind: 'guest', id: 'mk1', name: '내 무리', hp: 44, maxHp: 44, atk: 10, def: 3, fig: figOf(MON && G.monster && G.monster.art ? G.monster.art : 'goblin') });
+      }
+      G.flags.wanted = 1;
+      try { addRep(placeRepKey(), -4); } catch (e) { }
+    } catch (e) { toast('경비병과 부딪쳤다'); }
+  };
+
   /* ── 검문소 ───────────────────────────────── */
   ACT.hfCheckOpen = function () { checkpointOpen(); };
   ACT.hfBattleTest = function () { battleChoice({}); };
   ACT.hfConvoyTest = function () { convoyOpen(); };
   ACT.hfEnterTown = function () {
     UI.tmEntry = 'gate';
+    UI.tmPos = UI.tmPos || {};
     go('region');
   };
-  function checkpointOpen() {
+  function passOn() {
+    var f = UI.hfPassNext; UI.hfPassNext = null;
+    if (f) { try { f(); } catch (e) { ACT.hfEnterTown(); } return; }
+    ACT.hfEnterTown();
+  }
+  window.hfPassOn = passOn;
+  function checkpointOpen(after, gword) {
     var key = 'pass|' + G.place + '|' + G.day;
     var wanted = (G.moral && G.moral.wanted) || 0;
     var fee = 3 + Math.round((G.level || 1) * 1.1);
     var claimed = wanted > 0;
+    var ST = (window.rtPlaceStyle && rtPlaceStyle(G.place)) || null;
+    var word = gword || '검문소';
+    UI.hfPassNext = after || null;
+    if (G.monster) { /* 몬스터는 검문에서 곧바로 제지된다 */ hfGateOpen(); return; }
     if (G.flags[key]) {
-      modal('<h3>검문소</h3><p class="lead">“오늘은 이미 확인했소. 지나가시오.”</p>' +
-        '<button class="btn gold wide mt10" onclick="closeModal()">지나간다</button>');
+      modal('<h3>' + esc(word) + '</h3><p class="lead">“오늘은 이미 확인했소. 지나가시오.”</p>' +
+        '<button class="btn gold wide mt10" onclick="closeModal();ACT.hfEnterTown()">마을로 들어간다</button>');
       return;
     }
     if (claimed) fee = fee * 3;
-    modal('<h3>검문소</h3>' +
-      '<p class="lead">“잠깐. 어디서 와서 어디로 가는 거요?”<br>경비병 둘이 창을 세우고 길을 막았다.</p>' +
+    var who = (ST && ST.guardName) || '경비병';
+    modal('<h3>' + esc(word) + '</h3>' +
+      '<p class="lead">“잠깐. 어디서 와서 어디로 가는 거요?”<br>' + esc(who) + ' 둘이 창을 세우고 길을 막았다.</p>' +
       (claimed ? '<div class="warnbox mt8">수배 중인 얼굴이다 · 통행료 ' + fee + '금화를 요구한다</div>' : '<div class="small">통행료 ' + fee + '금화를 요구한다.</div>') +
+      (ST ? '<div class="small">' + esc(ST.name) + ' · ' + (ST.fare === 'wary' ? '이종족에게는 눈이 날카롭다' : '문이 좁다') + '</div>' : '') +
       '<div class="grid2 mt10">' +
       '<button class="btn gold" onclick="closeModal();ACT.hfPass(\'fee\',' + fee + ')">통행료를 낸다</button>' +
       '<button class="btn" onclick="closeModal();ACT.hfPass(\'id\',0)">신분을 밝힌다</button>' +
@@ -528,27 +769,45 @@
     if (how === 'fee') {
       if (G.gold < fee) { toast('돈이 모자란다 · ' + fee + '금화'); return; }
       gold(-fee); G.flags[key] = 1;
-      toast('통행료 ' + fee + '금화를 냈다 · 길이 열렸다');
-      render(); return;
+      toast('통행료 ' + fee + '금화를 냈다 · ' + '길이 열렸다');
+      passOn(); return;
+    }
+    if (how === 'monfee') {
+      if (G.gold < fee) { toast('값이 모자란다 · ' + fee + '금화'); return; }
+      gold(-fee); G.flags[key] = 1;
+      toast('값을 냈다 · 파수꾼이 문을 비켜 준다');
+      passOn(); return;
+    }
+    if (how === 'montalk') {
+      var pm = .3 + ((G.moral && G.moral.good) || 0) * .003;
+      if (Math.random() < pm) { G.flags[key] = 1; toast('말이 통했다 · 파수꾼이 어깨를 으쓱한다'); passOn(); return; }
+      toast('“말은 필요 없다. 힘을 보여라.”');
+      return;
+    }
+    if (how === 'monfight') {
+      G.flags[key] = 1;
+      toast('힘을 보였다 · 파수꾼이 길을 비켜 준다');
+      try { gold(6); } catch (e) { }
+      passOn(); return;
     }
     if (how === 'bribe') {
       if (G.gold < fee) { toast('돈이 모자란다'); return; }
       gold(-fee); G.flags[key] = 1;
       try { addRep(placeRepKey(), -1); } catch (e) { }
       toast('슬쩍 건넸다 · 아무도 눈치채지 못했다');
-      render(); return;
+      passOn(); return;
     }
     if (how === 'id') {
       if (bg === 'soldier' || bg === 'lord' || bg === 'knight') {
         G.flags[key] = 1;
-        toast('신분증을 보였다 · 경비병이 길을 빼주었다'); render(); return;
+        toast('신분증을 보였다 · 경비병이 길을 빼주었다'); passOn(); return;
       }
       toast('“근거가 안 되는구려.” 쑤시로 걷힐 것 같지 않다');
       return;
     }
     if (how === 'talk') {
       var p = 0.32 + ((G.moral && G.moral.good) || 0) * 0.004 + (window.jobHas && jobHas('사람') ? .1 : 0);
-      if (Math.random() < p) { G.flags[key] = 1; toast('말이 통했다 · 오늘은 그냥 보내준다'); render(); return; }
+      if (Math.random() < p) { G.flags[key] = 1; toast('말이 통했다 · 오늘은 그냥 보내준다'); passOn(); return; }
       toast('경비병이 고개를 갖는다 · “아니오.”');
       return;
     }
@@ -556,6 +815,7 @@
       try {
         startBattle('bandit', { back: 'hunt' });
         if (UI.battle && UI.battle.foe) { UI.battle.foe.name = '성문 경비병 무리'; }
+        if (UI.battle) UI.battle.passKey = key;
         if (window.moralInit) { var m = moralInit(); m.wanted = Math.min(5, m.wanted + 1); m.bounty = (m.bounty || 0) + 20; }
         G.flags.wanted = 1;
         try { addRep(placeRepKey(), -3); } catch (e) { }
@@ -609,7 +869,27 @@
       }
       B.sideChoice = null;
     }
-    return oldBEnd.apply(this, arguments);
+    var r = oldBEnd.apply(this, arguments);
+    var B2 = UI.battle;
+    if (B2 && B2.raidSide && G.hp > 0) {
+      if (B2.raidSide === 'guard') {
+        gold(38); try { addRep(placeRepKey(), 3); } catch (e) { }
+        toast('경비병과 함께 습격을 막았다 · 사례 38금화 · 평판이 올랐다');
+      } else {
+        gold(52);
+        try { if (window.moralInit) { var m2 = moralInit(); m2.wanted = Math.min(5, m2.wanted + 2); m2.bounty = (m2.bounty || 0) + 34; } } catch (e) { }
+        G.flags.wanted = 1;
+        try { addRep(placeRepKey(), -4); } catch (e) { }
+        toast('몬스터와 함께 경비병을 밀었다 · 52금화 · 수배가 올랐다');
+      }
+      clearRaid(B2.raidSide);
+      B2.raidSide = null;
+    }
+    if (B2 && B2.passKey && G.hp > 0) {
+      G.flags[B2.passKey] = 1;
+      B2.passKey = null;
+    }
+    return r;
   };
 
   /* ── 죄수 호송 ─────────────────────────────── */

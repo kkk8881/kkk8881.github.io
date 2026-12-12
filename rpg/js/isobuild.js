@@ -87,7 +87,19 @@
     rack: { f: 'rack.webp', span: 2.2 },
     rock_a: { f: 'rock_a.webp' }, rock_b: { f: 'rock_b.webp' },
     rock_ore: { f: 'rock_ore.webp' }, rock_crystal: { f: 'rock_crystal.webp' },
-    wallseg: { f: 'wallseg.webp' }
+    wallseg: { f: 'wallseg.webp' },
+    /* ── 종족별 마을 ── */
+    elf_house: { f: 'elf_house.webp', k: .92 }, elf_shrine: { f: 'elf_shrine.webp', span: 6.2, k: 1 },
+    elf_gate: { f: 'elf_gate.webp', k: .78, span: 9.2, k: 1 }, elf_lamp: { f: 'elf_lamp.webp', span: 1.9 },
+    dwarf_hall: { f: 'dwarf_hall.webp', k: .88 }, dwarf_forge: { f: 'dwarf_forge.webp', k: .9 },
+    dwarf_gate: { f: 'dwarf_gate.webp', k: .78, span: 9.4 }, dwarf_house: { f: 'dwarf_house.webp', k: .92 },
+    pirate_tavern: { f: 'pirate_tavern.webp', k: .92 }, pirate_ship: { f: 'pirate_ship.webp', span: 12.5, k: 1 },
+    pirate_gate: { f: 'pirate_gate.webp', k: .78, span: 9.0, k: 1 },
+    orc_hut: { f: 'orc_hut.webp', k: .9 }, orc_bonfire: { f: 'orc_bonfire.webp', span: 3.6 },
+    orc_totem: { f: 'orc_totem.webp', span: 2.6 },
+    bone_hut: { f: 'bone_hut.webp', k: .9 }, skull_totem: { f: 'skull_totem.webp', span: 2.8 },
+    bone_gate: { f: 'bone_gate.webp', k: .78, span: 9.2, k: 1 }, monster_pit: { f: 'monster_pit.webp', span: 7.6 },
+    free_gate: { f: 'free_gate.webp', k: .78, span: 9.4, k: 1 }
   };
   function townImg(t) {
     var e = TOWN[t]; if (!e) return null;

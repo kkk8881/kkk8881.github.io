@@ -77,6 +77,7 @@
   anchor('seolsan', .50, .18); anchor('hanrim', .845, .38); anchor('seoho', .40, .81);
   anchor('falk', .12, .25); anchor('garen', .58, .51); anchor('yorn', .76, .16);
    anchor('lion', .915, .79); anchor('os', .475, .68);
+  anchor('jayu', .455, .50); anchor('geomun', .105, .695);
 
   function natOf(id) { return window.NAT ? NAT.style(id) : { name: id, c1: '#4a4a5a', c2: '#c9a227', emblem: 'shield' }; }
   function natName(id) { var s = natOf(id); return s && s.name ? s.name : id; }
@@ -177,9 +178,12 @@
   function addRegion(o) { BIG.push(o); BYID[o.id] = o; }
 
   var OLD_NAMES = {};
-  var OLD_TERR = { village: 'plains', forest: 'forest', tomb: 'ruin', port: 'coast', canyon: 'mount', peaks: 'snow', lake: 'lake', swamp: 'swamp', coast: 'coast', ruins: 'ruin', fortress: 'mount', capital: 'plains', plains: 'steppe', temple: 'ash', tower: 'ruin', domain: 'plains' };
-  var OLD_LV = { village: 1, forest: 3, tomb: 18, port: 6, canyon: 9, peaks: 16, lake: 19, swamp: 12, coast: 13, ruins: 17, fortress: 21, capital: 10, plains: 24, temple: 27, tower: 22, domain: 1 };
-  var OLD_KIND = { village: 'village', forest: 'village', tomb: 'ruin', port: 'port', canyon: 'mine', peaks: 'monastery', lake: 'village', swamp: 'village', coast: 'village', ruins: 'ruin', fortress: 'fort', capital: 'town', plains: 'village', temple: 'temple', tower: 'ruin', domain: 'village' };
+  var OLD_TERR = { village: 'plains', forest: 'forest', tomb: 'ruin', port: 'coast', canyon: 'mount', peaks: 'snow', lake: 'lake', swamp: 'swamp', coast: 'coast', ruins: 'ruin', fortress: 'mount', capital: 'plains', plains: 'steppe', temple: 'ash', tower: 'ruin', domain: 'plains',
+    elfhame: 'forest', dwarfhome: 'mount', piratecove: 'coast', orccamp: 'steppe', monstertown: 'swamp', freecity: 'plains' };
+  var OLD_LV = { village: 1, forest: 3, tomb: 18, port: 6, canyon: 9, peaks: 16, lake: 19, swamp: 12, coast: 13, ruins: 17, fortress: 21, capital: 10, plains: 24, temple: 27, tower: 22, domain: 1,
+    elfhame: 4, dwarfhome: 9, piratecove: 12, orccamp: 7, monstertown: 6, freecity: 8 };
+  var OLD_KIND = { village: 'village', forest: 'village', tomb: 'ruin', port: 'port', canyon: 'mine', peaks: 'monastery', lake: 'village', swamp: 'village', coast: 'village', ruins: 'ruin', fortress: 'fort', capital: 'town', plains: 'village', temple: 'temple', tower: 'ruin', domain: 'village',
+    elfhame: 'village', dwarfhome: 'town', piratecove: 'port', orccamp: 'village', monstertown: 'village', freecity: 'town' };
 
   var USED_NAMES = {};
   function playerOrigin() { return { x: BW / 2 - 90, y: BH / 2 - 40 }; }
@@ -865,7 +869,10 @@
         var pts = byNat[kid].map(function (r) { return { x: r.x, y: r.y }; });
         if (pts.length < 3) return;
         var hl = hull(pts);
-        s += '<polygon points="' + hl.map(function (p) { return r1(p.x) + ',' + r1(p.y); }).join(' ') + '" fill="none" stroke="#cbb98f" stroke-width="' + r1(1 * U) + '" stroke-dasharray="' + r1(4 * U) + ' ' + r1(7 * U) + '" opacity=".12"/>';
+        var spec = (kid === 'jayu' || kid === 'geomun');
+        var hp = hl.map(function (p) { return r1(p.x) + ',' + r1(p.y); }).join(' ');
+        if (spec) s += '<polygon points="' + hp + '" fill="' + (natOf(kid).c2 || '#cbb98f') + '" opacity=".075"/>';
+        s += '<polygon points="' + hp + '" fill="none" stroke="' + (spec ? (natOf(kid).c2 || '#cbb98f') : '#cbb98f') + '" stroke-width="' + r1((spec ? 1.6 : 1) * U) + '" stroke-dasharray="' + r1(4 * U) + ' ' + r1(7 * U) + '" opacity="' + (spec ? .38 : .12) + '"/>';
       });
     }
 
@@ -977,6 +984,15 @@
       if (lvl === 2 && z < .78) return;
       items.push({ id: r.id, x: r.x, y: r.y, txt: r.name, cls: isMe ? 'me' : (r.town ? 'town' : 'site'), pri: isMe ? 100 : (r.old ? 78 : (r.town ? (r.kind === 'town' || r.kind === 'port' ? 60 : 48) : 20)), w: r.name.length * 12.5 + 8, h: 17 });
     });
+    /* 나라 이름: 자유 도시 연방과 무법의 땅은 늘 지도에 적어 둔다 */
+    if (z < 3.2) {
+      [['jayu', '자유 도시 연방'], ['geomun', '무법의 땅']].forEach(function (n) {
+        var A = null;
+        for (var ai = 0; ai < NAT_ANCHORS.length; ai++) if (NAT_ANCHORS[ai].nation === n[0]) A = NAT_ANCHORS[ai];
+        if (!A) return;
+        items.push({ x: A.x, y: A.y - 70, txt: n[1], cls: 'nat', pri: 96, w: n[1].length * 15 + 12, h: 19, col: n[0] === 'jayu' ? '#a8e0cd' : '#d8a08a' });
+      });
+    }
     if (G.journey && G.journey.path && (UI.view === 'journey')) {
       var jj = G.journey;
       var f0 = BYID[jj.from], t0 = BYID[jj.to];
@@ -1013,6 +1029,7 @@
       used.push(box);
       var d = document.createElement('div');
       d.className = 'bmlbl ' + it.cls;
+      if (it.col) { d.style.color = it.col; d.style.opacity = '.94'; d.style.fontWeight = '700'; }
       d.style.left = box.x + 'px'; d.style.top = box.y + 'px';
       d.style.width = box.w + 'px';
       d.style.textAlign = 'center';
@@ -1205,7 +1222,7 @@
       var tip = document.getElementById('bmTip'); if (!tip) return;
       tip.innerHTML = '<b>' + es(known ? r.name : '이름을 모르는 땅') + '</b><span>' +
         (known ? t2.n + ' · 위험 ' + r.lv + '단계 · ' + ri(dist(me, r)) + '리' : '안개가 덮인 땅') + '</span>' +
-        '<em>' + (r.id === G.place ? '지금 있는 곳' : '여기까지 ' + dd + '일') + '</em>';
+        '<em>' + (r.id === G.place ? '지금 있는 곳' : '여기까지 ' + dd + '일') + (r.nation === 'jayu' ? ' · 몬스터도 들어간다' : '') + '</em>';
       var box = document.getElementById('bmMap') || document.getElementById('jvMap');
       var br = box.getBoundingClientRect();
       tip.style.left = cl(e.clientX - br.left + 14, 6, br.width - 190) + 'px';
@@ -1277,7 +1294,7 @@
     var me = BYID[G.place] || BYID.village;
     if (r.id === G.place) {
       modal('<div class="disc bmr"><div class="sechead"><span>지금 있는 곳</span></div><h3>' + es(r.name) + '</h3>' +
-        '<p class="lead">' + (TERRAIN[r.terr] || TERRAIN.plains).n + ' · 위험 ' + r.lv + '단계 · ' + natName(r.nation) + '</p>' +
+        '<p class="lead">' + (TERRAIN[r.terr] || TERRAIN.plains).n + ' · 위험 ' + r.lv + '단계 · ' + natName(r.nation) + (r.nation === 'jayu' ? ' · 모든 종족 출입 자유' : '') + '</p>' +
         '<div class="grid2 mt10"><button class="btn" onclick="closeModal();hfWalkTo()">이 지역 걷기</button>' +
         '<button class="btn ghost" onclick="closeModal()">닫기</button></div></div>');
       return;

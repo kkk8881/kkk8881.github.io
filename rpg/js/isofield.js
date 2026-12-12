@@ -470,12 +470,23 @@
           for (var py2 = ay; py2 < pv.y + pv.h; py2 += PT) {
             for (var px2 = ax; px2 < pv.x + pv.w; px2 += PT) {
               g.globalAlpha = 1;
-              var mir = (((Math.round(px2 / PT) + Math.round(py2 / PT)) % 2) + 2) % 2 === 0;
-              if (mir) {
-                g.save(); g.translate(px2 + PT / 2, py2 + PT / 2); g.scale(-1, 1);
-                g.drawImage(pim, -PT / 2, -PT / 2, PT + 0.1, PT + 0.1); g.restore();
-              } else {
-                g.drawImage(pim, px2, py2, PT + 0.1, PT + 0.1);
+              /* 돌 하나하나를 제각기 뒤집어 규칙적인 바둑판 무늬를 없앤다 */
+              var gi2 = Math.round(px2 / PT), gj2 = Math.round(py2 / PT);
+              var hv2 = (((gi2 * 73856093) ^ (gj2 * 19349663)) >>> 0);
+              var fx2 = (hv2 & 1) ? -1 : 1, fy2 = (hv2 & 2) ? -1 : 1;
+              var jx2 = ((hv2 >> 3) % 100) / 100 * PT * 0.06 - PT * 0.03;
+              var jy2 = ((hv2 >> 9) % 100) / 100 * PT * 0.06 - PT * 0.03;
+              g.save();
+              g.translate(px2 + PT / 2 + jx2, py2 + PT / 2 + jy2);
+              g.scale(fx2, fy2);
+              g.drawImage(pim, -PT / 2, -PT / 2, PT + 0.1, PT + 0.1);
+              g.restore();
+              if (hv2 % 7 === 0) {
+                g.fillStyle = 'rgba(24,18,10,.10)';
+                g.fillRect(px2, py2, PT + 0.1, PT + 0.1);
+              } else if (hv2 % 11 === 0) {
+                g.fillStyle = 'rgba(255,238,204,.07)';
+                g.fillRect(px2, py2, PT + 0.1, PT + 0.1);
               }
             }
           }
@@ -485,7 +496,7 @@
           g.fillRect(pv.x, pv.y, pv.w, pv.h);
         }
         /* 가장자리를 잔디에 부드럽게 폅는길: 이웃한 돌길에 붙은 변은 그냥 둔다 */
-        var F = 1.15;
+        var F = 2.2;
         function feather(x0, y0, x1, y1, rx, ry, rw, rh) {
           var lg = g.createLinearGradient(x0, y0, x1, y1);
           lg.addColorStop(0, 'rgba(' + gb + ',.92)');

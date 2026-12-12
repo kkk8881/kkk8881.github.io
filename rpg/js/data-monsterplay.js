@@ -250,6 +250,13 @@
     G.flags.monster = 1;
     if (window.peoplePrefetch) peoplePrefetch();
     G.hp = hpMax(); G.mp = mpMax();
-    enterStory('a1_01');
+    /* 몬스터는 사람 마을이 아니라 마물 부락에서 눈을 뜬다 */
+    var home = (window.MONSTER_HOME) || 'monstertown';
+    if (window.REG && REG[home]) G.place = home;
+    G.startPost = (REG[home] && REG[home].name) || '뼈울림 굴';
+    G.startBgName = G.startBgName || '몬스터';
+    try { unlockRegion(home); } catch (e) { }
+    if (window.autoSave) autoSave();
+    enterStory('mob_01');
   };
 })();

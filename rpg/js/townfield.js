@@ -33,33 +33,107 @@
     }
     var R = rngOf(hash('town|' + place));
     var W = 46, H = 42, cx = 23;
+    var ST = (window.rtPlaceStyle && rtPlaceStyle(place)) || null;
+    var style = ST ? ST.style : 'human';
+    var PAVE0 = ST && ST.paveKinds ? ST.paveKinds[0] : 'cobble';
+    var PAVE1 = ST && ST.paveKinds && ST.paveKinds[1] ? ST.paveKinds[1] : PAVE0;
+    var walls = ST ? (ST.walls || 'stone') : 'stone';
+    var gateArt = (ST && ST.gate) || 'gate';
+    var gateSpan = { gate: 8.6, elf_gate: 9.2, dwarf_gate: 9.4, pirate_gate: 9.0, bone_gate: 9.2, free_gate: 9.4 }[gateArt] || 8.6;
     var L = {
       W: W, H: H, pave: [], items: [], actors: [], water: null, marks: [],
       road: [[cx, 3.2], [cx, 17]],
-      pal: P0, kind: P0.kind, facs: [], sol: [], gate: { x: cx, y: 3.6 }
+      pal: P0, kind: P0.kind, facs: [], sol: [], gate: { x: cx, y: 3.6 },
+      style: style, gateArt: gateArt, T: ST,
+      groundTex: (ST && ST.ground) || null, groundTex2: (ST && ST.ground2) || null,
+      backdrop: style === 'monster' ? 'rgba(18,14,11,.28)' : (style === 'elf' ? 'rgba(24,32,20,.16)' : null)
     };
     var reg = (window.REG && REG[place]) || {};
+    var GATE_WORD = ({ gate: '성문', elf_gate: '숲 관문', dwarf_gate: '산문', pirate_gate: '항구 관문', bone_gate: '부락 대문', free_gate: '열린문' })[gateArt] || '성문';
 
     /* 길·광장 */
-    L.pave.push({ x: cx - 3.0, y: 3, w: 6.0, h: 15, kind: 'cobble' });
-    L.pave.push({ x: 5.0, y: 12.0, w: 36, h: 6.2, kind: 'cobble' });
-    L.pave.push({ x: 12.6, y: 11.0, w: 20.8, h: 14.0, kind: 'cobble' });
+    L.pave.push({ x: cx - 3.0, y: 3, w: 6.0, h: 15, kind: PAVE0 });
+    L.pave.push({ x: 5.0, y: 12.0, w: 36, h: 6.2, kind: PAVE0 });
+    L.pave.push({ x: 12.6, y: 11.0, w: 20.8, h: 14.0, kind: PAVE1 });
 
-    /* 성벽: 남쪽은 성문 자리를 비운다 */
-    [[2.6, 2.6, 16.6, 'x'], [27.0, 2.6, 13.5, 'x'], [2.6, 39.2, 38.4, 'x'],
-     [41.0, 2.6, 36.8, 'y'], [2.6, 2.6, 36.8, 'y']].forEach(function (wseg) {
-      L.actors.push({ kind: 'build', build: { type: 'wall', len: wseg[2], h: 2.2, axis: wseg[3] }, x: wseg[0], y: wseg[1], dir: 1, hideMini: true });
-    });
-    L.actors.push({ kind: 'build', build: { type: 'gate', seed: 3 }, x: cx, y: 3.1, dir: 1 });
+    /* 성벽·울타리: 남쪽은 관문 자리를 비우고, 관문 폭에 딱 맞춰 잇는다 */
+    var gh = gateSpan * 0.78 / 2 - 0.35;
+    if (walls === 'tree') {
+      /* 엘프: 살아 있는 나무가 성벽을 대신한다 */
+      for (var et = 0; et < 26; et++) {
+        var eu = et / 26 * 4;
+        var ex, ey;
+        if (eu < 1) { ex = 2.4 + eu * 41; ey = 3.0; }
+        else if (eu < 2) { ex = 43.4; ey = 3.0 + (eu - 1) * 36; }
+        else if (eu < 3) { ex = 43.4 - (eu - 2) * 41; ey = 39.0; }
+        else { ex = 2.4; ey = 39.0 - (eu - 3) * 36; }
+        if (Math.abs(ex - cx) < gh + 1.2 && ey < 8) continue;
+        L.actors.push({ kind: 'tree', src: et % 3 === 0 ? 'img/iso/tree-pine.png' : 'img/iso/tree-oak.png', x: ex, y: ey, h: 4.6 + R() * 2.6, dir: 1, a: .96 });
+      }
+    } else if (walls === 'none' && style === 'monster') {
+      /* 마물 부락: 성벽 대신 검은 바위와 해골 기둥 */
+      for (var mb = 0; mb < 20; mb++) {
+        var mu = mb / 20 * 4, mx2, my2;
+        if (mu < 1) { mx2 = 3.0 + mu * 40; my2 = 3.2; }
+        else if (mu < 2) { mx2 = 43.0; my2 = 3.2 + (mu - 1) * 35; }
+        else if (mu < 3) { mx2 = 43.0 - (mu - 2) * 40; my2 = 38.4; }
+        else { mx2 = 3.0; my2 = 38.4 - (mu - 3) * 35; }
+        if (Math.abs(mx2 - cx) < gh + 1.4 && my2 < 8) continue;
+        if (mb % 4 === 0) L.actors.push({ kind: 'build', build: { type: 'stall', art: 'skull_totem' }, x: mx2, y: my2, dir: 1 });
+        else L.actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: mx2, y: my2, h: 1.1 + R() * 1.4, dir: 1, a: .97 });
+      }
+    } else if (walls === 'none') {
+      /* 해적 항구: 성벽 없이 부두와 바위가 길을 막는다 */
+      for (var nb = 0; nb < 12; nb++) {
+        var nu = nb / 12 * 4, nx2, ny2;
+        if (nu < 1) { nx2 = 3.0 + nu * 40; ny2 = 3.4; }
+        else if (nu < 2) { nx2 = 43.0; ny2 = 3.4 + (nu - 1) * 34; }
+        else if (nu < 3) { nx2 = 43.0 - (nu - 2) * 40; ny2 = 37.6; }
+        else { nx2 = 3.0; ny2 = 37.6 - (nu - 3) * 34; }
+        if (Math.abs(nx2 - cx) < gh + 1.4 && ny2 < 8) continue;
+        L.actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: nx2, y: ny2, h: .9 + R() * 1.1, dir: 1, a: .95 });
+        if (nb % 3 === 0) L.actors.push({ kind: 'build', build: { type: 'stall', art: 'barrel' }, x: nx2 + .6, y: ny2 + .5, dir: 1 });
+      }
+    } else {
+      var wallTex = walls === 'wood' ? 'plank' : '';
+      var wallH = walls === 'wood' ? 2.0 : 2.2;
+      var wsegs = [[2.6, 2.7, (cx - gh) - 2.6, 'x'], [cx + gh, 2.7, 40.6 - (cx + gh), 'x'], [2.6, 39.2, 38.4, 'x'],
+        [41.0, 2.6, 36.8, 'y'], [2.6, 2.6, 36.8, 'y']];
+      wsegs.forEach(function (wseg) {
+        if (wseg[2] <= .6) return;
+        L.actors.push({ kind: 'build', build: { type: 'wall', len: wseg[2], h: wallH, axis: wseg[3], tex: wallTex }, x: wseg[0], y: wseg[1], dir: 1, hideMini: true });
+      });
+    }
+    L.actors.push({ kind: 'build', build: { type: 'gate', art: gateArt, seed: 3 }, x: cx, y: 2.7, dir: 1 });
     L.items.push({
-      key: 'gate', kind: 'fac', fac: 'gate', x: cx, y: 5.2, stand: 1.5, label: '성문', sub: '성 밖 들판으로 나간다',
+      key: 'gate', kind: 'fac', fac: 'gate', x: cx, y: 3.9, stand: 1.5, label: GATE_WORD, sub: '마을 밖 들판으로 나간다',
       tone: '#f0d8a4', mini: false
     });
-    L.marks.push({ x: cx, y: 3.6, t: 'gate', label: '성문' });
-    L.sol.push({ x: cx - 2.6, y: 4.6, w: 5.2, h: 1.4 });
+    L.marks.push({ x: cx, y: 3.6, t: 'gate', label: GATE_WORD });
+    L.sol.push({ x: cx - 2.6, y: 3.4, w: 5.2, h: 1.2 });
 
+    /* 종족별 건물 그림: 같은 시설이라도 마을마다 다른 붓그림을 쓴다 */
+    var ART = {
+      elf: { inn: 'elf_house', shop: 'elf_house', kitchen: 'elf_house', hall: 'elf_house', temple: 'elf_shrine', house1: 'elf_house', house2: 'elf_house', house3: 'elf_house', store: 'elf_house', dock: 'elf_house', forge: 'elf_house' },
+      dwarf: { inn: 'dwarf_hall', shop: 'dwarf_forge', kitchen: 'dwarf_forge', hall: 'dwarf_hall', temple: 'dwarf_hall', house1: 'dwarf_house', house2: 'dwarf_house', house3: 'dwarf_house', store: 'store', forge: 'dwarf_forge' },
+      pirate: { inn: 'pirate_tavern', shop: 'pirate_tavern', kitchen: 'pirate_tavern', hall: 'pirate_tavern', temple: 'pirate_tavern', house1: 'house_c', house2: 'pirate_tavern', house3: 'house_c', store: 'store', dock: 'house_c' },
+      orc: { inn: 'orc_hut', shop: 'orc_hut', kitchen: 'orc_hut', hall: 'orc_hut', temple: 'orc_hut', house1: 'orc_hut', house2: 'orc_hut', house3: 'orc_hut', store: 'orc_hut', forge: 'orc_hut', dock: 'orc_hut' },
+      monster: { inn: 'bone_hut', shop: 'bone_hut', kitchen: 'bone_hut', hall: 'bone_hut', temple: 'bone_hut', house1: 'bone_hut', house2: 'bone_hut', house3: 'bone_hut', store: 'bone_hut', forge: 'bone_hut', dock: 'bone_hut' },
+      free: { inn: 'inn', shop: 'shop', kitchen: 'house_a', hall: 'hall', temple: 'temple', house1: 'house_b', house2: 'elf_house', house3: 'orc_hut', store: 'store', forge: 'smith' }
+    }[style] || {};
+    /* 종족별 시설 이름 */
+    var FNAME = {
+      elf: { inn: '여관 「이슬잎 잠자리」', shop: '잎새 상점', kitchen: '숲의 부엌', hall: '숲의 회랑', temple: '이슬 신전', house1: '나무집', house2: '나무집', house3: '나무집', store: '잎새 창고', forge: '잎새 대장간' },
+      dwarf: { inn: '여관 「무쇠 등불」', shop: '쇠붙이 상점', kitchen: '산성 부엌', hall: '씨족의 회당', temple: '불과 쇠의 신당', house1: '돌집', house2: '돌집', house3: '돌집', store: '광석 창고', forge: '큰 대장간' },
+      pirate: { inn: '선술집 「검은 돛」', shop: '밀수 상점', kitchen: '부두 부엌', hall: '선장들의 방', temple: '뱃사람 신당', house1: '판잣집', house2: '판잣집', house3: '판잣집', store: '장물 창고', forge: '뱃수리소', dock: '부두 창고' },
+      orc: { inn: '여관 「피 묻은 가죽천막」', shop: '장물 좌판', kitchen: '불구덩이 부엌', hall: '족장의 천막', temple: '조상 신당', house1: '가죽 천막', house2: '가죽 천막', house3: '가죽 천막', store: '전리품 창고', forge: '야전 대장간' },
+      monster: { inn: '뼈와 가죽 천막', shop: '고블린 잡화', kitchen: '구덩이 부엌', hall: '족장의 움막', temple: '해골 신당', house1: '뼈 움막', house2: '뼈 움막', house3: '뼈 움막', store: '전리품 굴', forge: '오거 대장간' },
+      free: { hall: '연방 회관', temple: '모두의 신전', house1: '연방 민가', house2: '엘프 여관', house3: '오크 천막' }
+    }[style] || {};
     function put(kindName, bx, by, opt) {
       opt = opt || {};
+      if (ART[kindName]) opt = Object.assign({}, opt, { art: ART[kindName], type: opt.type || 'house' });
+      if (FNAME[kindName]) opt = Object.assign({}, opt, { name: FNAME[kindName] });
       var b = {
         type: 'house', w: opt.w || 4.0, d: opt.d || 3.4, h: opt.h || 2.6, rh: opt.rh || 1.5,
         wall: opt.wall || P0.wall, roof: opt.roof || P0.roof, wood: P0.wood,
@@ -126,13 +200,57 @@
     }
 
     /* 광장 */
-    L.actors.push({ kind: 'build', build: { type: 'fountain' }, x: cx, y: 17.4, dir: 1 });
-    L.marks.push({ x: cx, y: 17.4, t: 'quest', label: '광장' });
-    [[13.6, 12.4], [32.4, 12.4], [13.6, 22.6], [32.4, 22.6]].forEach(function (lp) {
-      L.actors.push({ kind: 'build', build: { type: 'lamp' }, x: lp[0], y: lp[1], dir: 1 });
+    var PLZ = (ST && ST.fountain) || null;
+    if (PLZ) L.actors.push({ kind: 'build', build: { type: 'stall', art: PLZ }, x: cx, y: 17.4, dir: 1 });
+    else L.actors.push({ kind: 'build', build: { type: 'fountain' }, x: cx, y: 17.4, dir: 1 });
+    L.marks.push({ x: cx, y: 17.4, t: 'quest', label: style === 'monster' ? '투기장' : '광장' });
+    if (style !== 'orc' && style !== 'monster') [[13.6, 12.4], [32.4, 12.4], [13.6, 22.6], [32.4, 22.6]].forEach(function (lp) {
+      if (style === 'elf') L.actors.push({ kind: 'build', build: { type: 'stall', art: 'elf_lamp' }, x: lp[0], y: lp[1], dir: 1 });
+      else L.actors.push({ kind: 'build', build: { type: 'lamp' }, x: lp[0], y: lp[1], dir: 1 });
     });
+    if (style === 'pirate' || style === 'monster' || style === 'orc') {
+      [[14.2, 13.0], [31.6, 13.4], [15.0, 21.8], [31.0, 22.0]].forEach(function (bp) {
+        L.actors.push({ kind: 'build', build: { type: 'stall', art: 'orc_bonfire' }, x: bp[0], y: bp[1], dir: 1 });
+      });
+    }
     L.actors.push({ kind: 'build', build: { type: 'stall', awning: 'rgba(150,58,48,.95)' }, x: 28.0, y: 14.6, dir: 1 });
     L.actors.push({ kind: 'build', build: { type: 'stall', awning: 'rgba(56,86,120,.95)' }, x: 16.0, y: 20.2, dir: 1 });
+
+    /* 마을 성격에 맞는 장식 */
+    if (style === 'orc') {
+      [[20.0, 13.2], [26.0, 21.4]].forEach(function (tp) {
+        L.actors.push({ kind: 'build', build: { type: 'stall', art: 'orc_totem' }, x: tp[0], y: tp[1], dir: 1 });
+      });
+    } else if (style === 'monster') {
+      [[19.4, 12.6], [27.2, 21.0]].forEach(function (tp) {
+        L.actors.push({ kind: 'build', build: { type: 'stall', art: 'skull_totem' }, x: tp[0], y: tp[1], dir: 1 });
+      });
+      L.actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: 38.4, y: 30.0, h: 1.6, dir: 1, a: .97 });
+      L.actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: 7.2, y: 30.4, h: 1.3, dir: 1, a: .97 });
+    } else if (style === 'elf') {
+      [[10.4, 18.0], [36.2, 18.6]].forEach(function (tp) {
+        L.actors.push({ kind: 'build', build: { type: 'stall', art: 'elf_lamp' }, x: tp[0], y: tp[1], dir: 1 });
+      });
+      L.actors.push({ kind: 'build', build: { type: 'stall', art: 'elf_house' }, x: 38.6, y: 32.6, dir: 1 });
+    } else if (style === 'dwarf') {
+      L.actors.push({ kind: 'build', build: { type: 'stall', art: 'anvil' }, x: 30.6, y: 9.2, dir: 1 });
+      L.actors.push({ kind: 'build', build: { type: 'stall', art: 'crate' }, x: 37.4, y: 11.6, dir: 1 });
+    } else if (style === 'pirate') {
+      [[37.6, 6.4], [39.2, 12.0], [8.0, 27.0]].forEach(function (bp) {
+        L.actors.push({ kind: 'build', build: { type: 'stall', art: 'barrel' }, x: bp[0], y: bp[1], dir: 1 });
+      });
+    } else if (style === 'free') {
+      L.actors.push({ kind: 'build', build: { type: 'stall', art: 'stall2' }, x: 21.0, y: 20.4, dir: 1 });
+      L.actors.push({ kind: 'build', build: { type: 'stall', art: 'elf_lamp' }, x: 34.4, y: 15.4, dir: 1 });
+      /* 다른 종족 구역: 엘프 나무집·오크 천막·마물 움막이 한 골목에 섞여 있다 */
+      L.actors.push({ kind: 'build', build: { type: 'stall', art: 'bone_hut' }, x: 36.6, y: 30.4, dir: 1 });
+      L.actors.push({ kind: 'build', build: { type: 'stall', art: 'orc_totem' }, x: 39.0, y: 27.6, dir: 1 });
+      L.items.push({
+        key: 'fac|otherquarter', kind: 'fac', fac: 'shop', x: 36.2, y: 31.6, stand: 1.3,
+        label: '다른 종족 구역', sub: '몬스터·이종족도 값을 부른다', tone: '#cfe8dc', mini: false
+      });
+      L.marks.push({ x: 36.4, y: 31.0, t: 'house', label: '다른 종족 구역', col: '#8fd0b0' });
+    }
     L.items.push({ key: 'stall1', kind: 'fac', fac: 'shop', x: 28.6, y: 15.0, stand: 1.4, label: '시장 좌판', sub: '물건을 고른다', tone: '#efdcb2', mini: false });
     L.facs.push({ kind: 'shop', name: '시장 좌판' });
 
@@ -171,22 +289,52 @@
     L.pave.push({ x: 4.4, y: 28.6, w: 8.4, h: 9.4, kind: 'dirt' });
     L.pave.push({ x: 33.0, y: 24.4, w: 7.0, h: 8.0, kind: 'dirt' });
 
-    /* 사람들 */
+    /* 사람들: 마을 성격에 맞는 종족 그림 */
+    var GS = (ST && ST.guardSrc) || 'img/npc/npc-guard.png';
+    var ROSTER = {
+      elf: ['img/iso/elf-m.png', 'img/iso/elf-f.png', 'img/iso/elf-m.png', 'img/iso/elf-m.png', 'img/iso/elf-f.png', 'img/iso/elf-guard.png', 'img/iso/elf-guard.png', 'img/iso/elf-m.png'],
+      dwarf: ['img/iso/dwarf-m.png', 'img/iso/dwarf-guard.png', 'img/iso/dwarf-m.png', 'img/iso/dwarf-m.png', 'img/iso/dwarf-m.png', 'img/iso/dwarf-guard.png', 'img/iso/dwarf-guard.png', 'img/iso/dwarf-m.png'],
+      pirate: ['img/iso/pirate-sailor.png', 'img/btl/pirate-f.png', 'img/btl/peddler.png', 'img/btl/peddler.png', 'img/btl/pirate.png', 'img/iso/pirate-sailor.png', 'img/iso/pirate-sailor.png', 'img/btl/pirate.png'],
+      orc: ['img/iso/orc-m.png', 'img/iso/orc-f.png', 'img/iso/goblin-vendor.png', 'img/iso/goblin-vendor.png', 'img/iso/orc-f.png', 'img/iso/orc-guard.png', 'img/iso/orc-guard.png', 'img/iso/orc-m.png'],
+      monster: ['img/iso/orc-m.png', 'img/iso/goblin-vendor.png', 'img/iso/goblin-vendor.png', 'img/iso/orc-f.png', 'img/iso/bone-guard.png', 'img/iso/orc-guard.png', 'img/iso/bone-guard.png', 'img/iso/ogre-smith.png'],
+      free: ['img/btl/villager-m.png', 'img/iso/elf-m.png', 'img/iso/goblin-vendor.png', 'img/iso/dwarf-m.png', 'img/iso/orc-f.png', 'img/iso/free-warden.png', 'img/iso/free-warden.png', 'img/iso/ogre-smith.png']
+    }[style] || null;
+    var HS = { elf: 1.95, dwarf: 1.42, pirate: 1.76, orc: 1.95, monster: 1.9, free: 1.75 }[style] || 1.7;
     var npcs = [
       { id: 'npc-towner1', role: 'villager', src: 'img/btl/villager-m.png', h: 1.7, home: [19.4, 16.0], wander: 5.5 },
       { id: 'npc-towner2', role: 'villager', src: 'img/btl/villager-f.png', h: 1.68, home: [26.6, 12.4], wander: 5 },
       { id: 'npc-merchant1', role: 'merchant', src: 'img/btl/peddler.png', h: 1.74, home: [27.4, 15.2], wander: 1.1 },
       { id: 'npc-merchant2', role: 'merchant', src: 'img/btl/peddler.png', h: 1.72, home: [16.6, 20.6], wander: 1.0 },
       { id: 'npc-pilgrim1', role: 'pilgrim', src: 'img/btl/villager-f.png', h: 1.7, home: [27.6, 23.2], wander: 3.2 },
-      { id: 'npc-guard1', role: 'guard', src: 'img/npc/npc-guard.png', h: 1.8, home: [24.6, 6.4], wander: 2.4 },
-      { id: 'npc-guard2', role: 'guard', src: 'img/npc/npc-guard.png', h: 1.8, home: [13.2, 15.4], wander: 6.5 },
+      { id: 'npc-guard1', role: 'guard', src: GS, h: 1.8, home: [24.6, 6.4], wander: 2.4 },
+      { id: 'npc-guard2', role: 'guard', src: GS, h: 1.8, home: [13.2, 15.4], wander: 6.5 },
       { id: 'npc-coach', role: 'traveller', src: 'img/btl/villager-m.png', h: 1.74, home: [25.8, 20.8], wander: .6 }
     ];
+    if (ROSTER) npcs.forEach(function (n, i) { n.src = ROSTER[i] || n.src; n.h = HS; });
+    /* 사람 마을에도 다른 종족이 섞여 산다 (마을마다 제각각) */
+    var MINOR = null;
+    if (!ST) {
+      var mh = hash('minor|' + place) % 100;
+      if (mh < 62) {
+        var who = [
+          { src: 'img/iso/elf-m.png', h: 1.95, label: '엘프 약초꾼', line: '귀를 가리고 살아요. 그래도 이 마을 사람들이 나쁘진 않아요.' },
+          { src: 'img/iso/dwarf-m.png', h: 1.44, label: '드워프 대장장이', line: '인간 쇠는 무르지만, 값은 정확하지. 그거면 됐어.' },
+          { src: 'img/iso/orc-f.png', h: 1.92, label: '오크 일꾼', line: '여기선 힘만 쓰면 굶지 않아. 눈빛은 아직 차갑지만.' },
+          { src: 'img/iso/elf-guard.png', h: 1.92, label: '반혈 사냥꾼', line: '어느 쪽도 아니라고들 해요. 그래서 여기서 살아요.' }
+        ][mh % 4];
+        MINOR = { idx: 4 + (mh % 3), who: who };
+      }
+    }
+    if (MINOR) {
+      var nn2 = npcs[MINOR.idx];
+      nn2.src = MINOR.who.src; nn2.h = MINOR.who.h; nn2.minor = MINOR.who;
+    }
     npcs.forEach(function (n) {
-      var nm = ({ villager: '마을 사람', merchant: '행상인', pilgrim: '순례자', guard: '순찰 경비병', traveller: '마차꾼' })[n.role] || '사람';
+      var nm = (window.rtWordFor ? rtWordFor(place, n.role) : null) || ({ villager: '마을 사람', merchant: '행상인', pilgrim: '순례자', guard: '순찰 경비병', traveller: '마차꾼' })[n.role] || '사람';
+      if (n.minor) nm = n.minor.label;
       var it = {
         key: 'npc|' + n.id, kind: 'npc', id: n.id, role: n.role, x: n.home[0], y: n.home[1],
-        stand: 1.5, label: nm, sub: '말을 건다', tone: '#dfe8f2', mini: false, w: 1, d: 1
+        stand: 1.5, label: nm, sub: '말을 건다', tone: '#dfe8f2', mini: false, w: 1, d: 1, minor: n.minor || null
       };
       L.items.push(it);
       var ac = {
@@ -197,7 +345,7 @@
       L.actors.push(ac);
       it.followKey = n.id;
     });
-    if (L.water) L.items.push({ key: 'water', kind: 'fac', fac: 'dock', x: 37.4, y: 38.2, stand: 1.6, label: '부두', sub: '낚시 · 뱃길', tone: '#cfe6ef', mini: false });
+    if (L.water) { L.items.push({ key: 'water', kind: 'fac', fac: 'dock', x: 37.4, y: 38.2, stand: 1.6, label: '부두', sub: '낚시 · 뱃길', tone: '#cfe6ef', mini: false }); L.marks.push({ x: 37.8, y: 37.4, t: 'board', label: '부두' }); }
     L.marks.push({ x: 24.6, y: 6.4, t: 'npc', label: '경비병' });
     L.marks.push({ x: 13.2, y: 15.4, t: 'npc', label: '경비병' });
 
@@ -218,12 +366,13 @@
     var save = (UI.tmPos && UI.tmPos[place]) || null;
     var entry = UI.tmEntry;
     UI.tmEntry = 0;
-    var start = save || { x: gate.x, y: gate.y + 3.4 };
-    if (entry === 'gate') { start = { x: gate.x, y: gate.y + 1.6 }; }
+    var start = save || { x: gate.x, y: gate.y + 8.2 };
+    if (entry === 'gate') { start = { x: gate.x, y: gate.y + 8.2 }; }
     if (window.attachSecrets) attachSecrets(items, 'town', place, L.W, L.H);
     return {
       W: L.W, H: L.H, items: items, actors: actors, pave: L.pave, water: L.water,
-      marks: L.marks, start: { x: start.x, y: start.y }, facs: L.facs, sol: L.sol
+      marks: L.marks, start: { x: start.x, y: start.y }, facs: L.facs, sol: L.sol,
+      style: L.style, groundTex: L.groundTex, groundTex2: L.groundTex2, backdrop: L.backdrop
     };
   }
 
@@ -261,6 +410,7 @@
       mode: 'town', region: place, w: d.W, h: d.H,
       start: d.start, items: d.items, actors: d.actors, water: d.water,
       pave: d.pave, marks: d.marks, night: night, dusk: light === 'dusk',
+      groundTex: d.groundTex, groundTex2: d.groundTex2, backdrop: d.backdrop,
       light: light, weather: G.weather, clock: 1, speed: 4.0, labels: true,
       party: { members: partyMembers() },
       onItem: function (it) { arriveAt(it); },
@@ -310,12 +460,6 @@
         else if (mn === dB) p.y = r0.y - .4; else p.y = r0.y + r0.h + .4;
       }
     }
-    /* 성문 앞에 닿으면 밖으로 나간다 */
-    var g = L.gate;
-    if (UI.tmGateAsk !== G.day && Math.hypot(p.x - g.x, p.y - g.y) < 1.5) {
-      UI.tmGateAsk = G.day;
-      gateAsk();
-    }
   }
 
   function sideHtml(place, r, d, light) {
@@ -337,6 +481,16 @@
       '<div class="isobtns"><div class="grid2"><button class="btn sm" onclick="ACT.tmPeople()">마을 사람들</button>' +
       '<button class="btn sm" onclick="A(\'tmTravel\')">길 떠나기</button></div>' +
       '<button class="btn ghost wide sm mt6" onclick="ACT.tmLeave()">성문 밖 들판으로</button></div></aside>';
+  }
+  function raceStance(place) {
+    var T = window.rtPlaceStyle && rtPlaceStyle(place);
+    if (T) {
+      if (T.style === 'monster') return '마물의 부락 · 사람은 경계하고, 몬스터는 같은 식구로 받는다.';
+      if (T.fare === 'free') return '모든 종족과 몬스터가 값을 부르는 땅 · 문에서 종족을 묻지 않는다.';
+      return T.guardName + '이 문을 지킨다 · 이종족에게는 눈이 날카롭다.';
+    }
+    if (window.KINGDOM_BY_REGION && KINGDOM_BY_REGION[place] === 'jayu') return '자유 도시 연방 · 모든 종족이 드나든다.';
+    return '사람의 마을 · 이종족은 눈에 띄고, 몬스터는 문 앞에서 막힌다.';
   }
   function facGlyph(k) {
     return ({ inn: '⌂', shop: '▤', forge: '⚒', kitchen: '♨', hall: '⚑', temple: '☩', board: '▥', coach: '◎', dock: '≈', store: '▣' })[k] || '◆';
@@ -365,7 +519,8 @@
     g.push('<button class="btn ghost sm" onclick="go(\'board\')">의뢰</button>');
     g.push('<button class="btn ghost sm" onclick="go(\'bounty\')">현상금</button>');
     g.push('<button class="btn ghost sm" onclick="A(\'towerEnter\',1)">시련의 탑</button>');
-    return '<div class="isosec">이 땅에서</div>' + (b.length ? '<div class="isoblk">' + b.join('') + '</div>' : '') +
+    return '<div class="isoempty" style="padding:3px 2px 7px">' + es(raceStance(place)) + '</div>' +
+      '<div class="isosec">이 땅에서</div>' + (b.length ? '<div class="isoblk">' + b.join('') + '</div>' : '') +
       '<div class="grid2" style="gap:5px">' + g.join('') + '</div>';
   }
 
@@ -373,7 +528,7 @@
   function arriveAt(it) {
     if (!it) return;
     if (it.kind === 'fac') {
-      if (it.fac === 'gate') { gateAsk(); return; }
+      if (it.fac === 'gate') { ACT.tmLeave(); return; }
       if (it.fac === 'coach') { coachOpen(); return; }
       if (it.fac === 'board') { go('tmboard'); return; }
       enterFac(it.fac, it.label);
@@ -383,7 +538,17 @@
     if (it.kind === 'plot' || it.kind === 'plan') { ACT.myTownPlan(); return; }
     if (it.kind === 'found') { ACT.foundTown(); return; }
     if (it.kind === 'npc') {
-      var line = ['오늘 장에 사람이 많소.', '성문 검문이 깐깐해졌다오.', '요즘 들에서 짐승이 늘었어.', '마차를 부르면 먼 길도 하루면 가오.'];
+      var LINES = {
+        elf: ['잎이 오늘 유난히 떨린다. 무슨 일이 있으려나.', '숲은 낯선 이를 오래 기억한다오.', '활을 다루면 숲이 길을 열어 주지.', '인간 마을은 급해서 싫어. 여긴 느려서 좋아.'],
+        dwarf: ['쇠가 잘 붙는 날이오. 화로에 불이 좋아.', '돌은 거짓말을 하지 않는다. 사람은 하지.', '표면 사람은 믿기 어렵지만, 값은 정확히 받지.', '수염을 다듬는 동안 이 이야기를 하세.'],
+        pirate: ['닻을 올릴 때가 됐군. 바람이 좋아.', '법은 저 바다 건너에 두고 왔어.', '장물이면 값이 싸지. 출처는 묻지 마.', '검문? 여기선 통행료 대신 술 한 잔이면 돼.'],
+        orc: ['힘을 보여야 말이 통하지. 그게 우리 법이야.', '투기장에서 이기면 고기 두 배, 지면 뼈 하나.', '인간은 약하다지만 대장간은 부럽지.', '달이 뜨면 사냥이 시작된다.'],
+        monster: ['뼈를 씹으면 이가 튼튼해진다.', '투기장에서 이기면 고기가 두 배다.', '사람 냄새가 나는군. 새로 왔나?', '족장은 저 뼈 움막에 있다. 조심해서 들어가.'],
+        free: ['여기선 종족을 묻지 않소. 값만 정확하면 되오.', '엘프 약초도, 드워프 쇠도, 고블린 장물도 다 있어.', '성문에 깃발이 없는 이유? 어느 나라도 이 문을 정하지 못했지.', '수배자도 이름을 버리면 받아 주오. 대신 다투면 안 되지.']
+      };
+      var pool = LINES[style] || ['오늘 장에 사람이 많소.', '성문 검문이 깐깐해졌다오.', '요즘 들에서 짐승이 늘었어.', '마차를 부르면 먼 길도 하루면 가오.'];
+      var line = pool;
+      if (it.minor) line = [it.minor.line, it.minor.line];
       npcOpen(it.id, {
         role: it.role, name: it.label, place: G.place,
         line: line[hash(it.id + G.day) % line.length]
@@ -415,15 +580,14 @@
   ACT.tmNpcTest = function (id) { npcOpen(id || 'npc-towner1', { role: 'villager', name: '마을 사람', place: G.place }); };
   ACT.tmLeave = function () {
     UI.tmEntry = 0;
+    var T = (window.rtPlaceStyle && rtPlaceStyle(G.place)) || null;
+    var word = T ? (T.gate === 'elf_gate' ? '숲 관문' : T.gate === 'dwarf_gate' ? '산문' : T.gate === 'pirate_gate' ? '항구 관문' : T.gate === 'bone_gate' ? '부락 대문' : T.gate === 'free_gate' ? '열린문' : '성문') : '성문';
+    toast(word + '을 지나 들판으로 나간다');
     UI.view = 'hunt';
     try { closeModal(); } catch (e) { }
     go('hunt');
   };
-  function gateAsk() {
-    modal('<h3>성문 앞</h3><p class="lead">성문 밖은 들판이다. 길이 이어지고, 성문 곁에는 검문소가 있다.</p>' +
-      '<div class="grid2 mt10"><button class="btn gold" onclick="closeModal();ACT.tmLeave()">성 밖으로 나간다</button>' +
-      '<button class="btn ghost" onclick="closeModal()">마을에 남는다</button></div>');
-  }
+  function gateAsk() { ACT.tmLeave(); }
 
   /* ── 마차꾼 ─────────────────────────────────── */
   function dests() {

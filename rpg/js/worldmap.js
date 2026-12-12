@@ -8,18 +8,26 @@
   var POS = {
     village: [16, 60], forest: [33, 45], tomb: [41, 70], port: [73, 41], canyon: [46, 28], peaks: [63, 11],
     lake: [28, 19], swamp: [12, 40], coast: [86, 65], ruins: [60, 49], fortress: [77, 21], capital: [55, 77],
-    plains: [69, 60], temple: [83, 85], tower: [36, 87], domain: [20, 80]
+    plains: [69, 60], temple: [83, 85], tower: [36, 87], domain: [20, 80],
+    elfhame: [30, 33], dwarfhome: [51, 17], piratecove: [82, 50],
+    orccamp: [44, 66], monstertown: [6, 54], freecity: [30, 70]
   };
   var LAB = {
     village: [0, 21], forest: [4, -19], tomb: [2, 20], port: [0, 22], canyon: [-15, 17], peaks: [2, -16],
     lake: [-8, -16], swamp: [4, 18], coast: [0, 20], ruins: [19, 15], fortress: [0, -18], capital: [0, 25],
-    plains: [20, 13], temple: [0, 22], tower: [0, 20], domain: [-6, 18]
+    plains: [20, 13], temple: [0, 22], tower: [0, 20], domain: [-6, 18],
+    elfhame: [12, -18], dwarfhome: [0, 20], piratecove: [0, 21],
+    orccamp: [-16, 16], monstertown: [0, 21], freecity: [0, -20]
   };
   var ROADS = [['village', 'forest'], ['village', 'capital'], ['village', 'domain'], ['village', 'tomb'],
     ['forest', 'lake'], ['forest', 'ruins'], ['lake', 'swamp'], ['canyon', 'peaks'], ['canyon', 'fortress'],
     ['canyon', 'ruins'], ['ruins', 'capital'], ['capital', 'plains'], ['port', 'plains'], ['port', 'coast'],
     ['coast', 'plains'], ['plains', 'temple'], ['capital', 'temple'], ['capital', 'tower'], ['tower', 'ruins'],
-    ['domain', 'tomb'], ['swamp', 'village'], ['fortress', 'peaks']];
+    ['domain', 'tomb'], ['swamp', 'village'], ['fortress', 'peaks'],
+    ['village', 'elfhame'], ['elfhame', 'forest'], ['canyon', 'dwarfhome'], ['dwarfhome', 'peaks'],
+    ['port', 'piratecove'], ['piratecove', 'coast'], ['village', 'orccamp'], ['orccamp', 'ruins'],
+    ['swamp', 'monstertown'], ['freecity', 'village'], ['freecity', 'capital'], ['freecity', 'ruins'],
+    ['freecity', 'orccamp'], ['freecity', 'plains']];
 
   function K() { return window.TMK; }
   function px(id) { return POS[id][0] / 100 * WW; }
@@ -146,6 +154,18 @@
       var bw = big ? 64 : 56, bh = big ? 58 : 52;
       s += '<rect class="tmhit" x="' + r1(x - bw / 2) + '" y="' + r1(y - bh + 12) + '" width="' + bw + '" height="' + bh + '" rx="6" onclick="A(\'wmTap\',\'' + id + '\')"/>';
     });
+    /* 자유 도시 연방: 어느 나라에도 속하지 않는 땅임을 지도에 적어 둔다 */
+    if (POS.freecity) {
+      var fx2 = px('freecity'), fy2 = py('freecity') - 34;
+      var ftw = 78;
+      s += '<g opacity=".95"><rect x="' + r1(fx2 - ftw / 2) + '" y="' + r1(fy2 - 9) + '" width="' + ftw + '" height="15" rx="4" fill="#16332f" stroke="#7fc9b4" stroke-width="1"/>' +
+        '<text x="' + r1(fx2) + '" y="' + r1(fy2 + 2) + '" text-anchor="middle" font-size="9.6" font-weight="700" fill="#b8e8d6">자유 도시 연방</text></g>';
+      if (POS.monstertown) {
+        var mx3 = px('monstertown'), my3 = py('monstertown') - 30;
+        s += '<g opacity=".9"><rect x="' + r1(mx3 - 32) + '" y="' + r1(my3 - 9) + '" width="64" height="15" rx="4" fill="#2a1512" stroke="#c07a62" stroke-width="1"/>' +
+          '<text x="' + r1(mx3) + '" y="' + r1(my3 + 2) + '" text-anchor="middle" font-size="9.4" font-weight="700" fill="#e6b4a0">마물의 땅</text></g>';
+      }
+    }
     // 내가 있는 곳
     var me = G.place && POS[G.place] ? G.place : 'village';
     if (window.wmWalkFigure) s += window.wmWalkFigure();
@@ -167,7 +187,9 @@
   }
 
   /* ── 지역 그림 ─────────────────────────────── */
+  var ICON_AS = { elfhame: 'forest', dwarfhome: 'canyon', piratecove: 'port', orccamp: 'village', monstertown: 'tomb', freecity: 'capital' };
   function icon(id, x, y, night) {
+    id = ICON_AS[id] || id;
     var k = K(), s = '', dark = night ? .62 : 1;
     function c(v) { return k.shade(v, dark); }
     var wall = c('#d9c9a4'), roof = c('#8a4a32'), roof2 = c('#a05a34');

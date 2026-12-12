@@ -56,11 +56,11 @@
   /* ── 종족(RACES) → 붓그림 ─────────────────────────────
      사람처럼 생긴 종족은 사람 그림, 짐승·용·언데드는 그 계열 그림을 쓴다. */
   var RACE_FIG = {
-    human: 'hero', forestelf: 'ally-archer', moonelf: 'ally-archer', snowelf: 'ally-archer',
-    darkelf: 'ally-archer', halfelf: 'ally-archer', sandelf: 'ally-archer',
-    hilldwarf: 'ally-guard', deepdwarf: 'ally-guard', firedwarf: 'ally-guard',
-    swamporc: 'goblin', snoworc: 'goblin', seaorc: 'goblin', halfork: 'goblin', iceorc: 'goblin',
-    goblin: 'goblin', hobgoblin: 'goblin', kobold: 'goblin',
+    human: 'hero', forestelf: 'iso/elf-m', moonelf: 'iso/elf-m', snowelf: 'iso/elf-m',
+    darkelf: 'iso/elf-m', halfelf: 'iso/elf-m', sandelf: 'iso/elf-m',
+    hilldwarf: 'iso/dwarf-m', deepdwarf: 'iso/dwarf-m', firedwarf: 'iso/dwarf-m',
+    swamporc: 'iso/orc-m', snoworc: 'iso/orc-m', seaorc: 'iso/orc-m', halfork: 'iso/orc-m', iceorc: 'iso/orc-m',
+    goblin: 'goblin', hobgoblin: 'iso/orc-m', kobold: 'goblin',
     beastwolf: 'wolf', beastbear: 'bear', beastfox: 'wolf', beastcat: 'wolf', beastrabbit: 'hare',
     beastbird: 'falcon', beastsnake: 'dragon', beastturtle: 'boar',
     dragonred: 'dragon', dragonblue: 'dragon', dragongreen: 'dragon', dragonwhite: 'dragon', dragonblack: 'dragon',
@@ -76,7 +76,9 @@
   };
   window.raceFigUrl = function (id) {
     var f = RACE_FIG[id] || 'hero';
-    return f === 'hero' ? 'img/btl/hero.png' : ('img/btl/' + f + '.png');
+    if (f === 'hero') return 'img/btl/hero.png';
+    if (f.indexOf('iso/') === 0) return 'img/' + f + '.png';
+    return 'img/btl/' + f + '.png';
   };
   /* 큰 그림(캐릭터 창·만들기): 사람은 붓그림 초상, 나머지는 전신 그림 */
   window.raceBigUrl = function (id) {

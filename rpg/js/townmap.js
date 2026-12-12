@@ -77,7 +77,14 @@
     fortress: { kind: '무법 도시', scale: '성채', base: { ground: '#3a3530', ground2: '#423c34', road: '#5c5142', grass: '#3a432c', rock: '#57524a', water: '#26383e', roof: '#4c3a32', roof2: '#5e4738', wall: '#8a8272', wood: '#463424', leaf: '#28361f', leaf2: '#33421f', fog: 0 } },
     temple: { kind: '신정국', scale: '성지', base: { ground: '#4a3e36', ground2: '#544438', road: '#73604a', grass: '#40482c', rock: '#6a5e50', water: '#2a3e46', roof: '#6b3a30', roof2: '#8a4a34', wall: '#d2c4a4', wood: '#52402a', leaf: '#30402a', leaf2: '#3e5334', fog: 0 } },
     ruins: { kind: '폐허 마을', scale: '폐허', base: { ground: '#454238', ground2: '#4e4a3e', road: '#63573f', grass: '#3e4a2c', rock: '#6b675a', water: '#25424a', roof: '#5a4632', roof2: '#6b5436', wall: '#a89c84', wood: '#4a3a2a', leaf: '#2c3e26', leaf2: '#3a4f30', fog: 0 } },
-    lake: { kind: '호숫가 누각 마을', scale: '마을', base: { ground: '#3c4438', ground2: '#46503e', road: '#6a6048', grass: '#41542f', rock: '#66645a', water: '#203c46', roof: '#37414a', roof2: '#46525a', wall: '#c4b896', wood: '#4a3a2a', leaf: '#2a3f28', leaf2: '#375230', fog: 1 } }
+    lake: { kind: '호숫가 누각 마을', scale: '마을', base: { ground: '#3c4438', ground2: '#46503e', road: '#6a6048', grass: '#41542f', rock: '#66645a', water: '#203c46', roof: '#37414a', roof2: '#46525a', wall: '#c4b896', wood: '#4a3a2a', leaf: '#2a3f28', leaf2: '#375230', fog: 1 } },
+    /* ── 종족별 마을 · 몬스터 부락 · 자유 도시 ── */
+    elfhame: { kind: '엘프 숲 마을', scale: '숲 마을', base: { ground: '#33402a', ground2: '#3d4a2c', road: '#6a5c3c', grass: '#3f5a2e', rock: '#5f6450', water: '#23464a', roof: '#3f5a34', roof2: '#527040', wall: '#b8c49a', wood: '#7a6a48', leaf: '#2c4a28', leaf2: '#3d6134', fog: 1 } },
+    dwarfhome: { kind: '드워프 산성', scale: '산성', base: { ground: '#4a4642', ground2: '#54504a', road: '#6e6656', grass: '#3c4632', rock: '#6e6a62', water: '#26424a', roof: '#43434c', roof2: '#54545e', wall: '#a8a496', wood: '#4a3a2a', leaf: '#2a3a26', leaf2: '#354830', fog: 0 } },
+    piratecove: { kind: '해적 항구', scale: '항구', base: { ground: '#5a5442', ground2: '#6a624c', road: '#7a5e40', grass: '#4a5636', rock: '#6c6a5c', water: '#173848', roof: '#4a3a2c', roof2: '#5c4632', wall: '#a89a7c', wood: '#54402a', leaf: '#2c4230', leaf2: '#38543a', fog: 0 } },
+    orccamp: { kind: '오크 부락', scale: '부락', base: { ground: '#54483a', ground2: '#5e5240', road: '#6e5a40', grass: '#4a5432', rock: '#66604f', water: '#24404a', roof: '#5a4430', roof2: '#6e543a', wall: '#a89a7e', wood: '#4c3a26', leaf: '#2e4426', leaf2: '#3c5830', fog: 0 } },
+    monstertown: { kind: '마물 부락', scale: '부락', base: { ground: '#36342e', ground2: '#423c33', road: '#574c3a', grass: '#38422c', rock: '#57524a', water: '#22383c', roof: '#4a3a32', roof2: '#5c4636', wall: '#8a8272', wood: '#463424', leaf: '#28361f', leaf2: '#33421f', fog: 1 } },
+    freecity: { kind: '자유 도시', scale: '도시', base: { ground: '#4e4a40', ground2: '#585446', road: '#847252', grass: '#4a5a34', rock: '#6e6a5a', water: '#2a4652', roof: '#7a4434', roof2: '#96603a', wall: '#d0c19c', wood: '#5a4228', leaf: '#334a2c', leaf2: '#416038', fog: 0 } }
   };
   function isTown(id) { return !!TYPES[id]; }
 
