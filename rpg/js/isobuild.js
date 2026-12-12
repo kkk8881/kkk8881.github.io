@@ -471,11 +471,11 @@
     if (!b.inner) {
       var wim = townImg('wallseg');
       if (wim && wim.__ok && b.len > .5) {
-        var bay = Math.min(6.5, Math.max(2.2, (b.h || 2.2) / .59));
-        var n = Math.max(1, Math.round(b.len / bay));
+        var hpx = (b.h || 2.2) * 1.16 * S;
+        var wpx = hpx * wim.naturalWidth / wim.naturalHeight;
+        var segLen = Math.max(1.2, wpx / (AX * S));
+        var n = Math.max(1, Math.ceil(b.len / (segLen * .92)));
         var step = b.len / n;
-        var wpx = step * AX * S * 1.04;
-        var hpx = wpx * wim.naturalHeight / wim.naturalWidth;
         var flip = b.axis === 'y';
         var dxs = (flip ? -1 : 1) * step * AX * S, dys = -step * AY * S;
         for (var wi2 = n - 1; wi2 >= 0; wi2--) {

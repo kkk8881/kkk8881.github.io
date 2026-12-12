@@ -1112,6 +1112,16 @@
       m.fillStyle = pv.kind === 'dirt' ? 'rgba(150,124,92,.75)' : 'rgba(142,136,124,.85)';
       m.fillRect(ox + pv.x * k, oy + pv.y * k, pv.w * k, pv.h * k);
     }
+    /* 광산: 캐지 않은 바위 칸 */
+    if (sc.mine && sc.rocks) {
+      var cell0 = sc.mine.cell || 2;
+      for (var rk0 = 0; rk0 < sc.rocks.length; rk0++) {
+        var r0 = sc.rocks[rk0];
+        if (r0.open) continue;
+        m.fillStyle = r0.spr === 'rock_ore' ? 'rgba(178,116,58,.92)' : r0.spr === 'rock_crystal' ? 'rgba(128,116,176,.92)' : 'rgba(96,92,86,.95)';
+        m.fillRect(ox + r0.x * k, oy + r0.y * k, cell0 * k + .6, cell0 * k + .6);
+      }
+    }
     /* 물 */
     if (sc.water) for (var wi = 0; wi < sc.water.length; wi++) {
       var wa = sc.water[wi];
