@@ -38,7 +38,11 @@
         var btns = side.querySelector('.isobtns');
         var bars = side.querySelector('.isobars');
         var anchor = sh;
-        if (bars && anchor) { anchor.insertAdjacentElement('afterend', bars); anchor = bars; }
+        if (bars && anchor) {
+          var bsec = bars.previousElementSibling;
+          if (bsec && bsec.classList && bsec.classList.contains('isosec')) { anchor.insertAdjacentElement('afterend', bsec); anchor = bsec; }
+          anchor.insertAdjacentElement('afterend', bars); anchor = bars;
+        }
         if (btns && anchor) { anchor.insertAdjacentElement('afterend', btns); }
       } catch (e) { }
       Array.prototype.forEach.call(side.querySelectorAll('.isosec'), function (sec) {
