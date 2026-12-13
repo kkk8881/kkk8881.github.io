@@ -120,15 +120,24 @@
   if (window.VIEWS && VIEWS.monsterlook) {
     var _ml = VIEWS.monsterlook;
     VIEWS.monsterlook = function (sc) {
-      _ml.apply(this, arguments);
+      /* 내 몬스터가 있으면 이 화면은 '내 몸 고치기'다.
+         다른 몬스터 도감은 버튼을 눌러 따로 본다. */
       try {
-        if (window.G && G.monster && !sc.querySelector('.v29own')) {
-          var d = document.createElement('div');
-          d.className = 'v29own';
-          d.innerHTML = lookEditor();
-          sc.insertBefore(d, sc.firstChild);
+        if (window.G && G.monster && !UI.v29Browse) {
+          sc.innerHTML = '<div class="v29own">' + lookEditor() +
+            '<div class="pad"><button class="btn ghost wide mt8" onclick="UI.v29Browse=1;render()">다른 몬스터 둘러보기</button></div></div>';
+          return;
         }
       } catch (e) { }
+      _ml.apply(this, arguments);
+      if (window.G && G.monster && UI.v29Browse) {
+        try {
+          var b = document.createElement('div');
+          b.className = 'pad';
+          b.innerHTML = '<button class="btn gold wide" onclick="UI.v29Browse=0;render()">내 몸 고치기로 돌아간다</button>';
+          sc.appendChild(b);
+        } catch (e) { }
+      }
     };
   }
   ACT.v29Sex = function (s) {
