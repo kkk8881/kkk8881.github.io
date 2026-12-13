@@ -88,12 +88,28 @@
       desc: node.name + '이(가) 되려면 먼저 그 이름에 걸맞은 것을 꺾어 와야 한다.'
     };
   }
+  /* 이 땅에서 지금 만날 수 있는 것 */
+  function localSet() {
+    var set = {}, r = (window.REG && REG[G.place]) || {};
+    ['mobs', 'hunts', 'strong', 'wild'].forEach(function (k) {
+      (r[k] || []).forEach(function (id) { if (id) set[String(id)] = 1; });
+    });
+    var more = (window.MORE_SPECIES && MORE_SPECIES[G.place]) || [];
+    more.forEach(function (e) { if (e && e[0]) set[e[0]] = 1; });
+    return set;
+  }
+  function chainRank(c, local) {
+    var s = c.steps[0] || {};
+    if (s.target && local[s.target]) return 0;
+    return 1;
+  }
   function offerChains() {
     var ch = CH();
+    var local = localSet();
     var have = {};
     (G.board || []).forEach(function (b) { if (b.kind === 'chain') have[b.chain] = b; });
     var offered = 0;
-    CHAINS.forEach(function (c) {
+    CHAINS.slice().sort(function (a, b) { return chainRank(a, local) - chainRank(b, local); }).forEach(function (c) {
       if (offered >= 2) return;
       var st = ch[c.id] || (ch[c.id] = { step: 0, done: 0 });
       if (st.step >= c.steps.length) return;

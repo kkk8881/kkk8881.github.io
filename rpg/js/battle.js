@@ -11,6 +11,8 @@ function packSizeOf(monId, base, opt) {
   if ((base.rank || '일반') !== '일반') return 1;
   var s = String(monId || '') + ' ' + String(base.art || '');
   var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+  var regLv = (window.REG && REG[G.place] && REG[G.place].lv) || 1;
+  if (regLv <= 2) return 2 + (h % 2);                     /* 첫 마을: 둘셋이면 넉넉하다 */
   if (/wolf|bandit|raider|human|goblin|skeleton|pirate|guard|blacksmith|orc|smuggler/i.test(s)) return 2 + (h % 3);   /* 2~4 */
   if (/bat|slime|bug|rat|frog|spider|wisp/i.test(s)) return 3 + (h % 3);                                            /* 3~5 */
   return 1 + (h % 2);

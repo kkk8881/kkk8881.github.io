@@ -1,0 +1,877 @@
+/* ── 전장 자리 싸움(v31) ─────────────────────────────────────
+   전장 바닥을 격자로 깔고, 나와 적이 칸을 걸어 자리를 옮겨 싸운다.
+   · 걸을 수 있는 칸을 밝혀 주고, 칸을 누르면 그리로 걸어간다
+   · 적의 등 뒤에서 치면 크게 들어가고, 옆에서 치면 조금 더 들어간다
+   · 아군과 나란히 서면 방패 벽, 아군이 반대쪽에 붙으면 협공
+   · 바위·나무·풀숲·모닥불·물웅덩이가 길을 막고 몸을 가려 준다
+   기존 전투(공격·비술·마법·포박·지원 아군·승패·효과음)는 그대로 둔다. */
+(function () {
+  'use strict';
+
+  var W = 7, H = 5;
+  var FIGTREE = 'img/iso/tree-oak.png', FIGPINE = 'img/iso/tree-pine.png', FIGROCK = 'img/iso/rock.png', FIGBUSH = 'img/iso/bush.png';
+
+  var TER = {
+    plain: { n: '평지', block: 0, cover: 0 },
+    bush: { n: '풀숲', block: 0, cover: 1, d: '몸을 숨긴다 · 적의 칼이 덜 닿는다' },
+    rock: { n: '바위', block: 1, cover: 1, d: '길을 막는다 · 곁에 서면 몸을 가린다' },
+    tree: { n: '나무', block: 1, cover: 1, d: '길을 막는다 · 곁에 서면 몸을 가린다' },
+    fire: { n: '모닥불', block: 0, cover: 0, burn: 1, d: '곁에 서면 불티가 튄다 · 불빛에 드러난다' },
+    water: { n: '물웅덩이', block: 1, cover: 0, d: '걸어 들어갈 수 없다' }
+  };
+
+  /* 지역 → 전장 바닥 생김새 */
+  var THEME = {
+    village: 'town', capital: 'town', domain: 'town', town: 'town', camp: 'town',
+    forest: 'wood', swamp: 'wood', lake: 'wood',
+    port: 'coast', coast: 'coast', sea: 'coast', island: 'coast',
+    tomb: 'cave', temple: 'cave', tower: 'cave', ruins: 'cave', dungeon: 'cave',
+    cave: 'cave', under: 'cave', ucity: 'cave', mine: 'cave',
+    peaks: 'snow', snow: 'snow',
+    plains: 'field', canyon: 'field', fortress: 'field', hill: 'field'
+  };
+  var PROPS = {
+    town: [['fire', 1], ['bush', 2], ['rock', 1]],
+    wood: [['tree', 3], ['bush', 2]],
+    coast: [['water', 2], ['rock', 2], ['bush', 1]],
+    cave: [['rock', 3], ['fire', 1]],
+    field: [['rock', 2], ['bush', 2], ['fire', 1]],
+    snow: [['rock', 2], ['tree', 2], ['bush', 1]]
+  };
+  function themeOf(B) {
+    var p = (G && G.place) || 'plains';
+    if (B && B.tower) p = 'tower';
+    return THEME[p] || 'field';
+  }
+
+  /* ── 격자 만들기 ─────────────────────────────── */
+  function fresh(B) {
+    var tac = { w: W, h: H, ter: [], hero: { x: 1, y: 2, face: 1 }, allies: [], foes: [], mv: 0, moved0: 0, seen: {} };
+    for (var y = 0; y < H; y++) { tac.ter[y] = []; for (var x = 0; x < W; x++) tac.ter[y][x] = 'plain'; }
+    /* 처음 서는 자리: 나는 왼쪽, 적은 오른쪽 */
+    var used = {};
+    used['1,2'] = 1;
+    var allySpots = [[0, 1], [0, 2], [0, 3], [1, 0], [1, 4], [0, 0], [0, 4]];
+    (B.allies || []).forEach(function (a, i) {
+      var s = allySpots[i % allySpots.length];
+      var c = pickFree(tac, used, [s, [1, 1], [1, 3], [0, 2]]);
+      tac.allies.push({ x: c.x, y: c.y, face: 1 }); used[key(c.x, c.y)] = 1;
+    });
+    var foeSpots = [[5, 2], [5, 0], [5, 4], [4, 1], [4, 3], [6, 2], [6, 0], [6, 4], [4, 0], [4, 4]];
+    (B.foes || [B.foe]).forEach(function (f, i) {
+      var c = pickFree(tac, used, [foeSpots[i % foeSpots.length], [6, 2], [5, 1], [5, 3], [4, 1], [4, 3]]);
+      tac.foes.push({ x: c.x, y: c.y, face: -1 }); used[key(c.x, c.y)] = 1;
+    });
+    /* 지형: 시작 자리와 그 둘레는 비워 둔다 */
+    var th = themeOf(B), list = PROPS[th] || PROPS.field;
+    var near = {};
+    Object.keys(used).forEach(function (k) {
+      var p = k.split(','), x = +p[0], y = +p[1];
+      near[k] = 1; [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2]].forEach(function (d) { near[(x + d[0]) + ',' + (y + d[1])] = 1; });
+    });
+    list.forEach(function (pr) {
+      for (var n = 0; n < pr[1]; n++) {
+        var spot = null;
+        for (var t = 0; t < 40; t++) {
+          var x2 = Math.floor(Math.random() * W), y2 = Math.floor(Math.random() * H);
+          if (near[x2 + ',' + y2]) continue;
+          spot = { x: x2, y: y2 }; break;
+        }
+        if (spot) tac.ter[spot.y][spot.x] = pr[0];
+      }
+    });
+    B.tac = tac;
+    return tac;
+  }
+  function pickFree(tac, used, tries) {
+    for (var i = 0; i < tries.length; i++) {
+      var c = { x: tries[i][0], y: tries[i][1] };
+      if (c.x < 0 || c.y < 0 || c.x >= W || c.y >= H) continue;
+      if (used[key(c.x, c.y)]) continue;
+      if (TER[tac.ter[c.y][c.x]] && TER[tac.ter[c.y][c.x]].block) continue;
+      return c;
+    }
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      if (used[key(x, y)]) continue;
+      if (TER[tac.ter[y][x]] && TER[tac.ter[y][x]].block) continue;
+      return { x: x, y: y };
+    }
+    return { x: 0, y: 0 };
+  }
+  /* 전투가 이어지는 동안 적 수가 달라지면 자리를 채워 준다 */
+  function sync(B) {
+    var tac = B.tac; if (!tac) return;
+    var used = {};
+    used[key(tac.hero.x, tac.hero.y)] = 1;
+    tac.allies.forEach(function (a) { used[key(a.x, a.y)] = 1; });
+    tac.foes.forEach(function (f) { used[key(f.x, f.y)] = 1; });
+    var alive = (B.foes || []);
+    while (tac.foes.length < alive.length) {
+      var c = pickFree(tac, used, [[6, 2], [6, 1], [6, 3], [5, 2], [5, 1], [5, 3]]);
+      tac.foes.push({ x: c.x, y: c.y, face: -1 }); used[key(c.x, c.y)] = 1;
+    }
+    while (tac.allies.length < (B.allies || []).length) {
+      var c2 = pickFree(tac, used, [[0, 1], [0, 3], [1, 0], [1, 4]]);
+      tac.allies.push({ x: c2.x, y: c2.y, face: 1 }); used[key(c2.x, c2.y)] = 1;
+    }
+  }
+
+  function key(x, y) { return x + ',' + y; }
+  function terAt(B, x, y) {
+    if (!B.tac || x < 0 || y < 0 || x >= W || y >= H) return TER.water;
+    return TER[B.tac.ter[y][x]] || TER.plain;
+  }
+  function unitAt(B, x, y) {
+    var t = B.tac; if (!t) return null;
+    if (t.hero.x === x && t.hero.y === y) return { kind: 'hero', idx: 0, u: t.hero };
+    for (var i = 0; i < t.allies.length; i++) {
+      var a = t.allies[i];
+      if (a.x === x && a.y === y && (B.allies || [])[i] && (B.allies || [])[i].hp > 0) return { kind: 'ally', idx: i, u: a };
+    }
+    for (var j = 0; j < (B.foes || []).length; j++) {
+      var f = t.foes[j];
+      if (f && f.x === x && f.y === y && B.foes[j].hp > 0) return { kind: 'foe', idx: j, u: f };
+    }
+    return null;
+  }
+  function passable(B, x, y) {
+    if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    if (terAt(B, x, y).block) return false;
+    return !unitAt(B, x, y);
+  }
+  function bfs(B, sx, sy, step) {
+    var dist = {}, prev = {};
+    dist[key(sx, sy)] = 0;
+    var q = [[sx, sy]];
+    while (q.length) {
+      var c = q.shift(), d = dist[key(c[0], c[1])];
+      if (d >= step) continue;
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (dd) {
+        var nx = c[0] + dd[0], ny = c[1] + dd[1];
+        if (!passable(B, nx, ny)) return;
+        /* 모서리를 비집고 지나가지는 못한다 */
+        if (dd[0] && dd[1] && (!passable(B, c[0] + dd[0], c[1]) || !passable(B, c[0], c[1] + dd[1]))) return;
+        var k = key(nx, ny);
+        if (dist[k] !== undefined) return;
+        dist[k] = d + 1; prev[k] = key(c[0], c[1]); q.push([nx, ny]);
+      });
+    }
+    return { dist: dist, prev: prev };
+  }
+  function pathOf(res, tx, ty) {
+    var k = key(tx, ty); if (res.dist[k] === undefined) return null;
+    var out = [], guard = 0;
+    while (k && guard++ < 40) {
+      var p = k.split(','); out.unshift({ x: +p[0], y: +p[1] });
+      k = res.prev[k];
+    }
+    out.shift();
+    return out;
+  }
+  function heroRange(B) {
+    var e = window.eff ? eff() : { agi: 6 };
+    var a = e.agi || 6;
+    return Math.max(4, Math.min(6, 4 + (a >= 10 ? 1 : 0) + (a >= 16 ? 1 : 0)));
+  }
+  function adjacent(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1; }
+  function dist2(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
+
+  /* ── 자리 관계: 등 뒤 · 측면 · 방패 벽 ────────────── */
+  function relTo(att, foe) {
+    var dx = att.x - foe.x;
+    if (dx !== 0) return (dx * (foe.face || -1) < 0) ? 'back' : 'front';
+    return 'side';
+  }
+  function flankOf(B, fi) {
+    var res = { back: 0, side: 0, pincer: 0 };
+    var t = B.tac; if (!t) return res;
+    var fo = t.foes[fi]; if (!fo) return res;
+    var hero = t.hero;
+    if (!adjacent(hero, fo)) return res;
+    var r = relTo(hero, fo);
+    if (r === 'back') res.back = 1; else if (r === 'side') res.side = 1;
+    /* 아군이 반대쪽에 붙어 있으면 협공 */
+    (t.allies || []).forEach(function (a, i) {
+      if (!(B.allies || [])[i] || B.allies[i].hp <= 0) return;
+      if (!adjacent(a, fo)) return;
+      var side = (a.x - fo.x) * (hero.x - fo.x) <= 0 && (a.y - fo.y) * (hero.y - fo.y) <= 0;
+      if (side && !(a.x === hero.x && a.y === hero.y)) res.pincer = 1;
+    });
+    return res;
+  }
+  function shieldWall(B) {
+    var t = B.tac; if (!t) return 0;
+    for (var i = 0; i < t.allies.length; i++) {
+      var a = t.allies[i];
+      if (!(B.allies || [])[i] || B.allies[i].hp <= 0) continue;
+      if (adjacent(a, t.hero)) return 1;
+    }
+    return 0;
+  }
+  function coverAt(B, c) {
+    if (!c) return 0;
+    if (terAt(B, c.x, c.y).cover) return 1;
+    var n = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var i = 0; i < n.length; i++) {
+      var t = terAt(B, c.x + n[i][0], c.y + n[i][1]);
+      if (t.cover && t.block) return 1;
+    }
+    return 0;
+  }
+  function nearFire(B, c) {
+    if (!c) return 0;
+    var n = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var i = 0; i < n.length; i++) {
+      if (B.tac && B.tac.ter[c.y + n[i][1]] && B.tac.ter[c.y + n[i][1]][c.x + n[i][0]] === 'fire') return 1;
+    }
+    return 0;
+  }
+
+  /* ── 화면 위 자리 계산 ─────────────────────────── */
+  function pt(fx, fy, fw, fh, st) {
+    var t = Math.max(0, Math.min(1, fy / H));
+    var span = fw * (0.243 + 0.185 * t);
+    var u = (fx - (W - 1) / 2 - 0.5) / ((W - 1) / 2);
+    var x = fw / 2 + u * span;
+    var y = fh * (1 - (0.028 + 0.402 * Math.pow(1 - t, 1.16)));
+    /* 사람마다 조금씩 서 있는 자리를 달리해 겹쳐 보이지 않게 한다 */
+    if (st) { x += st.dx * span * 0.06; y += st.dy * (fh * 0.04); }
+    return { x: x, y: y, t: t, s: 0.50 + 0.24 * t };
+  }
+  function stance(i) { return { dx: ((i % 3) - 1) * 0.9, dy: (i % 2 ? -0.6 : 0.4) }; }
+  /* 옆으로 넓은 짐승은 조금 작게 세워 겹침을 줄인다 */
+  var WIDE = { wolf: .80, bear: .8, boar: .78, deer: .78, rabbit: .68, bird: .72, falcon: .72, hare: .68,
+    slime: .7, spider: .74, crab: .74, snake: .8, dragon: .94, treant: .96, fish: .7, frog: .78, lizard: .82 };
+  function artScale(art) { return WIDE[art] || 1; }
+  function cellQuad(x, y, fw, fh) {
+    return [pt(x, y, fw, fh), pt(x + 1, y, fw, fh), pt(x + 1, y + 1, fw, fh), pt(x, y + 1, fw, fh)];
+  }
+
+  /* ── 그림 그리기 ─────────────────────────────── */
+  function paint(B, sc) {
+    var cv = sc.querySelector('.btl2 canvas.btlgrid'); if (!cv) return;
+    var box = cv.parentNode;
+    var fw = box.clientWidth || 360, fh = box.clientHeight || 420;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(fw * dpr); cv.height = Math.round(fh * dpr);
+    cv.style.width = fw + 'px'; cv.style.height = fh + 'px';
+    var c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, fw, fh);
+
+    var hero = B.tac.hero;
+    var reach = {};
+    if (!B.done) {
+      if (!B.deployed) {
+        for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < 3; xx++) if (passable(B, xx, yy)) reach[key(xx, yy)] = 1;
+        reach[key(hero.x, hero.y)] = 1;
+      } else if (!(B.tac.mv >= 1) && !busy() && !B.waiting) {
+        var r = bfs(B, hero.x, hero.y, heroRange(B));
+        Object.keys(r.dist).forEach(function (k) { if (k !== key(hero.x, hero.y)) reach[k] = 1; });
+      }
+    }
+
+    /* 바닥 그늘: 배경과 발을 이어 준다 */
+    var g = c.createLinearGradient(0, fh * 0.5, 0, fh);
+    g.addColorStop(0, 'rgba(6,5,4,0)'); g.addColorStop(1, 'rgba(6,5,4,.55)');
+    c.fillStyle = g; c.fillRect(0, fh * 0.5, fw, fh * 0.5);
+
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        var q = cellQuad(x, y, fw, fh);
+        var tt = B.tac.ter[y][x], T = TER[tt] || TER.plain;
+        c.beginPath();
+        c.moveTo(q[0].x, q[0].y); for (var i = 1; i < 4; i++) c.lineTo(q[i].x, q[i].y);
+        c.closePath();
+        var fill = 'rgba(18,14,11,.16)';
+        if (tt === 'bush') fill = 'rgba(84,116,70,.26)';
+        else if (tt === 'water') fill = 'rgba(66,112,148,.42)';
+        else if (tt === 'rock' || tt === 'tree') fill = 'rgba(24,20,16,.34)';
+        else if (tt === 'fire') fill = 'rgba(190,96,44,.18)';
+        c.fillStyle = fill; c.fill();
+        if (tt === 'water') {
+          c.strokeStyle = 'rgba(190,224,242,.24)'; c.lineWidth = 1;
+          for (var wv = 1; wv <= 2; wv++) {
+            c.beginPath();
+            var a0 = q[0], a1 = q[1];
+            c.moveTo(a0.x + (a1.x - a0.x) * .18, a0.y + (a1.y - a0.y) * .18 + (q[3].y - q[0].y) * wv / 3);
+            c.quadraticCurveTo((q[0].x + q[2].x) / 2, (q[0].y + q[2].y) / 2 + 2, a1.x + (a0.x - a1.x) * .18, a1.y + (a1.y - a0.y) * .18 + (q[3].y - q[0].y) * wv / 3);
+            c.stroke();
+          }
+        }
+        /* 칸 선 */
+        c.strokeStyle = reach[key(x, y)] ? 'rgba(176,226,250,.18)' : 'rgba(232,220,196,.10)';
+        c.lineWidth = 1; c.stroke();
+        if (reach[key(x, y)]) {
+          c.save(); c.clip();
+          c.strokeStyle = 'rgba(168,222,250,.42)'; c.lineWidth = 1.4;
+          for (var hx = -fh; hx < fw + fh; hx += 7) {
+            c.beginPath(); c.moveTo(hx, fh); c.lineTo(hx + fh, 0); c.stroke();
+          }
+          c.restore();
+          c.strokeStyle = 'rgba(190,234,255,.66)'; c.lineWidth = 1.3; c.stroke();
+        }
+        if (x === hero.x && y === hero.y) {
+          c.strokeStyle = 'rgba(255,246,222,.8)'; c.lineWidth = 1.8; c.stroke();
+        }
+      }
+    }
+    /* 적 등 뒤 표시 */
+    (B.foes || []).forEach(function (f, i) {
+      var fo = B.tac.foes[i]; if (!fo || f.hp <= 0) return;
+      var fl = flankOf(B, i); if (!fl.back && !fl.side) return;
+      var qq = cellQuad(fo.x, fo.y, fw, fh);
+      c.beginPath();
+      c.moveTo(qq[0].x, qq[0].y); for (var i2 = 1; i2 < 4; i2++) c.lineTo(qq[i2].x, qq[i2].y);
+      c.closePath();
+      c.strokeStyle = fl.back ? 'rgba(255,138,96,.85)' : 'rgba(255,196,120,.6)';
+      c.lineWidth = 2; c.stroke();
+    });
+  }
+
+  /* ── 지형 물건 ─────────────────────────────── */
+  function propsHtml(B, fw, fh) {
+    var out = '';
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var tt = B.tac.ter[y][x];
+      if (tt === 'plain' || tt === 'water') continue;
+      var p = pt(x + 0.5, y + 0.5, fw, fh);
+      var hh = Math.round(88 * p.s);
+      var left = (p.x / fw * 100).toFixed(2), bot = (100 - p.y / fh * 100).toFixed(2);
+      var z = 12 + Math.round(p.t * 40);
+      var img = tt === 'tree' ? (G && G.season === '겨울' ? FIGPINE : FIGTREE) : tt === 'bush' ? FIGBUSH : FIGROCK;
+      if (tt === 'fire') {
+        out += '<span class="pr fire" style="left:' + left + '%;bottom:' + bot + '%;--ph:' + Math.round(hh * 0.42) + 'px;z-index:' + z + '"><i class="st"></i><i class="fl"></i><i class="fl b"></i></span>';
+      } else {
+        out += '<img class="pr ' + tt + '" src="' + img + '" alt="" style="left:' + left + '%;bottom:' + bot + '%;--ph:' + (tt === 'bush' ? Math.round(hh * 0.5) : hh) + 'px;z-index:' + z + '" decoding="async">';
+      }
+    }
+    return out;
+  }
+
+  /* 그림 아래 투명 여백만큼 발을 내려 칸 가운데에 딛게 한다 */
+  var PAD = {};
+  function padOf(src, cb) {
+    if (PAD[src] !== undefined) { cb(PAD[src]); return; }
+    var im = new Image();
+    im.onload = function () {
+      var r = 0.05;
+      try {
+        var w = Math.min(110, im.width || 64), h = Math.max(8, Math.round((im.height || 64) * w / (im.width || 64)));
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+        var d = x.getImageData(0, 0, w, h).data, bot = h - 1;
+        while (bot > 0) {
+          var any = false;
+          for (var i = 0; i < w; i++) if (d[(bot * w + i) * 4 + 3] > 32) { any = true; break; }
+          if (any) break; bot--;
+        }
+        r = (h - 1 - bot) / h;
+      } catch (e) { }
+      PAD[src] = Math.max(0, Math.min(.4, r));
+      cb(PAD[src]);
+    };
+    im.onerror = function () { PAD[src] = .05; cb(.05); };
+    im.src = src;
+  }
+  function footFit(el) {
+    if (!el) return;
+    var im = el.querySelector('img.fig'); if (!im) return;
+    padOf(im.getAttribute('src'), function (p) {
+      var hh = im.getBoundingClientRect().height || 0;
+      if (!hh) return;
+      el.style.transform = 'translate(-50%,' + Math.round(p * hh) + 'px)';
+    });
+  }
+
+  /* ── 걷기 ─────────────────────────────────── */
+  function unitEl(sc, kind, idx) {
+    var list = sc.querySelectorAll('.btl2 .bunits .unit');
+    var foes = [], allies = [], hero = null;
+    Array.prototype.forEach.call(list, function (el) {
+      if (el.classList.contains('foe')) foes.push(el);
+      else if (el.classList.contains('me')) hero = el;
+      else allies.push(el);
+    });
+    if (kind === 'hero') return hero;
+    if (kind === 'foe') return foes[idx] || null;
+    return allies[idx] || null;
+  }
+  function setElPos(el, p, fw, fh, foe, sc2) {
+    el.style.left = (p.x / fw * 100).toFixed(2) + '%';
+    el.style.bottom = (100 - p.y / fh * 100).toFixed(2) + '%';
+    var k = p.s * (sc2 || 1);
+    el.style.setProperty('--h', 'calc(var(' + (foe ? '--hF' : '--hA') + ') * ' + k.toFixed(3) + ')');
+    el.style.zIndex = 12 + Math.round(p.t * 40);
+  }
+  function walk(sc, B, kind, idx, path, cb) {
+    var el = unitEl(sc, kind, idx);
+    var box = sc.querySelector('.btl2 .btlfieldin') || sc.querySelector('.btl2 .btlfield');
+    if (!el || !box || !path || !path.length) { if (cb) cb(); return; }
+    var fw = box.clientWidth || 360, fh = box.clientHeight || 420;
+    el.style.transition = 'left .19s linear, bottom .19s linear';
+    var i = 0;
+    function step() {
+      if (i >= path.length) { if (cb) cb(); return; }
+      var c = path[i++];
+      if (window.sfx) { try { sfx('걸음'); } catch (e) { } }
+      setElPos(el, pt(c.x + 0.5, c.y + 0.5, fw, fh), fw, fh, kind === 'foe');
+      setTimeout(step, 185);
+    }
+    step();
+  }
+
+  /* ── 화면에 붙이기 ───────────────────────────── */
+  function lay(sc) {
+    var B = UI.battle; if (!B || !sc) return;
+    var box = sc.querySelector('.btl2 .btlfieldin'); if (!box) return;
+    if (!B.tac) fresh(B);
+    sync(B);
+    var root = sc.querySelector('.btl2'); if (root) root.classList.add('tac');
+    var fw = box.clientWidth || 360, fh = box.clientHeight || 420;
+
+    /* 격자·물건 층 */
+    var old = box.querySelector('.btlgrid'); if (old) old.parentNode.removeChild(old);
+    var oldP = box.querySelector('.btlprops'); if (oldP) oldP.parentNode.removeChild(oldP);
+    var cv = document.createElement('canvas');
+    cv.className = 'btlgrid'; cv.setAttribute('aria-hidden', 'true');
+    var pv = document.createElement('div');
+    pv.className = 'btlprops'; pv.setAttribute('aria-hidden', 'true');
+    pv.innerHTML = propsHtml(B, fw, fh);
+    var bg = box.querySelector('.btlbg');
+    if (bg && bg.nextSibling) { box.insertBefore(cv, bg.nextSibling); box.insertBefore(pv, cv.nextSibling); }
+    else { box.insertBefore(cv, box.firstChild); box.insertBefore(pv, cv.nextSibling); }
+
+    /* 사람·짐승 자리 */
+    var hst = { dx: 0, dy: 0 };
+    var hp = pt(B.tac.hero.x + 0.5, B.tac.hero.y + 0.5, fw, fh, hst);
+    var heroes = sc.querySelectorAll('.btl2 .bunits .unit.me');
+    if (heroes[0]) setElPos(heroes[0], hp, fw, fh, false);
+    var foesEl = sc.querySelectorAll('.btl2 .bunits .unit.foe');
+    var alliesEl = sc.querySelectorAll('.btl2 .bunits .unit.ally:not(.me)');
+    (B.foes || []).forEach(function (f, i) {
+      var c = B.tac.foes[i]; if (!c || !foesEl[i]) return;
+      setElPos(foesEl[i], pt(c.x + 0.5, c.y + 0.5, fw, fh, stance(i)), fw, fh, true, artScale(f.art));
+      /* 여럿일 때도 이름이 보이게 한다 */
+      if (!foesEl[i].querySelector('.unm') && !B.done) {
+        var nm = document.createElement('div'); nm.className = 'unm tfoenm' + (B.target === i ? ' on' : '');
+        nm.innerHTML = esc(f.shortName || f.name) + ' <em>' + f.lv + '단계</em>';
+        foesEl[i].appendChild(nm);
+      }
+      var mark = foesEl[i].querySelector('.tacmark'); if (mark) mark.parentNode.removeChild(mark);
+      var fl = flankOf(B, i);
+      if (!B.done && f.hp > 0 && (fl.back || fl.side)) {
+        var mk = document.createElement('i');
+        mk.className = 'tacmark ' + (fl.back ? 'back' : 'side');
+        mk.textContent = fl.back ? '등 뒤' : '옆';
+        foesEl[i].appendChild(mk);
+      }
+    });
+    (B.allies || []).forEach(function (a, i) {
+      var c = B.tac.allies[i]; if (!c || !alliesEl[i]) return;
+      setElPos(alliesEl[i], pt(c.x + 0.5, c.y + 0.5, fw, fh, stance(i + 1)), fw, fh, false);
+    });
+    /* 발 위치 맞추기 */
+    try {
+      if (heroes[0]) footFit(heroes[0]);
+      (B.foes || []).forEach(function (f, i) { footFit(foesEl[i]); });
+      (B.allies || []).forEach(function (a, i) { footFit(alliesEl[i]); });
+    } catch (e) { }
+
+    /* 위쪽 띠: 마력·기백을 여기로 옮겨 아래를 비운다 */
+    var top = sc.querySelector('.btl2 .btltop');
+    if (top && !B.done && !top.querySelector('.tacres')) {
+      var mp = Math.round(G.mp), sp = Math.round(100 - (G.fatigue || 0));
+      var pips = ''; for (var i = 0; i < 5; i++) pips += '<i class="' + (i < Math.round(sp / 20) ? 'on' : '') + '"></i>';
+      var res = document.createElement('span'); res.className = 'tacres';
+      res.innerHTML = '<span class="pips">' + pips + '</span><b>마력 ' + mp + '</b>';
+      top.appendChild(res);
+    }
+
+    /* 전장 안내: 지금 얻는 이로움 */
+    var st = sc.querySelector('.btl2 .tacstat');
+    if (st) st.parentNode.removeChild(st);
+    if (!B.done) {
+      var chips = [];
+      var flh = null;
+      (B.foes || []).forEach(function (f, i) {
+        var fl = flankOf(B, i); if (!fl.back && !fl.side && !fl.pincer) return;
+        if (!flh) flh = fl;
+      });
+      if (flh && flh.back) chips.push('<i class="on back">등 뒤를 잡았다</i>');
+      else if (flh && flh.side) chips.push('<i class="on side">옆을 잡았다</i>');
+      if (flh && flh.pincer) chips.push('<i class="on pincer">협공</i>');
+      if (shieldWall(B)) chips.push('<i class="on wall">방패 벽</i>');
+      if (coverAt(B, B.tac.hero)) chips.push('<i class="on cover">몸을 가림</i>');
+      if (nearFire(B, B.tac.hero)) chips.push('<i class="on burn">불 곁</i>');
+      var sv = document.createElement('div');
+      sv.className = 'tacstat';
+      sv.innerHTML = chips.join('') || '<i class="hint">' + (B.deployed ? '빛나는 칸을 눌러 걸어간다' : '빛나는 칸에 자리를 잡는다') + '</i>';
+      box.appendChild(sv);
+    }
+
+    if (!B.tac.hinted && !B.done) {
+      B.tac.hinted = 1;
+      setTimeout(function () { try { toast('빛나는 칸을 눌러 자리를 잡는다 · 적의 등 뒤에서 치면 크게 들어간다'); } catch (e) { } }, 260);
+    }
+    /* 배치 안내 문구를 자리 잡기로 바꾼다 */
+    var dh = sc.querySelector('.btl2 .dhint');
+    if (dh) dh.innerHTML = '빛나는 칸을 눌러 자리를 잡는다 · 첫 행동을 하면 배치가 끝난다';
+
+    /* 일지 옆에 자리 잡기 단추 */
+    var hl = sc.querySelector('.btl2 .hline');
+    if (hl && !B.done && !hl.querySelector('.tacbtn')) {
+      var b = document.createElement('button');
+      b.className = 'hlog tacbtn';
+      b.textContent = '등 뒤로';
+      b.onclick = function () { ACT.tacFlank(); };
+      hl.appendChild(b);
+    }
+    paint(B, sc);
+  }
+
+  /* ── 명령: 칸으로 걸어간다 ───────────────────── */
+  function canMove(B) {
+    if (!B || B.done || busy()) { if (busy()) toast('아직 상대가 움직이는 중이다'); return false; }
+    if (B.waiting) { toast('동료의 차례다 · 동료를 누르거나 한 수 쉬어라'); return false; }
+    return true;
+  }
+  function busy() {
+    var B = UI.battle;
+    return !!(B && (B._pendingEnemy || B._pendingFoe || B._guestBusy || B._tacWalk));
+  }
+  function afterMove(B, sc, c) {
+    /* 옮긴 자리에서 무엇이 달라졌는지 알려 준다 */
+    var fr = nearFire(B, c), cv = coverAt(B, c);
+    if (fr) {
+      var d = 2 + Math.round((hpMax() || 60) * 0.01);
+      G.hp = Math.max(1, G.hp - d);
+      pushLog('모닥불 곁이라 불티가 튄다 · ' + d + ' 피해', 'sys');
+    }
+    if (cv) pushLog('몸을 가릴 만한 것 곁에 섰다 · 덜 다친다', 'sys');
+    if (B.foes) B.foes.forEach(function (f, i) {
+      var fl = flankOf(B, i);
+      if (fl.back && f.hp > 0) pushLog('『' + f.name + '』의 등 뒤에 붙었다 · 크게 들어간다', 'me');
+    });
+    render();
+  }
+  function doWalk(B, path, sc, cb) {
+    if (!path || !path.length) { if (cb) cb(); return; }
+    var tac = B.tac;
+    B._tacWalk = 1;
+    var last = path[path.length - 1];
+    walk(sc, B, 'hero', 0, path, function () {
+      tac.hero.x = last.x; tac.hero.y = last.y;
+      B._tacWalk = 0;
+      try { render(); } catch (e) { }
+      if (cb) cb();
+    });
+  }
+  window.ACT = window.ACT || {};
+  ACT.tacMove = function (gx, gy) {
+    var B = UI.battle; if (!B || !B.tac) return;
+    if (!canMove(B)) return;
+    var sc = document.getElementById('screen');
+    var hero = B.tac.hero;
+    if (gx === hero.x && gy === hero.y) { toast('이미 그 자리에 서 있다'); return; }
+    if (!passable(B, gx, gy)) {
+      var T = terAt(B, gx, gy);
+      toast(T.block ? T.n + '이라 걸어 들어갈 수 없다' : '다른 사람이 서 있다');
+      return;
+    }
+    if (!B.deployed) {
+      if (gx > 2) { toast('처음에는 왼쪽 세 줄 안에 선다'); return; }
+      var p0 = pathOf(bfs(B, hero.x, hero.y, 9), gx, gy);
+      if (!p0) return;
+      doWalk(B, p0, sc, function () { afterMove(B, sc, B.tac.hero); });
+      return;
+    }
+    if (B.tac.mv >= 1) { toast('이번 수에는 이미 걸었다 · 다음 수에 또 걸을 수 있다'); return; }
+    var path = pathOf(bfs(B, hero.x, hero.y, heroRange(B)), gx, gy);
+    if (!path) { toast('그 칸까지는 한 수에 닿지 않는다'); return; }
+    B.tac.mv = 1;
+    doWalk(B, path, sc, function () { afterMove(B, sc, B.tac.hero); });
+  };
+  /* 고른 적의 등 뒤로 돌아간다 */
+  ACT.tacFlank = function () {
+    var B = UI.battle; if (!B || !B.tac) return;
+    if (!canMove(B)) return;
+    if (B.tac.mv >= 1) { toast('이번 수에는 이미 걸었다'); return; }
+    var fi = B.target || 0, fo = B.tac.foes[fi];
+    if (!fo) { toast('노릴 적이 없다'); return; }
+    var behind = { x: fo.x - (fo.face || -1), y: fo.y };
+    var spots = [behind, { x: fo.x, y: fo.y + 1 }, { x: fo.x, y: fo.y - 1 }];
+    var sc = document.getElementById('screen');
+    for (var i = 0; i < spots.length; i++) {
+      var s = spots[i];
+      if (!passable(B, s.x, s.y)) continue;
+      var path = pathOf(bfs(B, B.tac.hero.x, B.tac.hero.y, heroRange(B)), s.x, s.y);
+      if (!path) continue;
+      B.tac.mv = 1;
+      doWalk(B, path, sc, function () { afterMove(B, sc, B.tac.hero); });
+      return;
+    }
+    toast('돌아갈 자리가 없다');
+  };
+
+  /* ── 타격에 자리 이로움을 얹는다 ─────────────── */
+  function foeIdx() {
+    var B = UI.battle; if (!B || !B.foes) return -1;
+    var f = window.foeNow ? foeNow() : B.foe;
+    return B.foes.indexOf(f);
+  }
+  if (window.playerDmg) {
+    var _pd = window.playerDmg;
+    window.playerDmg = function () {
+      var r = _pd.apply(null, arguments);
+      try {
+        var B = UI.battle;
+        if (B && B.tac && B.foes) {
+          var fi = foeIdx(), fl = flankOf(B, fi), m = 1;
+          if (fl.back) m *= 1.35; else if (fl.side) m *= 1.14;
+          if (fl.pincer) m *= 1.12;
+          var fo = B.tac.foes[fi];
+          if (fo && coverAt(B, fo)) m *= .9;
+          if (fo && nearFire(B, fo)) m *= 1.08;
+          if (m !== 1) r.d = Math.max(1, Math.round(r.d * m));
+          r.tacFlank = fl.back ? 'back' : fl.side ? 'side' : (fl.pincer ? 'pincer' : '');
+        }
+      } catch (e) { }
+      return r;
+    };
+    window.playerDmg.__tac = 1;
+  }
+  if (window.pDef) {
+    var _pdef = window.pDef;
+    window.pDef = function () {
+      var d = _pdef.apply(null, arguments);
+      try {
+        var B = UI.battle;
+        if (B && B.tac) {
+          if (shieldWall(B)) d += 2;
+          if (coverAt(B, B.tac.hero)) d += 2;
+        }
+      } catch (e) { }
+      return d;
+    };
+    window.pDef.__tac = 1;
+  }
+
+  /* 공격을 누르면 닿는 자리까지 걸어가서 친다 */
+  var _bAttack = ACT.bAttack;
+  if (_bAttack) {
+    ACT.bAttack = function () {
+      var B = UI.battle;
+      if (!B || !B.tac || B.done) return _bAttack.apply(this, arguments);
+      if (busy() || B.waiting) return _bAttack.apply(this, arguments);
+      var fi = foeIdx(), fo = B.tac.foes[fi];
+      var f = (B.foes || [])[fi];
+      if (!fo || !f || f.hp <= 0) return _bAttack.apply(this, arguments);
+      if (adjacent(B.tac.hero, fo)) {
+        var fl = flankOf(B, fi);
+        if (fl.back) pushLog('『' + f.name + '』의 등 뒤를 잡았다!', 'me');
+        else if (fl.side) pushLog('『' + f.name + '』의 옆을 잡았다', 'me');
+        if (fl.pincer) pushLog('아군과 함께 둘러쌌다 · 협공', 'me');
+        return _bAttack.apply(this, arguments);
+      }
+      if (B.tac.mv >= 1) { toast('이미 걸었다 · 적 옆까지 걸어가야 칠 수 있다'); return; }
+      var spots = []; /* 적의 등 뒤 → 옆 순서로 자리를 찾는다 */
+      var back = { x: fo.x - (fo.face || -1), y: fo.y };
+      spots.push(back, { x: fo.x, y: fo.y + 1 }, { x: fo.x, y: fo.y - 1 }, { x: fo.x + (fo.face || -1), y: fo.y });
+      var res = bfs(B, B.tac.hero.x, B.tac.hero.y, heroRange(B));
+      var sc = document.getElementById('screen');
+      for (var i = 0; i < spots.length; i++) {
+        var s = spots[i];
+        if (s.x < 0 || s.y < 0 || s.x >= W || s.y >= H) continue;
+        if (!passable(B, s.x, s.y)) continue;
+        var path = pathOf(res, s.x, s.y);
+        if (!path) continue;
+        B.tac.mv = 1; B.deployed = 1;
+        doWalk(B, path, sc, function () {
+          var fl2 = flankOf(B, foeIdx());
+          if (fl2.back) pushLog('『' + f.name + '』의 등 뒤로 돌아가 베었다!', 'me');
+          else if (fl2.pincer) pushLog('아군과 함께 둘러쌌다 · 협공', 'me');
+          _bAttack.apply(this, arguments);
+        });
+        return;
+      }
+      toast('적 옆까지 한 수에 닿지 않는다 · 먼저 가까이 걸어가라');
+    };
+  }
+
+  /* 동료도 적 옆으로 걸어가서 친다 */
+  var _allyAct = ACT.allyAct;
+  if (_allyAct) {
+    ACT.allyAct = function (i) {
+      var B = UI.battle;
+      if (!B || !B.tac || B.done) return _allyAct.apply(this, arguments);
+      var a = B.tac.allies[i], f = (B.foes || [])[B.target || 0], fo = B.tac.foes[B.target || 0];
+      if (!a || !fo || !f || f.hp <= 0) return _allyAct.apply(this, arguments);
+      if (adjacent(a, fo)) { var fl = flankOf(B, B.target || 0); if (fl.pincer) pushLog('아군이 반대쪽에서 붙었다 · 협공', 'me'); return _allyAct.apply(this, arguments); }
+      var sc = document.getElementById('screen');
+      var spots = [{ x: fo.x - (fo.face || -1), y: fo.y }, { x: fo.x, y: fo.y + 1 }, { x: fo.x, y: fo.y - 1 }, { x: fo.x + 1, y: fo.y }, { x: fo.x - 1, y: fo.y }];
+      var res = bfs(B, a.x, a.y, 4);
+      for (var k = 0; k < spots.length; k++) {
+        var s = spots[k];
+        if (s.x < 0 || s.y < 0 || s.x >= W || s.y >= H) continue;
+        if (s.x === B.tac.hero.x && s.y === B.tac.hero.y) continue;
+        if (!passable(B, s.x, s.y)) continue;
+        var path = pathOf(res, s.x, s.y);
+        if (!path) continue;
+        walk(sc, B, 'ally', i, path, function () {
+          a.x = s.x; a.y = s.y;
+          if (fo) a.face = (fo.x >= a.x) ? 1 : -1;
+          try { render(); } catch (e) { }
+          _allyAct.apply(this, arguments);
+        });
+        return;
+      }
+      return _allyAct.apply(this, arguments);
+    };
+  }
+
+  /* ── 적이 걸어와 친다 ─────────────────────────── */
+  function foeRange(f) {
+    var mv = (f.moves || [])[0] || {};
+    var n = String(mv.n || '');
+    if (/활|화살|쏜다|던진다|노래|주문|불길|숨결/.test(n)) return 3;
+    return 1;
+  }
+  function foeStep(f) { return (f.agi || 6) >= 14 ? 3 : 2; }
+  function inReach(B, f) {
+    var i = (B.foes || []).indexOf(f), fo = B.tac.foes[i];
+    if (!fo) return 0;
+    return dist2(fo, B.tac.hero) <= foeRange(f);
+  }
+  var _enemyTurn = window.enemyTurn;
+  if (_enemyTurn) {
+    window.enemyTurn = function () {
+      var B = UI.battle;
+      if (!B || !B.tac || B.done) return _enemyTurn.apply(this, arguments);
+      var sc = document.getElementById('screen');
+      var plans = [];
+      (B.foes || []).forEach(function (f, i) {
+        if (f.hp <= 0) return;
+        var fo = B.tac.foes[i]; if (!fo) return;
+        /* 적은 내 쪽을 바라본다 (이번 수에 움직인 뒤에) */
+        var rng = foeRange(f), d = dist2(fo, B.tac.hero);
+        if (d <= rng) { plans.push({ i: i, fo: fo, path: [] }); return; }
+        var res = bfs(B, fo.x, fo.y, foeStep(f));
+        var best = null, closest = null;
+        Object.keys(res.dist).forEach(function (k) {
+          var p = k.split(','), x = +p[0], y = +p[1];
+          var dd = Math.abs(x - B.tac.hero.x) + Math.abs(y - B.tac.hero.y);
+          if (dd === 0) return;
+          if (!closest || dd < closest.dd) closest = { x: x, y: y, dd: dd };
+          if (dd > rng || dd < (rng > 1 ? 2 : 1)) return;
+          if (!best || res.dist[k] < best.d) best = { x: x, y: y, d: res.dist[k] };
+        });
+        if (!best) best = closest;   /* 닿지 않아도 있는 힘껏 다가간다 */
+        if (!best) return;
+        var path = pathOf(res, best.x, best.y);
+        if (path && path.length) plans.push({ i: i, fo: fo, path: path });
+      });
+      if (!plans.length) return _enemyTurn.apply(this, arguments);
+      B._pendingFoe = 1;
+      try { render(); } catch (e) { }
+      var left = plans.length, done = 0;
+      plans.forEach(function (pl, n) {
+        var el = unitEl(sc, 'foe', pl.i);
+        if (!el || !pl.path.length) { if (++done === left) finish(); return; }
+        setTimeout(function () {
+          walk(sc, B, 'foe', pl.i, pl.path, function () {
+            var last = pl.path[pl.path.length - 1];
+            pl.fo.x = last.x; pl.fo.y = last.y;
+            pl.fo.face = (B.tac.hero.x >= pl.fo.x) ? 1 : -1;
+            if (++done === left) finish();
+          });
+        }, n * 130);
+      });
+      function finish() {
+        B._pendingFoe = 0;
+        try { render(); } catch (e) { }
+        setTimeout(function () {
+          if (UI.battle !== B || B.done) return;
+          _enemyTurn.apply(null, arguments);
+        }, 220);
+      }
+    };
+  }
+  /* 수가 바뀌면 다시 걸을 수 있다 */
+  var _endRound = window.endRound;
+  if (_endRound) {
+    window.endRound = function () {
+      try {
+        var B = UI.battle;
+        if (B && B.tac) {
+          B.tac.mv = 0;
+          (B.foes || []).forEach(function (f, i) {
+            var fo = B.tac.foes[i]; if (!fo) return;
+            if (f.hp <= 0) return;
+            var dx = B.tac.hero.x - fo.x;
+            if (dx !== 0) fo.face = dx > 0 ? 1 : -1;
+          });
+        }
+      } catch (e) { }
+      var r = _endRound.apply(null, arguments);
+      return r;
+    };
+  }
+
+  /* ── 전투 화면에 겹쳐 그리기 ─────────────────── */
+  var _view = VIEWS.battle;
+  VIEWS.battle = function (sc) {
+    _view(sc);
+    try { lay(sc); } catch (e) { try { console.error(e); } catch (e2) { } }
+  };
+
+  /* 격자 칸 누르기: 칸 하나를 정확히 집어낸다 */
+  if (!window.__tacClick) {
+    window.__tacClick = 1;
+    document.addEventListener('click', function (ev) {
+      var cv = ev.target && ev.target.closest ? ev.target.closest('canvas.btlgrid') : null;
+      if (!cv) return;
+      var B = UI.battle; if (!B || !B.tac) return;
+      var r = cv.getBoundingClientRect();
+      var mx = ev.clientX - r.left, my = ev.clientY - r.top;
+      var best = null;
+      for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+        var q = cellQuad(x, y, r.width, r.height);
+        if (inQuad(mx, my, q)) {
+          var cx = (q[0].x + q[2].x) / 2, cy = (q[0].y + q[2].y) / 2;
+          var d = (mx - cx) * (mx - cx) + (my - cy) * (my - cy);
+          if (!best || d < best.d) best = { x: x, y: y, d: d };
+        }
+      }
+      if (best) { ev.preventDefault(); ACT.tacMove(best.x, best.y); }
+    }, true);
+  }
+  function inQuad(px, py, q) {
+    var s = 0;
+    for (var i = 0; i < 4; i++) {
+      var a = q[i], b = q[(i + 1) % 4];
+      var cr = (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x);
+      if (cr > 0) s++; else if (cr < 0) s--;
+    }
+    return Math.abs(s) === 4;
+  }
+
+  /* 테스트·확인용 */
+  window.TAC = {
+    W: W, H: H, TER: TER,
+    cellQuad: cellQuad, pt: pt,
+    reach: function () {
+      var B = UI.battle; if (!B || !B.tac) return {};
+      var r = bfs(B, B.tac.hero.x, B.tac.hero.y, heroRange(B)), o = {};
+      Object.keys(r.dist).forEach(function (k) { o[k] = r.dist[k]; });
+      return o;
+    },
+    flank: function () { return flankOf(UI.battle, UI.battle ? (UI.battle.target || 0) : 0); },
+    wall: function () { return shieldWall(UI.battle); },
+    cover: function () { var B = UI.battle; return B && B.tac ? coverAt(B, B.tac.hero) : 0; },
+    terrain: function () { var B = UI.battle; return B && B.tac ? B.tac.ter : null; },
+    pos: function () { var B = UI.battle; return B && B.tac ? { hero: B.tac.hero, allies: B.tac.allies, foes: B.tac.foes } : null; },
+    move: function (x, y) { ACT.tacMove(x, y); },
+    reset: function () { if (UI.battle) UI.battle.tac = null; }
+  };
+})();

@@ -80,9 +80,9 @@
     { id: 'big', name: '큰', mult: { hp: 1.35, atk: 1.2 }, desc: '몸집이 크다' },
     { id: 'sly', name: '약은', mult: { hp: .85, agi: 1.3 }, desc: '눈치가 빠르다' },
     { id: 'scar', name: '흉터 있는', mult: { atk: 1.15, def: .9 }, desc: '싸움을 많이 했다' },
-    { id: 'genius', name: '지니어스인', mult: { atk: 1.1, def: 1.1, hp: 1.1 }, desc: '전투를 읽는다' },
+    { id: 'genius', name: '노련한', mult: { atk: 1.1, def: 1.1, hp: 1.1 }, desc: '전투를 읽는다' },
     { id: 'timid', name: '겁 많은', mult: { hp: .8, agi: 1.2 }, desc: '도망칠 곳을 본다' },
-    { id: 'mother', name: '새끼를 데린', mult: { hp: 1.2, atk: 1.1 }, desc: '새끼를 지킨다' }
+    { id: 'mother', name: '새끼를 거느린', alt: { '인간': '패거리를 거느린', '언데드': '시체를 거느린' }, mult: { hp: 1.2, atk: 1.1 }, desc: '새끼를 지킨다' }
   ];
   window.applyMonsterVariant = function (foe) {
     if (!foe || foe.variant) return foe;
@@ -90,7 +90,8 @@
     if (!chance(.35)) { foe.variant = null; return foe; }
     var v = pick(VAR);
     foe.variant = v.id;
-    foe.name = v.name + ' ' + foe.name;
+    var vn = (v.alt && v.alt[foe.family]) || (v.alt && v.alt['*']) || v.name;
+    foe.name = vn + ' ' + foe.name;
     foe.maxHp = Math.round(foe.maxHp * (v.mult.hp || 1));
     foe.hp = foe.maxHp;
     foe.atk = Math.round(foe.atk * (v.mult.atk || 1));
