@@ -83,6 +83,12 @@
     var rec = { id: 'i' + (s.inj.length + 1) + '_' + day(), kind: kind, sev: t.sev, pen: t.pen, why: why || '', part: pick(t.part), day: day() };
     s.inj.push(rec);
     try { G.hp = Math.min(G.hp, hpMax()); } catch (e) { }
+    try {
+      if (window.UI && UI.view === 'battle') {
+        var sc = document.getElementById('screen');
+        if (sc && sc.querySelector('.btl2')) battleChips(sc);
+      }
+    } catch (e) { }
     try { toast('부상 · ' + rec.part + '에 ' + kind + ' · ' + t.treat); } catch (e) { }
     try { if (window.sfx) sfx('hit', { gain: .45 }); } catch (e) { }
     return rec;
@@ -257,6 +263,12 @@
       if (before >= 40 && now < 40) out.push(ITEMS[id].name + '이(가) 무뎌졌다 · 상태 ' + now + '%');
       else if (before >= 70 && now < 70) out.push(ITEMS[id].name + '이(가) 닳기 시작했다 · 상태 ' + now + '%');
     });
+    try {
+      if (window.UI && UI.view === 'battle') {
+        var sc = document.getElementById('screen');
+        if (sc && sc.querySelector('.btl2')) battleChips(sc);
+      }
+    } catch (e) { }
     return out;
   };
   var _win = window.winBattle;
