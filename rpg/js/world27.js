@@ -357,6 +357,14 @@
       ang = dir * (0.30 + Math.sin(a.ph || 0) * 0.62);
       handX = pos.x + dir * S * 0.26; handY = pos.y - S * 0.92;
     }
+    /* 자루를 쥔 손: 그림의 손 위에 작은 주먹을 얹어 도구가 떠 보이지 않게 */
+    if (act) {
+      g.save();
+      g.fillStyle = '#b98a63';
+      g.beginPath(); g.ellipse(handX, handY, Math.max(2.2, S * .075), Math.max(2, S * .062), 0, 0, 6.2832); g.fill();
+      g.strokeStyle = 'rgba(60,38,22,.55)'; g.lineWidth = Math.max(.7, S * .01); g.stroke();
+      g.restore();
+    }
     g.save();
     g.translate(handX, handY);
     if (dir < 0) g.scale(-1, 1);
@@ -1120,7 +1128,7 @@
         ISO.spark(ax, ay, 0.95, '#fff3cc', 10, 0.8);
         ISO.spark(ax, ay, 0.95, '#ffd070', 14, 1.05);
         ISO.spark(ax, ay, 0.95, '#ff8a2e', 10, 1.3);
-        ISO.ring(ax, ay, { r0: .3, r1: 2.5, c: '#ffc46a', a: .9, life: .55, w: 3.4, fast: 10 });
+        ISO.ring(ax, ay, { r0: .3, r1: 1.7, c: '#ffc46a', a: .75, life: .5, w: 2.8, fast: 11 });
         ISO.ring(ax, ay, { r0: .15, r1: 1.35, c: '#fff3d0', a: .75, life: .3, w: 2.2, fast: 14 });
         ISO.flash(ax, ay, 0.95, 1.05, '#ffd9a0', .34);
         ISO.shake(.5);
@@ -1129,7 +1137,7 @@
         ISO.spark(ax, ay, 0.65, '#e8c48a', 8, 0.8);
         ISO.spark(ax, ay, 0.65, '#a87a46', 8, 0.9);
         ISO.spark(ax, ay, 0.7, '#6f4a26', 6, 1.0);
-        ISO.ring(ax, ay, { r0: .2, r1: 1.5, c: '#d8b07a', a: .55, life: .38, w: 2.0, fast: 12 });
+        ISO.ring(ax, ay, { r0: .2, r1: 1.1, c: '#d8b07a', a: .5, life: .34, w: 1.9, fast: 13 });
         ISO.flash(ax, ay, 0.55, 0.55, '#ffd9a0', .18);
         ISO.shake(.26);
         ISO.shakeTree(ax, ay, 6.0);
@@ -1138,7 +1146,7 @@
         ISO.spark(ax, ay, 0.6, '#e6e0d0', 9, 0.9);
         ISO.spark(ax, ay, 0.6, '#9a9484', 9, 1.1);
         ISO.spark(ax, ay, 0.6, '#ffd9a0', 4, 0.7);
-        ISO.ring(ax, ay, { r0: .2, r1: 1.7, c: '#e0d4bc', a: .6, life: .38, w: 2.2, fast: 12 });
+        ISO.ring(ax, ay, { r0: .2, r1: 1.2, c: '#e0d4bc', a: .55, life: .34, w: 2.0, fast: 13 });
         ISO.flash(ax, ay, 0.55, 0.5, '#f4ead2', .2);
         ISO.shake(.3);
         sfx('pick', { gain: .55 });
