@@ -133,7 +133,7 @@
     if (window.doDeed) doDeed(T.name + '을(를) 세웠다', 2);
     return { ok: true, msg: T.name + '의 터를 잡았다 · ' + (m.permit ? '관청 장부에 올랐다' : '아직 아무도 모른다'), town: T, options: O };
   };
-  var MATNAME = { wood: '나무', stone: '돌', ore: '광석', grain: '곡식' };
+  var MATNAME = { gold: '금화', wood: '나무', stone: '돌', ore: '광석', grain: '곡식' };
 
   function factionInit(O) {
     var K = O.kingdom, f = {};

@@ -9,6 +9,13 @@
   /* ══ 캐릭터 창 (내 모습) — 붓그림 전신 ══════ */
   var DIRN = ['앞', '오른쪽', '뒤', '왼쪽'];
   function escv(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  /* 명성: 지역별로 쌓이므로 합해서 보여 준다 (예전엔 통째로 찍혀 [object Object]가 나왔다) */
+  function renownSum() {
+    var r = (window.G && G.renown) || {}, s = 0;
+    if (typeof r === 'number') return Math.round(r);
+    Object.keys(r).forEach(function (k) { s += (Number(r[k]) || 0); });
+    return Math.round(s);
+  }
   function raceName() {
     if (!G || !G.race || G.race === 'human') return '';
     if (window.raceById && window.RACES) { var r = raceById(G.race); if (r) return r.name; }
@@ -46,7 +53,7 @@
       '<div class="cvstat">공격<b>' + (e.atk || 0) + '</b></div>' +
       '<div class="cvstat">방어<b>' + (e.def || 0) + '</b></div>' +
       '<div class="cvstat">민첩<b>' + (e.agi || 0) + '</b></div>' +
-      '<div class="cvstat">명성<b>' + (G.renown || 0) + '</b></div></div>' +
+      '<div class="cvstat">명성<b>' + renownSum() + '</b></div></div>' +
       '<div class="grid2 mt10"><button class="btn" onclick="go(\'party\')">일행으로</button><button class="btn" onclick="go(\'look\')">모습 꾸미기</button></div>' +
       '</div>';
     sc.innerHTML = h;
@@ -84,7 +91,7 @@
       '<div class="cvstat">공격<b>' + (e.atk || 0) + '</b></div>' +
       '<div class="cvstat">방어<b>' + (e.def || 0) + '</b></div>' +
       '<div class="cvstat">민첩<b>' + (e.agi || 0) + '</b></div>' +
-      '<div class="cvstat">명성<b>' + (G.renown || 0) + '</b></div></div>' +
+      '<div class="cvstat">명성<b>' + renownSum() + '</b></div></div>' +
       '<div class="sechead"><span>생김새 18가지</span></div><div class="grid2">' + rows + '</div>' +
       '<button class="btn ghost wide mt10" onclick="UI.v29Browse=0;go(\'monsterlook\')">몸을 고친다</button></div>';
   }

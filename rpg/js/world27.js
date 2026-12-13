@@ -206,6 +206,9 @@
     return w;
   }
   V.world = W;
+  /* v32: 다른 파일(동료 영임·수배)이 적국인지 알아볼 수 있게 드러낸다 */
+  V.isEnemy = isEnemy; V.rivalOf = rivalOf;
+  window.isEnemy = window.isEnemy || isEnemy;
 
   function lvNeed(lv) { return 14 + lv * 5; }
   function xpAdd(rec, n) {
@@ -273,14 +276,19 @@
     well: { src: 'img/town/well.webp', h: 1.2, n: '우물', solid: .7 }
   };
   var SITE = {
-    forge: { n: '대장간 자리', props: [['furnace', -1.0, -0.7], ['forge', 0.4, 0.1], ['barrel', 1.5, -0.2]], job: 'smith', n2: 2 },
-    pot: { n: '모닥불 부엌', props: [['fire', 0, 0], ['pot', 0.8, 0.5], ['crate', -1.2, 0.6]], job: 'cook', n2: 2 },
-    stall: { n: '좌판', props: [['stall', 0, -0.4], ['barrel', 1.4, 0.5], ['crate', -1.4, 0.4]], job: 'trader', n2: 2 },
+    /* v32: 들판에는 들판에서 사는 이들만 둔다.
+       대장장이·요리사 같은 공방 장인은 마을·성채 안에서만 일한다. */
+    stall: { n: '행상인의 좌판', props: [['stall', 0, -0.4], ['barrel', 1.4, 0.5], ['crate', -1.4, 0.4]], job: 'trader', n2: 2 },
     mine: { n: '광산 입구', props: [['ore', 0, 0], ['ore', 1.6, -0.5], ['crate', -1.3, 0.6], ['barrel', 1.2, 0.9]], job: 'miner', n2: 3 },
     wood: { n: '벌목터', props: [['stump', 0, 0], ['stump', 1.5, 0.3], ['crate', -1.3, 0.4]], job: 'woodman', n2: 2 },
     herb: { n: '약초밭', props: [['herb', 0, 0], ['herb', 1.3, 0.4], ['herb', -1.0, 0.8]], job: 'herbalist', n2: 2 },
+    hunter: { n: '사냥꾼 야영지', props: [['fire', 0, 0.2], ['crate', -1.4, 0.7], ['stump', 1.5, 0.6]], job: 'hunter', n2: 2 },
+    trail: { n: '길손 쉼터', props: [['board', 0, -0.4], ['crate', 1.4, 0.5]], job: 'adventurer', n2: 2 },
+    outlaw: { n: '무법자 막사', props: [['tent', 0, -0.4], ['crate', 1.4, 0.5]], job: 'thief', n2: 2 },
     shrine: { n: '작은 신당', props: [['shrine', 0, -0.4], ['board', -1.4, 0.5]], job: 'priest', n2: 1 },
-    patrol: { n: '초소', props: [['guardpost', 0, -0.3], ['board', 1.3, 0.3]], job: 'soldier', n2: 3 }
+    patrol: { n: '초소', props: [['guardpost', 0, -0.3], ['board', 1.3, 0.3]], job: 'soldier', n2: 3 },
+    forge: { n: '대장간 자리', props: [['furnace', -1.0, -0.7], ['forge', 0.4, 0.1], ['barrel', 1.5, -0.2]], job: 'smith', n2: 2 },
+    pot: { n: '모닥불 부엌', props: [['fire', 0, 0], ['pot', 0.8, 0.5], ['crate', -1.2, 0.6]], job: 'cook', n2: 2 }
   };
 
   /* 전투 그림: 사람은 그 사람의 붓그림이 그대로 서게 한다 */
@@ -718,7 +726,10 @@
     var P = PROP27[key]; if (!P) return null;
     var a = {
       kind: 'prop', src: P.src, x: x, y: y, h: P.h, dir: 1, a: 1,
-      solid: P.solid || 0, solidR: P.solid ? .55 : 0, w27p: 1
+      solid: P.solid || 0, solidR: P.solid ? .55 : 0, w27p: 1,
+      /* v32: 소품은 제 발치보다 조금 뒤에 서는 것으로 셈해
+         앞에서 일하는 일꾼이 소품에 가려지지 않게 한다 */
+      sortDy: -(0.22 + (P.h || 1) * 0.12)
     };
     sc.actors.push(a);
     return a;
@@ -731,10 +742,11 @@
     var local = factionFor(G.place, 'local');
     var rival = rivalOf(local);
     if (!G.world || !G.world.home) { W().home = local; }
-    var sites = ['forge', 'pot', 'stall', 'herb', 'wood'];
+    var sites = ['herb', 'wood', 'stall', 'patrol'];
     if ((r.gathers && (r.gathers.ore || r.gathers.stone)) || /canyon|peaks|ruins|fortress|tomb|rock|mine/.test(G.place)) sites.push('mine');
-    if (/forest|swamp|village|domain/.test(G.place) && sites.indexOf('wood') < 0) sites.push('wood');
-    if (/(village|capital|port|domain|free)/.test(G.place) && sites.indexOf('patrol') < 0) sites.push('patrol');
+    if (/forest|swamp|plains|hill|canyon/.test(G.place)) sites.push('hunter');
+    if (regLv >= 6) sites.push('outlaw');
+    sites.push('trail');
     if (sites.indexOf('patrol') < 0) sites.push('patrol');
     sites = sites.filter(function (v, i) { return sites.indexOf(v) === i; });
     /* 일터 자리 잡기 */
@@ -791,10 +803,12 @@
         if (st.kind === 'shrine') jobId = 'priest';
         var uid = 'f|' + G.place + '|' + si + '|' + k;
         var px0 = ox, py0 = oy;
-        if (st.kind === 'forge') { px0 = st.x + (k === 0 ? 0.95 : -0.35); py0 = st.y + (k === 0 ? 0.45 : 0.8); }
-        else if (st.kind === 'pot') { px0 = st.x + (k === 0 ? 1.45 : 0.1); py0 = st.y + (k === 0 ? 0.85 : 1.3); }
-        else if (st.kind === 'wood') { px0 = st.x + (k === 0 ? 0.62 : 1.95); py0 = st.y + (k === 0 ? 0.3 : 0.7); }
-        else if (st.kind === 'mine') { px0 = st.x + (k === 0 ? 0.7 : -0.5); py0 = st.y + (k === 0 ? 0.35 : 0.75); }
+        if (st.kind === 'wood') { px0 = st.x + (k === 0 ? 0.62 : 1.95); py0 = st.y + (k === 0 ? 0.8 : 1.15); }
+        else if (st.kind === 'mine') { px0 = st.x + (k === 0 ? 0.8 : -0.6); py0 = st.y + (k === 0 ? 0.9 : 1.2); }
+        else if (st.kind === 'hunter') { px0 = st.x + (k === 0 ? 1.25 : -1.0); py0 = st.y + (k === 0 ? 0.95 : 1.25); }
+        else if (st.kind === 'trail') { px0 = st.x + (k === 0 ? 1.15 : -0.95); py0 = st.y + (k === 0 ? 0.85 : 1.3); }
+        else if (st.kind === 'outlaw') { px0 = st.x + (k === 0 ? 1.35 : -1.15); py0 = st.y + (k === 0 ? 0.85 : 1.15); }
+        else if (st.kind === 'stall') { px0 = st.x + (k === 0 ? 1.4 : -0.3); py0 = st.y + (k === 0 ? 0.95 : 1.25); }
         var p = person(uid, uid + '|' + st.kind + '|' + k, {
           job: jobId, lv: nextLv(jobId), place: G.place,
           faction: (st.kind === 'patrol') ? local : (k === n - 1 && R() < .5 ? NEUTRAL : local),
@@ -1445,6 +1459,8 @@
     G.flags['v27clash|' + G.place + '|' + G.day] = 1;
     try { if (window.deed) deed('bad', 1); } catch (e) { }
     if (win.units[0] && win.units[0].p) xpAdd(win.units[0].p, 6);
+    /* v32: 무법자가 마을 사람을 해쳤으면 그 인물에게도 수배가 붙는다 */
+    try { if (window.v32ClashCrime) v32ClashCrime(win, lose, fallen, G.place); } catch (e) { }
   }
 
   function tickCamp(sc, R, dt) {
@@ -1654,18 +1670,30 @@
     if (joined) {
       acts = '<div class="card tight"><div class="small">이미 내 무리에 있다.</div></div>';
     } else {
-      var price = Math.round(10 + p.lv * 7);
-      var canPay = G.gold >= price;
-      var canFriend = mem.good >= 2;
-      var canShow = (G.level || 1) >= p.lv;
+      var r2 = window.V32 ? V32.canJoin(uid, p) : null;
+      var tm = r2 ? r2.terms : null;
+      var cond = '';
+      if (r2) {
+        if (r2.ok && r2.how === 'deed') cond = '<div class="small mt6">부탁을 들어주었다 · 청하면 따라온다</div>';
+        else if (r2.ok) cond = '<div class="small mt6">고용금 ' + tm.fee + ' · 사흘 품삯 ' + tm.advance + ' · 식량 ' + tm.food + ' 을(를) 내면 따라온다</div>';
+        else {
+          cond = (r2.want && r2.want.say ? '<div class="small mt6">“' + es(r2.want.say) + '”</div>' : '') +
+            '<div class="small dim">' + es(r2.why || '') +
+            (r2.lack && r2.lack.length ? ' · ' + es(r2.lack.join(' · ')) : '') +
+            (r2.prog ? ' · ' + es(r2.prog) : '') + '</div>';
+        }
+      }
+      var favorBtn = (r2 && r2.want && r2.want.k === 'item' && !r2.ok) ?
+        '<button class="btn gold wide sm mt6" onclick="V32.doFavor(\'' + es(uid) + '\')">부탁을 들어준다 · ' + es(itemName(r2.want.id)) + ' ' + r2.want.n + '</button>' : '';
       acts = '<div class="grid2 mt8">' +
         '<button class="btn sm" onclick="V27.talkMore(\'' + es(uid) + '\')">더 이야기한다</button>' +
         '<button class="btn sm" onclick="V27.offer(\'' + es(uid) + '\')">동료로 청한다</button></div>' +
+        favorBtn +
         '<div class="grid2 mt6">' +
         (hostile ? '<button class="btn ember sm" onclick="V27.strike(\'' + es(uid) + '\')">먼저 겨눈다</button>' : '<button class="btn ghost sm" onclick="V27.strike(\'' + es(uid) + '\')">칼을 겨눈다</button>') +
         '<button class="btn ghost sm" onclick="V27.hands(\'' + es(uid) + '\',\'villager\',\'' + es(nm) + '\')">소지품 · 손버릇</button></div>' +
         '<button class="btn ghost wide sm mt6" onclick="closeModal()">헤어진다</button>' +
-        '<div class="small mt6">' + (canFriend ? '호감이 쌓였다. 청하면 따라올지도 모른다.' : canShow ? '실력을 보이면 청할 수 있을지도 모른다.' : '아직은 나를 모른다. 값 ' + price + '금화를 내면 따라올지도 모른다.') + '</div>';
+        cond;
     }
     var html = '<div class="npctalk"><div class="v27face"><img src="' + portraitOf(p) + '" alt=""></div>' + head + facts + acts + '</div>';
     modal(html);
@@ -1703,15 +1731,18 @@
     var p = V.profileOf(uid); if (!p) return;
     var w = W();
     if (w.recruited[uid]) { V.open(uid); return; }
-    var mem = window.memOf ? memOf(uid) : { good: 0 };
     var j = JOB[p.job] || JOB.adventurer;
-    if (isEnemy(p.faction, w.home || '') || j.id === 'thief') { toast('적대하는 자다 · 말이 통하지 않는다'); return; }
-    var price = Math.round(10 + p.lv * 7);
-    var ok = mem.good >= 2 || (G.level || 1) >= p.lv + 2;
-    var pay = false;
-    if (!ok && G.gold >= price) { ok = true; pay = true; }
-    if (!ok) { toast('아직 나를 믿지 않는다 · 더 이야기하거나 값을 내야 한다'); return; }
-    if (pay) { gold(-price); toast(price + '금화를 건넸다'); }
+    /* v32: 부탁을 들어주었거나 · 숙련에 맞는 고용금과 품삯·식량을 내야 한다 */
+    var cond = window.V32 ? V32.canJoin(uid, p) : { ok: true, how: 'deed' };
+    if (!cond.ok) {
+      toast(cond.why || '아직 따라오지 않는다');
+      try { if (window.deed) deed('talk', 1, uid); } catch (e) { }
+      return;
+    }
+    if (cond.how === 'pay') {
+      if (!window.V32 || !V32.payHire(uid, p)) return;
+      toast((cond.terms ? cond.terms.total : 0) + '금화와 식량을 건넸다 · ' + p.name + '이(가) 고개를 숙인다');
+    }
     /* 동료로 세운다 */
     var cid = 'v27_' + uid.replace(/[^a-z0-9]/gi, '_');
     COMPS[cid] = { id: cid, name: p.name, role: titleOfP(p), hp: .55 + Math.min(.5, p.lv * .03), atk: .8 + Math.min(1.2, p.lv * .06), def: .7 + Math.min(.8, p.lv * .05), fig: j.src };

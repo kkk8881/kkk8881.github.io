@@ -172,10 +172,10 @@
       '<div class="card"><h3>압박</h3>' + [['식량', p.food], ['땔감', p.fire], ['물', p.water], ['위생', p.sanitation], ['거리', p.distance], ['치안', p.security]].map(function (x) {
         return '<div class="row between mt6"><span>' + x[0] + '</span><span class="pill ' + (x[1] > 0 ? 'hot' : 'ok') + '">' + (x[1] > 0 ? '모자람 ' + x[1] : '넉넉') + '</span></div>';
       }).join('') + '</div>' +
-      '<div class="card"><h3>재료와 값</h3><div class="small">' + Object.keys(c.goods).map(function (k) { return ({ wood: '나무', stone: '돌', grain: '곡식', flour: '가루', bread: '빵', ore: '광석', iron: '쇠', tool: '연장', hide: '가죽', leather: '무두질', boots: '신발' }[k] || k) + ' ' + c.goods[k]; }).join(' · ') + '</div>' +
+      '<div class="card"><h3>재료와 값</h3><div class="small">' + Object.keys(c.goods).map(function (k) { return ({ gold: '금화', wood: '나무', stone: '돌', grain: '곡식', flour: '가루', bread: '빵', ore: '광석', iron: '쇠', tool: '연장', hide: '가죽', leather: '무두질', boots: '신발' }[k] || k) + ' ' + c.goods[k]; }).join(' · ') + '</div>' +
       '<div class="small">판 값 ' + F.sold + '금화 · 쌓인 값 ' + F.value + '금화</div></div>' +
       '<div class="sechead"><span>짓기</span></div>' +
-      '<div class="grid3 mt6">' + BUILD.map(function (b) { return '<button class="btn sm" onclick="A(\'cbBuildNow\',\'' + b.id + '\')">' + b.n + '<br><span class="small">' + Object.keys(b.cost).map(function (k) { return ({ wood: '나무', stone: '돌' }[k] || k) + ' ' + b.cost[k]; }).join(' ') + '</span></button>'; }).join('') + '</div>' +
+      '<div class="grid3 mt6">' + BUILD.map(function (b) { return '<button class="btn sm" onclick="A(\'cbBuildNow\',\'' + b.id + '\')">' + b.n + '<br><span class="small">' + Object.keys(b.cost).map(function (k) { return ({ gold: '금화', wood: '나무', stone: '돌' }[k] || k) + ' ' + b.cost[k]; }).join(' ') + '</span></button>'; }).join('') + '</div>' +
       '<div class="card"><h3>밭과 돌려짓기</h3>' + (c.farms.length ? c.farms.map(function (f, i) {
         return '<div class="row between mt6"><span>밭 ' + (i + 1) + ' · 지력 ' + Math.round(f.soil) + ' · 잡초 ' + Math.round(f.weeds) + ' · ' + (f.rot ? '돌려짓기' : '한 작물') + '</span><button class="btn sm" onclick="A(\'cbRotNow\',' + i + ')">' + (f.rot ? '멈춘다' : '돌려짓기') + '</button></div>';
       }).join('') : '<div class="small">밭이 없다</div>') + '</div>' +

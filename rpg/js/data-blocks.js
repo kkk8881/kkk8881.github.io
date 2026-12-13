@@ -117,7 +117,7 @@
     if (ch === 'T') checkMobs(p);
     return { ok: true, msg: J(t.n,'을') + ' 캐서 ' + J(t.drop ? (MAT_NAME[t.drop] || t.drop) : '아무것도','을') + ' 얻었다' };
   };
-  var MAT_NAME = { wood: '나무', stone: '돌', dirt: '흙', grain: '곡식', seed: '씨앗', coal: '석탄', iron: '쇠', fiber: '섬유' };
+  var MAT_NAME = { gold: '금화', wood: '나무', stone: '돌', dirt: '흙', grain: '곡식', seed: '씨앗', coal: '석탄', iron: '쇠', fiber: '섬유' };
   window.MAT_NAME = MAT_NAME;
   window.blockPlace = function (x, y, kind, place) {
     var p = blockInit(place);

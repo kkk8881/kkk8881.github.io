@@ -29,6 +29,37 @@
   var MARK_KEYS = Object.keys(EMB);
   window.NAT_EMBLEM_NAMES = MARK_KEYS.map(function (k) { return EMB[k].n; });
 
+  /* 색 이름: 견본(hex)만 있으면 설명글이 '2f4a6a 빛깔'처럼 보인다. 눈에 보이는 말로 바꾼다. */
+  function colName(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+    if (isNaN(r) || isNaN(g) || isNaN(b)) return '제 빛';
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    var L = (mx + mn) / 2 / 255, S = mx ? d / mx : 0, hue;
+    if (mx === r) hue = ((g - b) / (d || 1) + (g < b ? 6 : 0)) * 60;
+    else if (mx === g) hue = ((b - r) / (d || 1) + 2) * 60;
+    else hue = ((r - g) / (d || 1) + 4) * 60;
+    if (L > .86) return '흰';
+    if (L < .14) return '검은';
+    if (S < .1) return '잿빛';
+    if (S < .3 && L > .62 && hue >= 20 && hue < 80) return '아이보리';
+    if (L < .35 && hue >= 195 && hue < 265) return '감청';
+    if (hue < 15 || hue >= 330) return '붉은';
+    if (hue < 40) return L > .55 ? '주홍' : '밤색';
+    if (hue < 65) return L > .42 ? '금빛' : '황갈';
+    if (hue < 95) return '연둣빛';
+    if (hue < 150) return '풀색';
+    if (hue < 185) return '청록';
+    if (hue < 250) return L > .6 ? '하늘' : '푸른';
+    if (hue < 290) return '남보라';
+    return '보라';
+  }
+  window.NAT = window.NAT || {};
+  window.NAT.colName = colName;
+  /* '금빛 빛깔'처럼 겹치지 않게 */
+  function colAdj(hex) { var n = colName(hex); return /빛$|색$/.test(n) ? n : n + ' 빛깔'; }
+
   /* 손으로 정한 큰 나라들 */
   var CUR = {
     asis: ['#2f4a6a', '#c9a227', '양모', '깃털 챙모자', 'falcon', '은빛 매'],
@@ -176,8 +207,8 @@
         var e = s.east;
         s._dress = {
           daily: { n: e ? '평상복' : '평상복', d: e ? s.mat + ' 저고리와 통바지, ' + s.hat + '. ' + s.mark + '을 수놓은 허리띠.' : s.mat + ' 웃옷에 ' + s.hat + ', ' + s.mark + '을 새긴 허리띠.' },
-          fest: { n: e ? '명절옷' : '명절옷', d: e ? '설과 한가위에 입는 ' + s.c1 + ' 빛깔 명주 두루마기. 소매 끝에 ' + s.c2 + ' 빛 고름을 길게 단다.' : '축제일에 입는 ' + s.c1 + ' 빛깔 겉옷. 어깨에 ' + s.c2 + ' 빛 리본과 ' + s.mark + ' 표장을 단다.' },
-          wed: { n: '혼례복', d: e ? '혼례 때 신랑은 푸른 도포와 갓, 신부는 붉은 원삼에 쪽을 찐 머리. 이레 동안 이 옷을 입는다.' : '혼례 때 신랑은 ' + s.c1 + ' 빛 예복에 망토, 신부는 ' + s.c2 + ' 빛 드레스와 화관. 성전에서 서약한다.' }
+          fest: { n: e ? '명절옷' : '명절옷', d: e ? '설과 한가위에 입는 ' + colAdj(s.c1) + ' 명주 두루마기. 소매 끝에 ' + colAdj(s.c2) + ' 고름을 길게 단다.' : '축제일에 입는 ' + colAdj(s.c1) + ' 겉옷. 어깨에 ' + colAdj(s.c2) + ' 리본과 ' + s.mark + ' 표장을 단다.' },
+          wed: { n: '혼례복', d: e ? '혼례 때 신랑은 푸른 도포와 갓, 신부는 붉은 원삼에 쪽을 찐 머리. 이레 동안 이 옷을 입는다.' : '혼례 때 신랑은 ' + colAdj(s.c1) + ' 예복에 망토, 신부는 ' + colAdj(s.c2) + ' 드레스와 화관. 성전에서 서약한다.' }
         };
       }
       return s._dress;
@@ -196,6 +227,7 @@
         '<path d="M' + (x + w * .5) + ',' + (y - 9 * scale) + ' l' + (1.4 * scale) + ',' + (5 * scale) + '" stroke="' + color + '" stroke-width="' + (1.8 * scale) + '" stroke-linecap="round"/>';
     }
   };
+  window.NAT.colName = colName;
 
   /* ── 지식 화면에 '나라와 옷' 붙이기 ─────────── */
   function dressCard() {

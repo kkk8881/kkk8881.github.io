@@ -1,0 +1,445 @@
+/* ── 전장 손맛 깊이(v32) ─────────────────────────────────────
+   v31의 격자 자리 싸움 위에 네 가지를 얹는다.
+   · 원거리: 활·석궁·지팡이·던지기·채찍은 사거리 안이면 걸어가지 않고 쏜다.
+     사거리 칸과 조준선을 격자 위에 그려 준다.
+   · 엄폐: 바위·나무 뒤에 선 적은 원거리 피해를 덜 받고, 사이에 낀 것도 막는다.
+   · 지형 연계: 모닥불 곁은 불티(화상), 물웅덩이 곁은 젖음(불에 강하고 번개에 약하며 발이 느리다).
+   · 사기: 맞고 쓰러지는 것을 보며 적의 용기가 꺾이고, 꺾인 적은 등을 돌려
+     전장 밖으로 달아난다. 내 사기도 오르내리며 손끝의 힘에 영향을 준다.
+   그리고 이름표·체력 막대가 겹치지 않도록 자리를 다듬는다. */
+(function () {
+  'use strict';
+  var TAC = window.TAC = window.TAC || {};
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function es(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function B() { return UI.battle; }
+  function busy() {
+    var b = B();
+    return !!(b && (b._pendingEnemy || b._pendingFoe || b._guestBusy || b._tacWalk || b._tacAnim));
+  }
+
+  /* ══ 1. 원거리 사거리 ══════════════════════════════════ */
+  var SHOT = {
+    '활': '활을 쏘았다', '석궁': '석궁을 쏘았다', '지팡이': '지팡이에서 빛이 뻗었다',
+    '투척도': '던져 맞혔다', '채찍': '채찍이 뻗었다', '사슬': '사슬이 날아갔다', '창': '창을 내질렀다'
+  };
+  function weapon() {
+    var id = G && G.equip ? G.equip.weapon : null;
+    return (id && window.ITEMS && ITEMS[id]) || null;
+  }
+  function heroRange() {
+    var it = weapon();
+    var r = it && it.range ? it.range : 1;
+    if (r <= 1 && it && /활|석궁/.test(it.cat || '')) r = 3;
+    return clamp(Math.round(r), 1, 5);
+  }
+  function shotName() {
+    var it = weapon();
+    return (it && SHOT[it.cat]) || '멀리서 노렸다';
+  }
+  TAC.heroRange = heroRange;
+  /* 사거리 안 칸 (거리 2부터) */
+  function rangedCells(b) {
+    var out = [], t = b && b.tac; if (!t) return out;
+    var R = heroRange(), h = t.hero;
+    for (var y = 0; y < 5; y++) for (var x = 0; x < 7; x++) {
+      var d = Math.abs(x - h.x) + Math.abs(y - h.y);
+      if (d >= 2 && d <= R) out.push({ x: x, y: y, d: d });
+    }
+    return out;
+  }
+
+  /* ══ 2. 엄폐 ══════════════════════════════════════════ */
+  function terName(x, y) { var t = TAC.ter ? TAC.ter(x, y) : null; return t ? t.n : ''; }
+  function isWall(x, y) { var t = TAC.ter ? TAC.ter(x, y) : null; return !!(t && t.block && t.cover); }
+  function coverOf(c) {
+    if (!c) return 0;
+    if (isWall(c.x, c.y)) return 1;
+    return (isWall(c.x + 1, c.y) || isWall(c.x - 1, c.y) || isWall(c.x, c.y + 1) || isWall(c.x, c.y - 1)) ? 1 : 0;
+  }
+  /* 두 칸 사이를 지나는 칸들 (끝점 제외) */
+  function between(a, b) {
+    var out = [], x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y;
+    var dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+    var sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy, guard = 0;
+    while ((x0 !== x1 || y0 !== y1) && guard++ < 20) {
+      var e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx) { err += dx; y0 += sy; }
+      if (x0 === x1 && y0 === y1) break;
+      out.push({ x: x0, y: y0 });
+    }
+    return out;
+  }
+  /* 원거리 피해에 붙는 몸가림 */
+  function aimMod(b, fi) {
+    var t = b && b.tac, fo = t && t.foes[fi];
+    if (!fo) return { mul: 1, why: '' };
+    var mul = 1, why = '';
+    if (coverOf(fo)) { mul *= .78; why = '몸을 가려 덜 맞았다'; }
+    var blocks = [];
+    between(t.hero, fo).forEach(function (c) { if (isWall(c.x, c.y)) blocks.push(c); });
+    if (blocks.length) {
+      mul *= Math.pow(.85, Math.min(2, blocks.length));
+      why = (why ? why + ' · ' : '') + (terName(blocks[0].x, blocks[0].y) || '가림것') + '에 가렸다';
+    }
+    return { mul: mul, why: why };
+  }
+  TAC.aim = function () { var b = B(); return aimMod(b, (b && b.target) || 0); };
+
+  /* ══ 3. 지형 연계: 불 · 물 ════════════════════════════ */
+  function nearTer(c, kind) {
+    if (!c) return 0;
+    var n = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var i = 0; i < n.length; i++) {
+      var t = TAC.ter ? TAC.ter(c.x + n[i][0], c.y + n[i][1]) : null;
+      if (t && (t.burn && kind === 'fire')) return 1;
+      if (t && t.n === '물웅덩이' && kind === 'water') return 1;
+    }
+    return 0;
+  }
+  function wetOf(b, c) { return nearTer(c, 'water'); }
+  TAC.wet = function () { var b = B(); return b && b.tac ? wetOf(b, b.tac.hero) : 0; };
+  /* 젖은 몸: 불에 강하고 번개에 약하며 발이 느리다 */
+  TAC.moveMod = function () { return TAC.wet() ? -1 : 0; };
+  /* 주문 피해에 지형을 얹는다 (data-magic.js가 부른다) */
+  TAC.spellMod = function (s, b) {
+    if (!s || !b || !b.tac) return 1;
+    var fo = b.tac.foes[b.target || 0];
+    if (!fo) return 1;
+    var wet = wetOf(b, fo), fire = nearTer(fo, 'fire');
+    if (s.elem === '불') return wet ? .55 : (fire ? 1.12 : 1);
+    if (s.elem === '번개') return wet ? 1.45 : 1;
+    if (s.elem === '얼음') return wet ? .8 : 1;
+    return 1;
+  };
+  /* 적의 일격에 지형·사기를 얹는다 (battle.js가 부른다) */
+  TAC.foeHit = function (f, mv, dmg, target) {
+    var b = B(); if (!b || !b.tac || target.kind !== 'player') return dmg;
+    var n = String((mv && mv.n) || '');
+    var wet = TAC.wet(), fire = nearTer(b.tac.hero, 'fire');
+    var mul = 1, note = '';
+    if (/불|화염|불길|불티|용숨결|숨결/.test(n) && /불/.test(n)) {
+      if (wet) { mul = .55; note = '물에 젖어 불이 약해졌다'; }
+      else if (fire) { mul = 1.15; note = '모닥불 곁이라 더 뜨겁다'; }
+    }
+    if (/번개|전격|감전/.test(n) && wet) { mul = 1.4; note = '젖은 몸에 번개가 타고 흐른다'; }
+    if (/물|파도|물결/.test(n) && wet) { mul = 1.15; note = '발이 잠겨 피할 수 없다'; }
+    dmg = Math.max(1, Math.round(dmg * mul));
+    if (note) pushLog(note + ' · ' + dmg + ' 피해', 'foe');
+    /* 맞으면 내 사기도 준다 */
+    moraleP(-Math.max(2, Math.round(dmg / Math.max(20, hpMax()) * 55)), '');
+    return dmg;
+  };
+
+  /* ══ 4. 사기 ══════════════════════════════════════════ */
+  var MOR = {};
+  function initMorale(b) {
+    if (!b) return;
+    if (b.morale == null) b.morale = 62;
+    (b.foes || []).forEach(function (f) {
+      if (f.morale == null) {
+        var base = 52 + (f.lv || 1) * 1.6 + (f.rank === '강적' ? 12 : f.rank === '일반' ? 0 : 18);
+        f.morale = clamp(Math.round(base), 38, 96);
+      }
+    });
+  }
+  function worst(a, c) { return a < c ? a : c; }
+  function panicLine(f) {
+    var lines = [' 겁에 질려 뒷걸음질친다', ' 눈이 흔들린다', ' 고개를 돌려 달아날 곳을 본다', ' 다리가 풀린 듯 비틀거린다'];
+    return (f.name || '적') + lines[Math.floor(Math.random() * lines.length)];
+  }
+  function moraleF(f, d, why) {
+    if (!f || f.hp <= 0) return;
+    if (f.morale == null) f.morale = 60;
+    var was = f.morale;
+    f.morale = clamp(f.morale + d, 0, 100);
+    if (f.morale <= 0 && !f.panic) {
+      f.panic = 1;
+      pushLog('『' + f.name + '』이(가) 겨눈 칼을 내리고 몸을 돌린다 · 사기가 무너졌다!', 'foe');
+    } else if (was > 22 && f.morale <= 22 && !f.panic && d < 0) {
+      pushLog(panicLine(f) + ' · 사기가 흔들린다', 'sys');
+    }
+  }
+  function moraleP(d, why) {
+    var b = B(); if (!b) return;
+    if (b.morale == null) b.morale = 62;
+    var was = b.morale;
+    b.morale = clamp(b.morale + d, 0, 100);
+    if (was > 26 && b.morale <= 26) pushLog('내 손이 떨린다 · 사기가 가라앉았다', 'sys');
+    if (was < 70 && b.morale >= 70) pushLog('가슴이 뜨거워진다 · 사기가 올랐다', 'me');
+  }
+  TAC.morale = function () { var b = B(); return { me: b ? Math.round(b.morale == null ? 62 : b.morale) : 0, foes: b && b.foes ? b.foes.map(function (f) { return { name: f.name, m: Math.round(f.morale == null ? 60 : f.morale), panic: !!f.panic, escaped: !!f.escaped }; }) : [] }; };
+  TAC.scare = function (i, n) { var b = B(); if (b && b.foes[i]) moraleF(b.foes[i], n == null ? -60 : n, 'test'); };
+
+  /* 맞은 적의 사기 · 내 사기 (hurtFoe 를 감싼다) */
+  var _hurt = window.hurtFoe;
+  if (_hurt && !_hurt.__v32) {
+    window.hurtFoe = function (d) {
+      var b = B();
+      var idx = b && b.foes ? (b.target || 0) : -1;
+      var f = idx >= 0 ? b.foes[idx] : null;
+      var hp0 = f ? f.hp : 0;
+      var r = _hurt.apply(null, arguments);
+      if (f && b) {
+        var lost = Math.max(0, hp0 - f.hp);
+        if (lost > 0) {
+          var frac = lost / Math.max(1, f.maxHp);
+          var drop = -Math.round(frac * 150) - 2;
+          var fl = TAC.flank ? TAC.flank() : null;
+          if (fl && fl.back) drop -= 4;
+          if (fl && fl.pincer) drop -= 3;
+          moraleF(f, drop, 'hit');
+          if (f.hp > 0 && hp0 > f.maxHp * .3 && f.hp <= f.maxHp * .3) moraleF(f, -8, 'low');
+          if (f.hp <= 0) {
+            moraleP(9, 'down');
+            (b.foes || []).forEach(function (o) { if (o !== f && o.hp > 0) moraleF(o, -11, 'witness'); });
+          }
+        }
+      }
+      return r;
+    };
+    window.hurtFoe.__v32 = 1;
+  }
+
+  /* 내 사기가 손끝과 몸에 붙는다 */
+  var _pd = window.playerDmg;
+  if (_pd && !_pd.__v32) {
+    window.playerDmg = function () {
+      var r = _pd.apply(null, arguments);
+      var b = B();
+      if (b && b.tac) {
+        var m = b.morale == null ? 62 : b.morale;
+        var k = m >= 80 ? 1.09 : m >= 60 ? 1.0 : m >= 40 ? .95 : m >= 25 ? .9 : .84;
+        r.d = Math.max(1, Math.round(r.d * k));
+        var fo = b.tac.foes[b.target || 0];
+        if (m >= 80 && fo && fo.panic) r.d = Math.round(r.d * 1.1);
+      }
+      return r;
+    };
+    window.playerDmg.__v32 = 1;
+  }
+  var _pdef = window.pDef;
+  if (_pdef && !_pdef.__v32) {
+    window.pDef = function () {
+      var d = _pdef.apply(null, arguments);
+      var b = B();
+      if (b && b.tac) {
+        var m = b.morale == null ? 62 : b.morale;
+        if (m >= 80) d += 1; else if (m < 25) d -= 1;
+      }
+      return d;
+    };
+    window.pDef.__v32 = 1;
+  }
+
+  /* ══ 5. 원거리 공격 (걸어가지 않고 쏜다) ══════════════ */
+  var _atk = ACT.bAttack;
+  if (_atk && !_atk.__v32) {
+    ACT.bAttack = function () {
+      var b = B();
+      if (!b || !b.tac || b.done) return _atk.apply(this, arguments);
+      if (busy() || b.waiting) return _atk.apply(this, arguments);
+      var R = heroRange();
+      if (R <= 1) return _atk.apply(this, arguments);
+      var fi = (b.target || 0), fo = b.tac.foes[fi], f = (b.foes || [])[fi];
+      if (!fo || !f || f.hp <= 0) return _atk.apply(this, arguments);
+      var d = Math.abs(fo.x - b.tac.hero.x) + Math.abs(fo.y - b.tac.hero.y);
+      if (d <= 1) return _atk.apply(this, arguments);          /* 붙어 있으면 칼로 */
+      if (d > R) { toast('사거리 밖이다 · ' + R + '칸까지 닿는다'); return; }
+      if (b.tac.mv >= 1) { toast('이번 수에는 이미 움직였다 · 다음 수에 쏠 수 있다'); return; }
+      var am = aimMod(b, fi), r = playerDmg();
+      var dmg = Math.max(1, Math.round(r.d * am.mul));
+      b.deployed = 1; b.tac.mv = 1;
+      hurtFoe(dmg);
+      pushLog(shotName() + '! ' + f.name + '에게 ' + dmg + ' 피해' + (r.crit ? ' (급소!)' : '') +
+        (am.why ? ' · ' + am.why : ''), 'me');
+      if (window.aliveFoes && !aliveFoes().length) { winBattle(); return; }
+      turnEnd();
+    };
+    ACT.bAttack.__v32 = 1;
+  }
+  /* 사거리 안의 적을 노리기만 해도 조준선을 보여 준다 */
+  TAC.aimLine = function () {
+    var b = B(); if (!b || !b.tac) return [];
+    var fo = b.tac.foes[b.target || 0]; if (!fo) return [];
+    return between(b.tac.hero, fo).map(function (c) { return terName(c.x, c.y); });
+  };
+
+  /* ══ 6. 이름표·막대 겹침 회피 ════════════════════════ */
+  function layoutPlates(sc) {
+    var L = sc.querySelector('.btl2 .btlnames'); if (!L) return;
+    var items = Array.prototype.slice.call(L.children).filter(function (p) {
+      return p.style.display !== 'none';
+    }).map(function (p) {
+      p.style.setProperty('--nmx', '0px');
+      p.style.setProperty('--nmy', '0px');
+      return { u: null, p: p };
+    });
+    if (items.length < 2) return;
+    var pass, i;
+    for (pass = 0; pass < 4; pass++) {
+      var rects = items.map(function (o) { return o.p.getBoundingClientRect(); });
+      var moved = false;
+      for (i = 0; i < items.length; i++) {
+        for (var j = i + 1; j < items.length; j++) {
+          var A = rects[i], C = rects[j];
+          if (!A.width || !C.width) continue;
+          if (A.right + 1 < C.left || C.right + 1 < A.left) continue;
+          if (A.bottom + 1 < C.top || C.bottom + 1 < A.top) continue;
+          var cur = parseFloat(items[j].p.style.getPropertyValue('--nmy')) || 0;
+          if (cur > -24) {
+            items[j].p.style.setProperty('--nmy', (cur - Math.round(A.height + 2)) + 'px');
+          } else {
+            var cx = parseFloat(items[j].p.style.getPropertyValue('--nmx')) || 0;
+            var push = (C.left + C.width / 2) < (A.left + A.width / 2) ? -(Math.round(A.width * .55) + 4) : (Math.round(A.width * .55) + 4);
+            items[j].p.style.setProperty('--nmx', clamp(cx + push, -26, 26) + 'px');
+          }
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    /* 이름표가 적의 막대를 덮으면 그 막대 위로 올린다 */
+    var bars = Array.prototype.slice.call(sc.querySelectorAll('.btl2 .bunits .unit.foe .ubars'));
+    items.forEach(function (o) {
+      var r = o.p.getBoundingClientRect();
+      if (!r.width) return;
+      bars.forEach(function (b2) {
+        var q = b2.getBoundingClientRect();
+        if (!q.width) return;
+        if (r.right < q.left || q.right < r.left) return;
+        if (r.bottom < q.top || q.bottom < r.top) return;
+        var cur = parseFloat(o.p.style.getPropertyValue('--nmy')) || 0;
+        if (cur > -30) o.p.style.setProperty('--nmy', (cur - Math.round(q.height + 3)) + 'px');
+      });
+    });
+    /* 전장 밖으로 삐져나온 이름표는 안으로 밀어 넣는다 (발밑 아래 띠에 걸치지 않게) */
+    var fld = sc.querySelector('.btl2 .btlfieldin');
+    var fb = fld ? fld.getBoundingClientRect() : null;
+    var st = sc.querySelector('.btl2 .tacstat');
+    var sb = st ? st.getBoundingClientRect() : null;
+    if (fb && fb.width) items.forEach(function (o) {
+      var r = o.p.getBoundingClientRect();
+      if (!r.width) return;
+      var lowEdge = fb.bottom;
+      if (sb && sb.top > fb.top + 20) lowEdge = Math.min(lowEdge, sb.top);
+      var ny = parseFloat(o.p.style.getPropertyValue('--nmy')) || 0;
+      var nx = parseFloat(o.p.style.getPropertyValue('--nmx')) || 0;
+      if (r.bottom > lowEdge - 2) o.p.style.setProperty('--nmy', (ny - Math.ceil(r.bottom - lowEdge + 2)) + 'px');
+      else if (r.top < fb.top + 2) o.p.style.setProperty('--nmy', (ny + Math.ceil(fb.top - r.top + 2)) + 'px');
+      if (r.right > fb.right - 2) o.p.style.setProperty('--nmx', (nx - Math.ceil(r.right - fb.right + 2)) + 'px');
+      else if (r.left < fb.left + 2) o.p.style.setProperty('--nmx', (nx + Math.ceil(fb.left - r.left + 2)) + 'px');
+    });
+  }
+  TAC.plates = function () {
+    var sc = document.getElementById('screen'); if (sc) layoutPlates(sc);
+    return Array.prototype.map.call(Array.prototype.filter.call(document.querySelectorAll('.btl2 .btlnames .unm'), function (e) { return e.style.display !== 'none'; }), function (p) {
+      var r = p.getBoundingClientRect(); return { t: p.textContent, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
+    });
+  };
+
+  /* ══ 7. 화면 다듬기 ══════════════════════════════════ */
+  function chips(sc, b) {
+    var st = sc.querySelector('.btl2 .tacstat'); if (!st || !b || b.done) return;
+    var add = [];
+    var R = heroRange();
+    if (R > 1) {
+      var fo = b.tac && b.tac.foes[b.target || 0];
+      var d = fo ? Math.abs(fo.x - b.tac.hero.x) + Math.abs(fo.y - b.tac.hero.y) : 9;
+      add.push('<i class="on' + (d <= R ? ' reach' : ' far') + '">사거리 ' + R + (d <= R ? ' · 닿는다' : '') + '</i>');
+      var am = aimMod(b, b.target || 0);
+      if (d <= R && am.mul < .99) add.push('<i class="on cover">엄폐 −' + Math.round((1 - am.mul) * 100) + '%</i>');
+    }
+    if (TAC.wet()) add.push('<i class="on wet">물에 젖음 · 발이 느리다</i>');
+    var m = b.morale == null ? 62 : b.morale;
+    add.push('<i class="mor' + (m >= 75 ? ' up' : m <= 25 ? ' down' : '') + '">내 사기 ' + Math.round(m) + '</i>');
+    var esc = (b.foes || []).filter(function (f) { return f.panic && f.hp > 0; }).length;
+    if (esc) add.push('<i class="on rout">달아나는 적 ' + esc + '</i>');
+    var old = st.querySelectorAll('.v32chip');
+    Array.prototype.forEach.call(old, function (e) { e.parentNode.removeChild(e); });
+    add.forEach(function (h) {
+      var d2 = document.createElement('i');
+      d2.className = 'v32chip';
+      d2.innerHTML = h.replace(/^<i class="on ?/, '<i class="');
+      st.appendChild(d2);
+    });
+  }
+  function topMorale(sc, b) {
+    var bar = sc.querySelector('.btl2 .btmorale'); if (!bar || !b) return;
+    var m = b.morale == null ? 62 : b.morale;
+    var fill = bar.querySelector('i');
+    if (fill) { fill.style.width = Math.round(m) + '%'; }
+    var tx = bar.querySelector('.mtx');
+    if (!tx) { tx = document.createElement('span'); tx.className = 'mtx'; bar.appendChild(tx); }
+    tx.textContent = m >= 80 ? '사기 높다' : m >= 55 ? '사기 보통' : m >= 30 ? '사기 흔들림' : '사기 무너짐';
+  }
+  function panicMarks(sc, b) {
+    if (!b) return;
+    Array.prototype.forEach.call(sc.querySelectorAll('.btl2 .unit.foe'), function (u, i) {
+      var f = (b.foes || [])[i]; if (!f) return;
+      var had = u.querySelector('.panicmark');
+      if (f.hp > 0 && f.panic && !had) {
+        var k = document.createElement('i'); k.className = 'panicmark'; k.textContent = '달아남';
+        u.appendChild(k);
+      } else if ((!f.panic || f.hp <= 0) && had) had.parentNode.removeChild(had);
+    });
+  }
+  TAC.afterLayout = function (sc, b) {
+    try { initMorale(b); } catch (e) { }
+    try { layoutPlates(sc); } catch (e) { }
+    try { chips(sc, b); } catch (e) { }
+    try { topMorale(sc, b); } catch (e) { }
+    try { panicMarks(sc, b); } catch (e) { }
+  };
+
+  /* ══ 8. 격자 위에 사거리·조준선 그리기 ═══════════════ */
+  TAC.__paint = function (c, b, fw, fh) {
+    if (!b || b.done || !b.tac || !window.TAC || !TAC.pt) return;
+    var R = heroRange();
+    if (R > 1) {
+      var cells = rangedCells(b);
+      c.save();
+      cells.forEach(function (q) {
+        var p = TAC.pt(q.x + .5, q.y + .5, fw, fh);
+        c.beginPath();
+        c.arc(p.x, p.y, 2.1, 0, 6.2832);
+        c.fillStyle = q.d === R ? 'rgba(246,208,140,.62)' : 'rgba(246,208,140,.34)';
+        c.fill();
+      });
+      /* 지금 고른 적까지 조준선 */
+      var fo = b.tac.foes[b.target || 0];
+      if (fo) {
+        var a = TAC.pt(b.tac.hero.x + .5, b.tac.hero.y + .5, fw, fh);
+        var z = TAC.pt(fo.x + .5, fo.y + .5, fw, fh);
+        var d = Math.abs(fo.x - b.tac.hero.x) + Math.abs(fo.y - b.tac.hero.y);
+        c.setLineDash([4, 4]);
+        c.lineWidth = 1.2;
+        c.strokeStyle = d <= R ? 'rgba(250,214,150,.5)' : 'rgba(180,150,120,.22)';
+        c.beginPath();
+        c.moveTo(a.x, a.y - 40); c.lineTo(z.x, z.y - 34);
+        c.stroke();
+        c.setLineDash([]);
+        /* 사이에 낀 바위·나무에 방패 표식 */
+        between(b.tac.hero, fo).forEach(function (q) {
+          if (!isWall(q.x, q.y)) return;
+          var m = TAC.pt(q.x + .5, q.y + .5, fw, fh);
+          c.fillStyle = 'rgba(120,150,110,.75)';
+          c.beginPath(); c.arc(m.x, m.y, 3.4, 0, 6.2832); c.fill();
+        });
+      }
+      c.restore();
+    }
+    /* 물에 젖은 칸 표시 (발밑 파란 테) */
+    if (TAC.wet()) {
+      var h = b.tac.hero, p2 = TAC.pt(h.x + .5, h.y + .5, fw, fh);
+      c.save();
+      c.strokeStyle = 'rgba(130,196,232,.6)'; c.lineWidth = 1.4;
+      c.beginPath(); c.ellipse(p2.x, p2.y, 14, 5.5, 0, 0, 6.2832); c.stroke();
+      c.restore();
+    }
+  };
+})();

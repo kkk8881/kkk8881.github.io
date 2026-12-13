@@ -280,6 +280,7 @@ function enemyTurn() {
   alive.forEach(function (f) {
     if (B.done || G.hp <= 0) return;
     B.target = B.foes ? B.foes.indexOf(f) : 0;
+    if (f.panic) { pushLog('『' + f.name + '』은(는) 겁에 질려 뒤로 물러선다.', 'foe'); return; }
     if (f._noReach) { f._noReach = 0; pushLog('『' + f.name + '』이(가) 거리를 좁히며 숨을 고른다.', 'sys'); return; }
     if (f.status && f.status.freeze > 0) { f.status.freeze = 0; pushLog(f.name + '은(는) 얼어붙어 움직이지 못한다.', 'sys'); return; }
     var mv = f.next || (f.next = chooseMove(f));
@@ -298,6 +299,7 @@ function enemyTurn() {
       var raw = f.atk * mult * (B.enraged ? 1.3 : 1) * (0.9 + Math.random() * .2);
       var dmg = Math.max(1, Math.round(raw - pDef() * 0.55));
       var target = pickTarget();
+      if (window.TAC && TAC.foeHit) { try { dmg = TAC.foeHit(f, mv, dmg, target); } catch (e) { } }
       if (target.kind === 'player') {
         if (B.guard) { dmg = Math.round(dmg * .45); }
         if (B.shield > 0) dmg = Math.round(dmg * .6);
@@ -366,7 +368,7 @@ function endRound() {
 function winBattle() {
   var B = UI.battle; if (!B || B.done) return;
   B.done = true; B.won = true;
-  var foes = (B.foes || [B.foe]).filter(function (f) { return f.captured || f.hp <= 0; });
+  var foes = (B.foes || [B.foe]).filter(function (f) { return (f.captured || f.hp <= 0) && !f.escaped; });
   var exp = 0, g = 0, items = [];
   var huntBonus = B.mode === 'hunt' ? 1 : 0;
   var beastBonus = 0;

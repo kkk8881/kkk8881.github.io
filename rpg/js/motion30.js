@@ -173,13 +173,15 @@
 
     /* 다리 두 벌: 발끝이 서로 반대로 내딛고, 앞으로 나가는 쪽이 살짝 든다 */
     if (moving && (mode === 'biped' || mode === 'quad' || mode === 'tree')) {
-      var rects = [[0, hipY - ov, midX, h], [midX, hipY - ov, w, h]];
+      /* v32: 가운데에서 두 다리가 맞닿는 자리를 조금 겹쳐 그려 세로 이음매를 없앤다 */
+      var mo = Math.max(2, w * 0.045);
+      var rects = [[0, hipY - ov, midX + mo, h], [Math.max(0, midX - mo), hipY - ov, w, h]];
       var piv = [rig.legX[0] * w, rig.legX[1] * w];
       for (var i = 0; i < 2; i++) {
         var r = rects[i], px = piv[i];
         if (r[2] - r[0] < 1) continue;
         var ang = (i ? 1 : -1) * stepA * s;
-        var lift = (i ? Math.max(0, -c) : Math.max(0, c)) * liftK;
+        var lift = (i ? Math.max(0, -c) : Math.max(0, c)) * liftK * 0.72;
         g.save();
         /* 발을 앞뒤로 내딛는다: 정강이를 축으로 조금 돌려 발끝이 들린다 */
         g.translate(px, hipY + ov * 0.35);
@@ -195,6 +197,14 @@
       g.rotate(mode === 'quad' ? -lean * 0.5 : 0);
       g.translate(-midX, -hipY);
       g.drawImage(im, 0, 0, w, hipY + ov, 0, 0, w, hipY + ov);
+      g.restore();
+      /* 이음매 덮기: 허리 띠를 원본 그대로 한 번 더 놓아
+         상체와 다리 사이의 가로 절단선이 보이지 않게 한다 */
+      var by0 = hipY - ov * 0.30, bh = ov * 1.5;
+      if (by0 + bh > h) bh = h - by0;
+      g.save();
+      g.beginPath(); g.rect(0, by0, w, bh); g.clip();
+      g.drawImage(im, 0, by0, w, bh, 0, by0, w, bh);
       g.restore();
     } else {
       g.drawImage(im, 0, 0, w, h);

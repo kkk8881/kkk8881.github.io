@@ -258,7 +258,7 @@ function joinComp(id) {
   if (!COMPS[id] || G.comps[id]) return;
   G.comps[id] = 1; codexPerson(id);
   if (G.party.length < 2) G.party.push(id);
-  toast(COMPS[id].name + '이(가) 동행한다');
+  toast((window.josa ? josa(COMPS[id].name, '이') : COMPS[id].name + '이(가)') + ' 동행한다');
 }
 function compStat(id) {
   var c = COMPS[id], lv = Math.max(1, G.level);
@@ -372,6 +372,7 @@ function newDay() {
   if (window.fleetDay) { var fl = fleetDay(); if (fl.length) toast(fl[0]); }
   if (window.islandDriftDay) { var dl = islandDriftDay(); if (dl.length) toast(dl[0]); }
   if (window.renownDay) renownDay();
+  if (window.V32 && V32.dayTick) V32.dayTick();   /* v32: 동료 품삯 */
   if (window.serfDay) serfDay();
   if (window.wbDay) { var wl = wbDay(); if (wl.length) toast(wl[0]); }
   if (window.tkDay) tkDay();

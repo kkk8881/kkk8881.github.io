@@ -16,8 +16,12 @@
   /* 이름 끝소리에 맞춰 조사를 붙인다 */
   window.josa = function (name, kind) {
     name = String(name || '');
+    var last = name.charAt(name.length - 1);
     var c = name.charCodeAt(name.length - 1) - 0xAC00;
     var final = c >= 0 && c < 11172 ? c % 28 : 0;
+    /* 끝이 숫자면 읽는 소리로 받침을 정한다: 0·1·3·6·7·8은 받침이 있고 2·4·5·9는 없다 */
+    if (!(c >= 0 && c < 11172) && /[0-9]/.test(last)) final = '013678'.indexOf(last) >= 0 ? 1 : 0;
+    else if (!(c >= 0 && c < 11172) && /[A-Za-z]/.test(last)) final = 1;
     if (kind === '와') return name + (final ? '과' : '와');
     if (kind === '이') return name + (final ? '이' : '가');
     if (kind === '은') return name + (final ? '은' : '는');

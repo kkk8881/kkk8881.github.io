@@ -223,8 +223,13 @@
         if (s.strong && s.strong.indexOf(B.foe.family) >= 0) mult = 1.8;
         if (B.foe.elemWeak && B.foe.elemWeak.indexOf(s.elem) >= 0) mult = 1.6;
         var d = Math.max(1, Math.round(power * mult * (.9 + Math.random() * .2)) - Math.round(B.foe.def * .3));
+        /* v32: 물에 젖은 적·불 곁의 적에게 주문이 어떻게 붙는가 */
+        var sm = 1;
+        if (window.TAC && TAC.spellMod) { try { sm = TAC.spellMod(s, B); } catch (e2) { } }
+        if (sm !== 1) d = Math.max(1, Math.round(d * sm));
         hurtFoe(d);
-        pushLog(s.name + '! ' + B.foe.name + '에게 ' + d + ' 피해' + (mult > 1 ? ' (약점을 찔렀다)' : ''), 'me');
+        pushLog(s.name + '! ' + B.foe.name + '에게 ' + d + ' 피해' + (mult > 1 ? ' (약점을 찔렀다)' : '') +
+          (sm < .9 ? ' · 젖은 몸이라 힘이 약해졌다' : sm > 1.2 ? ' · 젖은 몸에 세차게 튀었다' : ''), 'me');
         if (s.drain) { healHp(Math.round(d * .4)); }
         if (s.fear) { B.foeStatus.fear = 2; }
         o.dmg = d;
