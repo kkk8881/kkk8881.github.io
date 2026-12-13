@@ -159,7 +159,7 @@
     f.morale = clamp(f.morale + d, 0, 100);
     if (f.morale <= 0 && !f.panic) {
       f.panic = 1;
-      pushLog('『' + f.name + '』이(가) 겨눈 칼을 내리고 몸을 돌린다 · 사기가 무너졌다!', 'foe');
+      pushLog('『' + f.name + '』' + jp(f.name, '이') + ' 겨눈 칼을 내리고 몸을 돌린다 · 사기가 무너졌다!', 'foe');
     } else if (was > 22 && f.morale <= 22 && !f.panic && d < 0) {
       pushLog(panicLine(f) + ' · 사기가 흔들린다', 'sys');
     }
@@ -270,6 +270,10 @@
   };
 
   /* ══ 6. 이름표·막대 겹침 회피 ════════════════════════ */
+  /* v33: 순서를 바로 세웠다.
+     ① 이름표를 제자리로 되돌리고 ② 적의 막대·전장 아래 띠를 피해 올리고
+     ③ 마지막에 이름표끼리 겹치지 않게 차례로 비켜 세운다.
+     (예전에는 ②가 ③ 뒤에 돌아 서로 밀어낸 자리를 다시 겹치게 만들었다.) */
   function layoutPlates(sc) {
     var L = sc.querySelector('.btl2 .btlnames'); if (!L) return;
     var items = Array.prototype.slice.call(L.children).filter(function (p) {
@@ -279,31 +283,14 @@
       p.style.setProperty('--nmy', '0px');
       return { u: null, p: p };
     });
-    if (items.length < 2) return;
-    var pass, i;
-    for (pass = 0; pass < 4; pass++) {
-      var rects = items.map(function (o) { return o.p.getBoundingClientRect(); });
-      var moved = false;
-      for (i = 0; i < items.length; i++) {
-        for (var j = i + 1; j < items.length; j++) {
-          var A = rects[i], C = rects[j];
-          if (!A.width || !C.width) continue;
-          if (A.right + 1 < C.left || C.right + 1 < A.left) continue;
-          if (A.bottom + 1 < C.top || C.bottom + 1 < A.top) continue;
-          var cur = parseFloat(items[j].p.style.getPropertyValue('--nmy')) || 0;
-          if (cur > -24) {
-            items[j].p.style.setProperty('--nmy', (cur - Math.round(A.height + 2)) + 'px');
-          } else {
-            var cx = parseFloat(items[j].p.style.getPropertyValue('--nmx')) || 0;
-            var push = (C.left + C.width / 2) < (A.left + A.width / 2) ? -(Math.round(A.width * .55) + 4) : (Math.round(A.width * .55) + 4);
-            items[j].p.style.setProperty('--nmx', clamp(cx + push, -26, 26) + 'px');
-          }
-          moved = true;
-        }
-      }
-      if (!moved) break;
+    if (!items.length) return;
+    function rectOf(p) { var r = p.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }
+    function hit(a, b2) {
+      if (!a.w || !b2.w) return false;
+      return !(a.x + a.w + 1 <= b2.x || b2.x + b2.w + 1 <= a.x ||
+        a.y + a.h + 1 <= b2.y || b2.y + b2.h + 1 <= a.y);
     }
-    /* 이름표가 적의 막대를 덮으면 그 막대 위로 올린다 */
+    /* ② 적의 막대를 덮으면 그 위로 */
     var bars = Array.prototype.slice.call(sc.querySelectorAll('.btl2 .bunits .unit.foe .ubars'));
     items.forEach(function (o) {
       var r = o.p.getBoundingClientRect();
@@ -314,10 +301,10 @@
         if (r.right < q.left || q.right < r.left) return;
         if (r.bottom < q.top || q.bottom < r.top) return;
         var cur = parseFloat(o.p.style.getPropertyValue('--nmy')) || 0;
-        if (cur > -30) o.p.style.setProperty('--nmy', (cur - Math.round(q.height + 3)) + 'px');
+        if (cur > -110) o.p.style.setProperty('--nmy', (cur - Math.round(q.height + 3)) + 'px');
       });
     });
-    /* 전장 밖으로 삐져나온 이름표는 안으로 밀어 넣는다 (발밑 아래 띠에 걸치지 않게) */
+    /* ② 전장 밖으로 삐져나온 이름표는 안으로 */
     var fld = sc.querySelector('.btl2 .btlfieldin');
     var fb = fld ? fld.getBoundingClientRect() : null;
     var st = sc.querySelector('.btl2 .tacstat');
@@ -334,6 +321,29 @@
       if (r.right > fb.right - 2) o.p.style.setProperty('--nmx', (nx - Math.ceil(r.right - fb.right + 2)) + 'px');
       else if (r.left < fb.left + 2) o.p.style.setProperty('--nmx', (nx + Math.ceil(fb.left - r.left + 2)) + 'px');
     });
+    /* ③ 이름표끼리: 차례로 놓아 가며 겹치면 위로, 너무 높아지면 옆으로 */
+    if (items.length > 1) {
+      var placed = [];
+      items.forEach(function (o) {
+        var box = rectOf(o.p), n = 0;
+        while (n++ < 16) {
+          var bad = false;
+          for (var k = 0; k < placed.length; k++) if (hit(placed[k], box)) { bad = true; break; }
+          if (!bad) break;
+          var ny2 = (parseFloat(o.p.style.getPropertyValue('--nmy')) || 0) - Math.round(box.h + 3);
+          if (ny2 < -140) {
+            var nx2 = (parseFloat(o.p.style.getPropertyValue('--nmx')) || 0) + 40;
+            if (nx2 > 80) nx2 = (parseFloat(o.p.style.getPropertyValue('--nmx')) || 0) - 80;
+            o.p.style.setProperty('--nmx', nx2 + 'px');
+            o.p.style.setProperty('--nmy', Math.max(-56, ny2 + Math.round(box.h + 3)) + 'px');
+          } else {
+            o.p.style.setProperty('--nmy', ny2 + 'px');
+          }
+          box = rectOf(o.p);
+        }
+        placed.push(box);
+      });
+    }
   }
   TAC.plates = function () {
     var sc = document.getElementById('screen'); if (sc) layoutPlates(sc);

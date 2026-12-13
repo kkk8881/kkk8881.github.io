@@ -105,7 +105,7 @@
       fxPush({ k: 'rock', who: who, name: nm, dmg: +m[2] });
       return;
     }
-    if ((m = /^방어구가 (\d+)을 받아냈다/.exec(t))) { fxPush({ k: 'armor', who: 'hero', dmg: +m[1] }); return; }
+    if ((m = /^방어구가 (\d+)만큼 막아냈다/.exec(t))) { fxPush({ k: 'armor', who: 'hero', dmg: +m[1] }); return; }
     if ((m = /^이겼다/.exec(t))) { fxPush({ k: 'win', who: 'foe' }); return; }
     if ((m = /^쓰러졌다/.exec(t))) { fxPush({ k: 'lose', who: 'hero' }); return; }
     if ((m = /^(.+?)이\(가\) 쓰러졌다/.exec(t))) { fxPush({ k: 'down', who: 'ally', name: m[1] }); return; }
@@ -144,11 +144,11 @@
     var fi = (B.foes || []).indexOf(tf);
     if (fi >= 0) B.target = fi;
     if (a.hp <= a.maxHp * .35 && Math.random() < .35) {
-      pushLog(a.name + '이(가) 방패를 세우고 몸을 지킨다.', 'me');
+      pushLog(josa(a.name, '이') + ' 방패를 세우고 몸을 지킨다.', 'me');
     } else {
       var d = Math.max(1, Math.round((a.atk * 1.05 - tf.def * .4) * (0.9 + Math.random() * .2)));
       hurtFoe(d);
-      pushLog(a.name + '이(가) ' + tf.name + '을(를) 스스로 공격했다 · ' + d + ' 피해', 'me');
+      pushLog(josa(a.name, '이') + ' ' + josa(tf.name, '을') + ' 스스로 공격했다 · ' + d + ' 피해', 'me');
     }
     return a.name;
   }
@@ -316,7 +316,7 @@
     var f = B.foes[i]; if (!f) return;
     if (f.hp <= 0) { toast('그 적은 이미 쓰러졌다'); return; }
     B.target = i;
-    toast(f.name + '을(를) 노린다 · ' + f.lv + '단계 · 체력 ' + Math.max(0, Math.round(f.hp)));
+    toast(josa(f.name, '을') + ' 노린다 · ' + f.lv + '단계 · 체력 ' + Math.max(0, Math.round(f.hp)));
     render();
   };
 
@@ -556,14 +556,14 @@
     if (busy()) { toast('아직 상대가 움직이는 중이다'); return; }
     var a = (B.allies || [])[i];
     if (!a || a.hp <= 0) { toast('그 동료는 쓰러졌다'); return; }
-    if (a.kind === 'guest') { toast(a.name + '은(는) 알아서 싸운다'); return; }
+    if (a.kind === 'guest') { toast(josa(a.name, '은') + ' 알아서 싸운다'); return; }
     if (a.acted) { toast('이번 수에 이미 움직였다'); return; }
     B.deployed = 1; a.acted = 1;
     var tf = (window.foeNow ? foeNow() : B.foe);
     var tnm = tf ? tf.name : '적';
     var d = Math.max(2, Math.round((a.atk || 6) * (0.9 + Math.random() * .2)));
     if (window.hurtFoe) hurtFoe(d);
-    if (window.pushLog) pushLog(a.name + '이(가) ' + tnm + '을(를) 공격했다 · ' + d + ' 피해', 'me');
+    if (window.pushLog) pushLog(josa(a.name, '이') + ' ' + josa(tnm, '을') + ' 공격했다 · ' + d + ' 피해', 'me');
     if (window.aliveFoes ? !aliveFoes().length : B.foe.hp <= 0) { if (window.winBattle) winBattle(); render(); return; }
     var left = (B.allies || []).filter(function (x) { return x.hp > 0 && !x.acted; });
     render();

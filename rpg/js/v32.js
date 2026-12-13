@@ -365,6 +365,8 @@
 
   /* ══ 4. 들판의 수배자: 경비병이 붙잡으러 간다 ══════════ */
   V32.scan = function () {
+    /* v33: 화면 밖에 있어도 마을 안이면 경비병이 찾아 나선다 */
+    if (window.V33 && V33.scanWanted) { try { return V33.scanWanted(); } catch (e) { } }
     var sc = window.SCENE;
     var R = sc && sc.__v27;
     if (!R || !R.npcs || !R.npcs.length) return;

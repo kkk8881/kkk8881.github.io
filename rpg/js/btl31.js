@@ -484,7 +484,9 @@
       if (!B.done) {
         if (!pl) { pl = document.createElement('div'); pl.setAttribute('data-fi', i); NL.appendChild(pl); }
         pl.className = 'unm tfoenm' + (B.target === i ? ' on' : '');
-        pl.innerHTML = '<span class="nmn">' + esc(f.shortName || f.name) + '</span><em>' + f.lv + '</em>';
+        /* v33: 이름·차례·단계를 갈라 읽히게 (들늑대 ① · 2단계) */
+        pl.innerHTML = (window.V33 && V33.plateHtml) ? V33.plateHtml(f)
+          : '<span class="nmn">' + esc(f.shortName || f.name) + '</span><em>' + f.lv + '</em>';
         pl.style.display = '';
         pl.style.left = (p.x / fw * 100).toFixed(2) + '%';
         pl.style.top = (p.y / fh * 100).toFixed(2) + '%';
@@ -868,9 +870,9 @@
             var ff = B.foes[pl.i];
             if (last.x >= W - 1) {
               if (ff) { ff.hp = 0; ff.down = 1; ff.escaped = 1; }
-              pushLog('『' + (ff ? ff.name : '적') + '』이(가) 겁에 질려 전장 밖으로 달아났다', 'sys');
+              pushLog('『' + (ff ? ff.name : '적') + '』' + (window.jp ? jp(ff ? ff.name : '적', '이') : '이(가)') + ' 겁에 질려 전장 밖으로 달아났다', 'sys');
             } else if (ff) {
-              pushLog('『' + ff.name + '』이(가) 등을 보이며 달아난다', 'sys');
+              pushLog('『' + ff.name + '』' + (window.jp ? jp(ff.name, '이') : '이(가)') + ' 등을 보이며 달아난다', 'sys');
             }
           }
           if (--left === 0) {

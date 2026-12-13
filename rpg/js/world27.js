@@ -287,8 +287,10 @@
     outlaw: { n: '무법자 막사', props: [['tent', 0, -0.4], ['crate', 1.4, 0.5]], job: 'thief', n2: 2 },
     shrine: { n: '작은 신당', props: [['shrine', 0, -0.4], ['board', -1.4, 0.5]], job: 'priest', n2: 1 },
     patrol: { n: '초소', props: [['guardpost', 0, -0.3], ['board', 1.3, 0.3]], job: 'soldier', n2: 3 },
-    forge: { n: '대장간 자리', props: [['furnace', -1.0, -0.7], ['forge', 0.4, 0.1], ['barrel', 1.5, -0.2]], job: 'smith', n2: 2 },
-    pot: { n: '모닥불 부엌', props: [['fire', 0, 0], ['pot', 0.8, 0.5], ['crate', -1.2, 0.6]], job: 'cook', n2: 2 }
+    /* v33: 장인은 모루·가마솥 위에 겹쳐 서지 않는다.
+       소품은 일터 자리(중심)에 두고, 일하는 사람은 stand 만큼 비켜 선다. */
+    forge: { n: '대장간 자리', props: [['furnace', -1.25, -0.9], ['forge', 0.6, -0.3], ['barrel', 1.8, -0.75]], stand: [-0.2, 0.75], job: 'smith', n2: 2 },
+    pot: { n: '모닥불 부엌', props: [['fire', -1.15, -0.1], ['pot', -0.35, -0.45], ['crate', 1.25, -0.2]], stand: [0.6, 0.7], job: 'cook', n2: 2 }
   };
 
   /* 전투 그림: 사람은 그 사람의 붓그림이 그대로 서게 한다 */
@@ -2194,12 +2196,15 @@
       var p = person(uid, uid, { job: wk[1], lv: 1 + Math.floor(R() * 7), place: G.place, faction: factionHere() });
       var word = jobWordOf(wk[1], G.place);
       if (word) p.title = word;
-      var a = { kind: 'npc', src: jobSrcOf(wk[1], G.place), x: x, y: y, h: 1.72, dir: 1, wander: 0, speed: .5, moving: 0, phase: R() * 6, home: { x: x, y: y }, w27: 1, uid: uid, town27: 1, paint: npcPaint };
+      /* v33: 일터 중심에서 비켜 서서 소품과 겹치지 않게 */
+      var std = st.stand || [0, 0];
+      var ax = cl(x + std[0], 4, W2 - 4), ay = cl(y + std[1], 9, H2 - 3);
+      var a = { kind: 'npc', src: jobSrcOf(wk[1], G.place), x: ax, y: ay, h: 1.72, dir: 1, wander: 0, speed: .5, moving: 0, phase: R() * 6, home: { x: ax, y: ay }, w27: 1, uid: uid, town27: 1, paint: npcPaint };
       sc.actors.push(a);
-      var it = { key: 'w27t|' + uid, kind: 'npc', id: uid, x: x, y: y, stand: 1.5, src: '', label: titleOfP(p) + ' ' + p.name, sub: '말을 건다', tone: '#dfe8f2', mini: false, w27: 1, follow: a, h: 1.72 };
+      var it = { key: 'w27t|' + uid, kind: 'npc', id: uid, x: ax, y: ay, stand: 1.5, src: '', label: titleOfP(p) + ' ' + p.name, sub: '말을 건다', tone: '#dfe8f2', mini: false, w27: 1, follow: a, h: 1.72 };
       sc.items.push(it);
-      var w = { p: p, a: a, it: it, town: 1, state: 'work', st: { x: x, y: y }, t: .5, tool: toolOf(p.job), ph: 0, dir: 1 };
-      var fx = { kind: 'fx', x: x, y: y + .04, h: .1, dir: 1, w27fx: 1, tool: w.tool, ph: 0, paint: toolPaint, hidden: 0 };
+      var w = { p: p, a: a, it: it, town: 1, state: 'work', st: { x: ax, y: ay }, t: .5, tool: toolOf(p.job), ph: 0, dir: 1 };
+      var fx = { kind: 'fx', x: ax, y: ay + .04, h: .1, dir: 1, w27fx: 1, tool: w.tool, ph: 0, paint: toolPaint, hidden: 0 };
       sc.actors.push(fx); w.fx = fx;
       rec.npcs.push(w);
       st.props.forEach(function (pr, k) { addProp(sc, pr[0], x + pr[1], y + pr[2]); });

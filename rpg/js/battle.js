@@ -111,7 +111,7 @@ function startBattle(monId, opt) {
   B.nextMove = foes[0].next;
   UI.battle = B;
   B.order = battleOrder();
-  pushLog(n > 1 ? '『' + base.name + '』 ' + n + '이(가) 나타났다.' : '『' + base.name + '』이(가) 나타났다.', 'sys');
+  pushLog(n > 1 ? '『' + base.name + '』 ' + numKo(n) + ' 마리가 나타났다.' : '『' + base.name + '』' + jp(base.name, '이') + ' 나타났다.', 'sys');
   codexMon(monId);
   G.hp = clamp(G.hp, 1, hpMax());
   G.stats.battles++;
@@ -150,6 +150,17 @@ function pushLog(t, cls) {
   if (UI.battle.log.length > 60) UI.battle.log.shift();
   if (G.settings.sound && cls === 'me' ) beep(440, .03);
 }
+
+/* 이름 끝소리에 맞춘 조사 (v33: '새을(를)'·'들늑대 1이(가)' 같은 옛 문장 다듬기) */
+window.jp = window.jp || function (n, k) {
+  try { if (window.josa) { var s = josa(n, k); return s.slice(String(n == null ? '' : n).length); } } catch (e) { }
+  return ({ '이': '이(가)', '은': '은(는)', '을': '을(를)', '와': '와(과)' })[k] || '';
+};
+/* 수를 우리말로: 다섯 마리 */
+window.numKo = window.numKo || function (n) {
+  var w = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+  return (n >= 1 && n <= 10) ? w[n] : String(n);
+};
 function battleLine(html) { var l = document.getElementById('blog'); if (l) { l.innerHTML = UI.battle.log.map(function (x) { return '<p class="' + x.c + '">' + x.t + '</p>'; }).join(''); l.scrollTop = l.scrollHeight; } }
 function foeMoveName() { return UI.battle && UI.battle.nextMove ? UI.battle.nextMove.n : ''; }
 
@@ -174,18 +185,18 @@ function hurtFoe(d) {
   if (f.armorMax === undefined) { f.armorMax = Math.max(4, Math.round(f.def * 2 + 4)); f.armor = f.armorMax; }
   if (f.armor > 0) {
     var ab = Math.min(f.armor, d); f.armor -= ab; d -= ab;
-    if (ab > 0) pushLog(nm + '의 방어구가 ' + ab + '을 받아냈다.', 'sys');
+    if (ab > 0) pushLog((window.V33 && V33.armorLine) ? V33.armorLine(nm, ab, f.armor) : nm + '의 방어구가 ' + ab + '만큼 막아냈다.', 'sys');
   }
   var before = f.hp;
   f.hp = Math.max(0, f.hp - d);
   /* 크게 얻어맞거나 방어구가 부서지면 비틀거린다 (포박의 기회) */
   if (f.hp > 0 && (d >= f.maxHp * .18 || (before > f.maxHp * .32 && f.hp <= f.maxHp * .32))) {
     f.stagger = Math.max(f.stagger || 0, 2);
-    pushLog('『' + nm + '』이(가) 비틀거린다 · 지금 포박할 수 있다!', 'sys');
+    pushLog('『' + nm + '』' + jp(nm, '이') + ' 비틀거린다 · 지금 포박할 수 있다!', 'sys');
   }
   if (f.hp <= 0) {
     f.down = true;
-    pushLog('『' + nm + '』이(가) 쓰러졌다.' + (aliveFoes().length ? ' 남은 적 ' + aliveFoes().length + '명.' : ''), 'sys');
+    pushLog('『' + nm + '』' + jp(nm, '이') + ' 쓰러졌다.' + (aliveFoes().length ? ' 남은 적 ' + aliveFoes().length + '명.' : ''), 'sys');
     foePickNext();
   }
 }
@@ -234,32 +245,38 @@ function turnEnd() {
   var slowest = allies.length ? battleSpeed(allies[allies.length - 1]) : 1;
   allies.forEach(function (a) {
     if (a.hp <= 0 || !aliveFoes().length) return;
+    /* v33: 사기가 무너진 동료는 이따금 손을 놓는다 */
+    if (window.V33 && V33.allyHesitates && V33.allyHesitates(a)) return;
     var spd = battleSpeed(a);
-    if (spd < slowest * .7 && chance(.3)) { pushLog(a.name + '은(는) 느려서 이번 판을 거른다.', 'sys'); return; }
+    if (spd < slowest * .7 && chance(.3)) { pushLog(josa(a.name, '은') + ' 느려서 이번 판을 거른다.', 'sys'); return; }
     var acts = (spd > slowest * 1.8 && a.kind === 'comp') ? 2 : 1;
     for (var act = 0; act < acts && aliveFoes().length; act++) {
-      if (act === 1) pushLog(a.name + '이(가) 빠르게 한 번 더 움직인다!', 'me');
+      if (act === 1) pushLog(josa(a.name, '이') + ' 빠르게 한 번 더 움직인다!', 'me');
       var tf = foeNow(); if (!tf) break;
       var tnm = tf.name;
       if (a.kind === 'comp') {
         var d = Math.max(1, Math.round((a.atk * 1.1 - tf.def * .5) * (0.9 + Math.random() * .2)));
+        if (window.V33 && V33.allyK) d = Math.max(1, Math.round(d * V33.allyK(a)));
         hurtFoe(d);
         pushLog(a.name + '의 공격! ' + tnm + '에게 ' + d + ' 피해.', 'me');
       } else if (a.kind === 'guest') {
         var dg = Math.max(1, Math.round((a.atk - tf.def * .4) * (0.9 + Math.random() * .2)));
+        if (window.V33 && V33.allyK) dg = Math.max(1, Math.round(dg * V33.allyK(a)));
         hurtFoe(dg);
         pushLog(a.name + '의 공격! ' + tnm + '에게 ' + dg + ' 피해.', 'me');
       } else if (a.kind === 'beast') {
-        if (a.hunger < 15 && chance(.4)) { pushLog(a.name + '이(가) 배고파서 말을 듣지 않는다.', 'sys'); return; }
-        if (a.mood < 25 && chance(.25)) { pushLog(a.name + '이(가) 기분이 나빠 돌아선다.', 'sys'); return; }
+        if (a.hunger < 15 && chance(.4)) { pushLog(josa(a.name, '이') + ' 배고파서 말을 듣지 않는다.', 'sys'); return; }
+        if (a.mood < 25 && chance(.25)) { pushLog(josa(a.name, '이') + ' 기분이 나빠 돌아선다.', 'sys'); return; }
         var d2 = Math.max(1, Math.round((a.atk - tf.def * .4) * (0.9 + Math.random() * .2)));
+        if (window.V33 && V33.allyK) d2 = Math.max(1, Math.round(d2 * V33.allyK(a)));
         hurtFoe(d2);
-        pushLog(a.name + '이(가) ' + (BEASTSP[a.sp] ? BEASTSP[a.sp].skill : '공격') + '! ' + tnm + '에게 ' + d2 + ' 피해.', 'beast');
+        pushLog(josa(a.name, '이') + ' ' + (BEASTSP[a.sp] ? BEASTSP[a.sp].skill : '공격') + '! ' + tnm + '에게 ' + d2 + ' 피해.', 'beast');
       } else if (a.kind === 'slave') {
-        if (a.loyalty < 25 && chance(.4)) { pushLog(a.name + '이(가) 명령을 거부한다.', 'sys'); return; }
+        if (a.loyalty < 25 && chance(.4)) { pushLog(josa(a.name, '이') + ' 명령을 거부한다.', 'sys'); return; }
         var sp = SLAVESP[a.sp] || {}, d3 = Math.max(1, Math.round((a.atk * (sp.skillPower || 1.1) - tf.def * .4) * (0.9 + Math.random() * .2)));
+        if (window.V33 && V33.allyK) d3 = Math.max(1, Math.round(d3 * V33.allyK(a)));
         hurtFoe(d3);
-        pushLog(a.name + '이(가) ' + (sp.skill || '공격') + '! ' + tnm + '에게 ' + d3 + ' 피해.', 'me');
+        pushLog(josa(a.name, '이') + ' ' + (sp.skill || '공격') + '! ' + tnm + '에게 ' + d3 + ' 피해.', 'me');
         if (sp.status === 'poison') { tf.status.poison = Math.max(tf.status.poison || 0, 2); }
         if (sp.status === 'freeze' && chance(.4)) { tf.status.freeze = 1; }
         if (sp.status === 'burn') { tf.status.burn = Math.max(tf.status.burn || 0, 2); }
@@ -280,14 +297,14 @@ function enemyTurn() {
   alive.forEach(function (f) {
     if (B.done || G.hp <= 0) return;
     B.target = B.foes ? B.foes.indexOf(f) : 0;
-    if (f.panic) { pushLog('『' + f.name + '』은(는) 겁에 질려 뒤로 물러선다.', 'foe'); return; }
-    if (f._noReach) { f._noReach = 0; pushLog('『' + f.name + '』이(가) 거리를 좁히며 숨을 고른다.', 'sys'); return; }
-    if (f.status && f.status.freeze > 0) { f.status.freeze = 0; pushLog(f.name + '은(는) 얼어붙어 움직이지 못한다.', 'sys'); return; }
+    if (f.panic) { pushLog('『' + f.name + '』' + jp(f.name, '은') + ' 겁에 질려 뒤로 물러선다.', 'foe'); return; }
+    if (f._noReach) { f._noReach = 0; pushLog('『' + f.name + '』' + jp(f.name, '이') + ' 거리를 좁히며 숨을 고른다.', 'sys'); return; }
+    if (f.status && f.status.freeze > 0) { f.status.freeze = 0; pushLog(josa(f.name, '은') + ' 얼어붙어 움직이지 못한다.', 'sys'); return; }
     var mv = f.next || (f.next = chooseMove(f));
     var mult = mv.m || 1;
-    if (mv.t === 'def') { f.defending = 1; pushLog(f.name + '이(가) 몸을 웅크려 방어한다.', 'foe'); return; }
-    if (mv.t === 'heal') { var h = Math.round(f.maxHp * .12); f.hp = Math.min(f.maxHp, f.hp + h); pushLog(f.name + '이(가) 상처를 회복한다. +' + h, 'foe'); return; }
-    if (mv.t === 'summon') { pushLog(f.name + '이(가) 부하를 부른다.', 'foe'); damagePlayerOrAlly(Math.round(f.atk * .6)); return; }
+    if (mv.t === 'def') { f.defending = 1; pushLog(josa(f.name, '이') + ' 몸을 웅크려 방어한다.', 'foe'); return; }
+    if (mv.t === 'heal') { var h = Math.round(f.maxHp * .12); f.hp = Math.min(f.maxHp, f.hp + h); pushLog(josa(f.name, '이') + ' 상처를 회복한다. +' + h, 'foe'); return; }
+    if (mv.t === 'summon') { pushLog(josa(f.name, '이') + ' 부하를 부른다.', 'foe'); damagePlayerOrAlly(Math.round(f.atk * .6)); return; }
     if (mv.t === 'fear') {
       pushLog(f.name + '의 눈이 빛난다. 몸이 굳는다.', 'foe');
       if (!G.flags.fearworn) { damagePlayerOrAlly(Math.round(f.atk * .8)); }
@@ -305,7 +322,7 @@ function enemyTurn() {
         if (B.shield > 0) dmg = Math.round(dmg * .6);
         if (B.armorMax === undefined) { B.armorMax = Math.max(6, Math.round(pDef() * 2 + 4)); B.armor = B.armorMax; }
         var ab = Math.min(B.armor, dmg); B.armor -= ab; dmg -= ab;
-        if (ab > 0) pushLog('방어구가 ' + ab + '을 받아냈다.', 'sys');
+        if (ab > 0) pushLog((window.V33 && V33.armorLine) ? V33.armorLine('', ab, B.armor) : '방어구가 ' + ab + '만큼 막아냈다.', 'sys');
         G.hp = Math.max(0, G.hp - dmg);
         if (dmg > 0) pushLog(f.name + '의 ' + mv.n + '! ' + dmg + ' 피해를 입었다.', 'foe');
         else pushLog(f.name + '의 ' + mv.n + '! 방어구가 막아냈다.', 'sys');
@@ -318,9 +335,9 @@ function enemyTurn() {
         var a = target.a;
         var ad = Math.max(1, Math.round(dmg * (a.def ? .6 : .8)));
         a.hp = Math.max(0, a.hp - ad);
-        pushLog(f.name + '의 ' + mv.n + '! ' + a.name + '이(가) ' + ad + ' 피해를 입었다.', 'foe');
+        pushLog(f.name + '의 ' + mv.n + '! ' + josa(a.name, '이') + ' ' + ad + ' 피해를 입었다.', 'foe');
         if (a.hp <= 0) {
-          pushLog(a.name + '이(가) 쓰러졌다.', 'sys');
+          pushLog(josa(a.name, '이') + ' 쓰러졌다.', 'sys');
           if (a.kind === 'beast') { var bb = G.beasts[a.id]; if (bb) { bb.hp = 0; bb.down = 1; } }
           if (a.kind === 'slave') { var ss = G.slaves[a.id]; if (ss) { ss.hp = 1; ss.loyalty = clamp(ss.loyalty - 8, 0, 100); } }
         }
@@ -340,10 +357,10 @@ function damagePlayerOrAlly(d) {
   if (t.kind === 'player') {
     if (B.armorMax === undefined) { B.armorMax = Math.max(6, Math.round(pDef() * 2 + 4)); B.armor = B.armorMax; }
     var ab2 = Math.min(B.armor, d); B.armor -= ab2; d -= ab2;
-    if (ab2 > 0) pushLog('방어구가 ' + ab2 + '을 받아냈다.', 'sys');
+    if (ab2 > 0) pushLog((window.V33 && V33.armorLine) ? V33.armorLine('', ab2, B.armor) : '방어구가 ' + ab2 + '만큼 막아냈다.', 'sys');
     G.hp = Math.max(0, G.hp - d); if (d > 0) pushLog('피해 ' + d, 'foe'); if (G.hp <= 0) loseBattle();
   }
-  else { t.a.hp = Math.max(0, t.a.hp - d); pushLog(t.a.name + '이(가) ' + d + ' 피해를 입었다.', 'foe'); }
+  else { t.a.hp = Math.max(0, t.a.hp - d); pushLog(josa(t.a.name, '이') + ' ' + d + ' 피해를 입었다.', 'foe'); }
 }
 function endRound() {
   var B = UI.battle; if (!B || B.done) return;
@@ -352,9 +369,9 @@ function endRound() {
   if (B.status.burn > 0) { B.status.burn--; var d2 = Math.max(3, Math.round(hpMax() * .06)); G.hp = Math.max(1, G.hp - d2); pushLog('불티가 탄다. ' + d2 + ' 피해.', 'sys'); }
   (B.foes || []).forEach(function (f) {
     if (f.hp <= 0) return;
-    if (f.status.poison > 0) { f.status.poison--; var fd = Math.max(2, Math.round(f.maxHp * .04)); f.hp = Math.max(0, f.hp - fd); pushLog(f.name + '이(가) 독에 시달린다. ' + fd, 'sys'); }
-    if (f.status.burn > 0) { f.status.burn--; var fb = Math.max(2, Math.round(f.maxHp * .05)); f.hp = Math.max(0, f.hp - fb); pushLog(f.name + '이(가) 탄다. ' + fb, 'sys'); }
-    if (f.hp <= 0) pushLog('『' + f.name + '』이(가) 쓰러졌다.', 'sys');
+    if (f.status.poison > 0) { f.status.poison--; var fd = Math.max(2, Math.round(f.maxHp * .04)); f.hp = Math.max(0, f.hp - fd); pushLog(josa(f.name, '이') + ' 독에 시달린다. ' + fd, 'sys'); }
+    if (f.status.burn > 0) { f.status.burn--; var fb = Math.max(2, Math.round(f.maxHp * .05)); f.hp = Math.max(0, f.hp - fb); pushLog(josa(f.name, '이') + ' 탄다. ' + fb, 'sys'); }
+    if (f.hp <= 0) pushLog('『' + f.name + '』' + jp(f.name, '가') + ' 쓰러졌다.', 'sys');
     f.next = chooseMove(f);
   });
   B.round++;
@@ -434,7 +451,7 @@ function loseBattle() {
   G.hp = Math.max(1, Math.round(hpMax() * .28));
   G.mp = Math.max(0, Math.round(G.mp * .3));
   B.penalty = { gold: lostGold, items: dropped, wound: G.wound, fatigue: G.fatigue };
-  pushLog('쓰러졌다.' + (lostGold ? ' 금화 ' + lostGold + '을(를) 잃었다.' : '') + (dropped.length ? ' 떨어뜨린 짐 · ' + dropped.join(', ') : ''), 'sys');
+  pushLog('쓰러졌다.' + (lostGold ? ' 금화 ' + lostGold + jp(String(lostGold), '을') + ' 잃었다.' : '') + (dropped.length ? ' 떨어뜨린 짐 · ' + dropped.join(', ') : ''), 'sys');
   if (B.mode === 'tower') { UI.towerFloor = 1; }
   autoSave(); render();
 }
@@ -474,7 +491,7 @@ function useSkillBattle(id) {
 function useItemBattle(id) {
   var it = ITEMS[id], B = UI.battle; if (!it || !B) return;
   if (!takeItem(id, 1)) return;
-  if (it.heal) { healHp(it.heal); pushLog(it.name + '을(를) 먹었다. 체력 ' + it.heal + ' 회복.', 'me'); }
+  if (it.heal) { healHp(it.heal); pushLog(josa(it.name, '을') + ' 먹었다. 체력 ' + it.heal + ' 회복.', 'me'); }
   if (it.mana) { healMp(it.mana); pushLog('마력 ' + it.mana + ' 회복.', 'me'); }
   if (it.cure) { B.status.poison = 0; B.status.burn = 0; pushLog('몸속 독이 씻겼다.', 'me'); }
   if (it.buff) { G.buff = { atk: it.buff.atk || 0, def: it.buff.def || 0, agi: it.buff.agi || 0 }; pushLog('기운이 오른다.', 'me'); }
@@ -506,7 +523,7 @@ function tryEnslave(tool) {
     G.stats.slaves++;
     unlockAch('slavemaster');
     questProgress('slave', '', 1);
-    pushLog(foe.name + '이(가) 고개를 숙였다. 노예가 되었다!', 'sys');
+    pushLog(josa(foe.name, '이') + ' 고개를 숙였다. 노예가 되었다!', 'sys');
     toast('노예가 생겼다 · 노예 목록에서 이름을 붙여라');
     B.foe.hp = 0; winBattle(); return;
   } else {
@@ -517,7 +534,7 @@ function tryEnslave(tool) {
 }
 function beastLevel(b) {
   var need = b.level * 20;
-  while ((b.exp || 0) >= need) { b.exp -= need; b.level++; need = b.level * 20; toast(beastName(b) + '이(가) 자랐다 · ' + b.level + '단계'); }
+  while ((b.exp || 0) >= need) { b.exp -= need; b.level++; need = b.level * 20; toast(josa(beastName(b), '이') + ' 자랐다 · ' + b.level + '단계'); }
 }
 function slaveLevel(s) {
   var need = s.level * 25;

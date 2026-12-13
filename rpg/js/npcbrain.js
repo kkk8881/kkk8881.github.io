@@ -218,6 +218,9 @@
     for (var i = 0; i < sc.actors.length; i++) {
       var a = sc.actors[i];
       if (a.kind !== 'npc') continue;
+      /* v33: world27이 스스로 다루는 사람(일하는 장인·들판 사람)은 그쪽에 맡긴다.
+         여기서 또 몰면 장인이 일터를 떠나 모루·가마솥 위로 걸어가 겹쳐 선다. */
+      if (a.w27) continue;
       if (a.gone || a.hidden) continue;
       if (!a.person) a.person = ['겁많음', '용감', '호기심', '탐욕'][hh(a.key || i) % 4];
       /* 반응: 싸움이 났다 */

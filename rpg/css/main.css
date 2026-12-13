@@ -2944,3 +2944,55 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 
 /* 다음 차례 표식은 격자에서도 남긴다 (자리 표시와 겹치지 않게 왼쪽 위로) */
 .btl2.tac .unit .nextmark{display:block;left:-4px;right:auto;top:-11px;transform:none;font-size:9px;opacity:.85}
+
+/* ── v33 스타일: 전장 이름표 가독성 · 아군 사기 흔들림 ───────── */
+
+/* 이름표를 키우고, 이름 / 차례(①) / 단계(2단계)를 `들늑대 ① · 2단계`처럼
+   사이를 벌려 놓는다. 다섯이 몰려도 `들늑대 1 2`처럼 붙어 읽히지 않게. */
+.btl2 .btlnames .unm.tfoenm{
+  font-size:11.5px!important;line-height:1.2!important;letter-spacing:.2px;
+  padding:2px 6px!important;max-width:126px;border-radius:5px;
+  display:inline-flex;align-items:baseline;gap:0 1px;
+  background:rgba(10,6,5,.88)!important;border:1px solid rgba(186,128,96,.46);
+  box-shadow:0 1px 5px rgba(0,0,0,.6);
+}
+.btl2 .btlnames .unm.tfoenm .nmn{font-weight:700;color:#f7e5d3}
+.btl2 .btlnames .unm.tfoenm .nmo{
+  font-style:normal;font-size:10.5px;line-height:1;color:#ffd9a0;padding:0;opacity:.95;
+}
+.btl2 .btlnames .unm.tfoenm .nml{
+  font-style:normal;font-size:9.5px!important;line-height:1;color:#dcbba0!important;
+  padding-left:0;margin-left:2px;
+}
+.btl2 .btlnames .unm.tfoenm .nml:before{content:'·';margin-right:3px;color:rgba(226,196,170,.7)}
+.btl2 .btlnames .unm.tfoenm.on{background:rgba(104,28,12,.94)!important;border-color:rgba(255,158,116,.74)}
+.btl2 .btlnames .unm.tfoenm.on .nml{color:#ffe0ca!important}
+.btl2 .btlnames .unm.tfoenm.on .nml:before{color:rgba(255,200,170,.8)}
+
+/* 넓은 화면: 더 크게 */
+@media (min-width:700px){
+  .btl2 .btlnames .unm.tfoenm{
+    font-size:13px!important;max-width:210px;padding:2px 9px 3px!important;gap:0 2px;
+  }
+  .btl2 .btlnames .unm.tfoenm .nmo{font-size:11.5px}
+  .btl2 .btlnames .unm.tfoenm .nml{font-size:10.5px!important}
+  .btl2 .btlnames .unm.tfoenm .nml:before{margin-right:4px}
+}
+
+/* 아군·동료의 사기가 꺾였을 때 */
+.btl2 .unit.ally.v33low{animation:v33wobble 1.9s ease-in-out infinite}
+@keyframes v33wobble{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-1.2px)}
+  75%{transform:translateX(1.2px)}
+}
+.btl2 .unit.ally .v33flinch{
+  font-style:normal;font-size:8px;line-height:1;white-space:nowrap;
+  padding:1px 3px;border-radius:2px;margin-left:3px;vertical-align:middle;
+  background:rgba(96,60,16,.92);border:1px solid rgba(236,190,110,.65);color:#ffe9c8;
+}
+.btl2 .unit.ally .untop{white-space:nowrap}
+.btl2 .unit.ally .v33flinch.panic{
+  background:rgba(96,22,14,.95);border-color:rgba(255,140,110,.8);color:#ffded2;
+  box-shadow:0 0 10px rgba(230,90,50,.55);
+}

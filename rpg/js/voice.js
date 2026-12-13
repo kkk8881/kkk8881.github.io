@@ -326,12 +326,13 @@
   if (window.sfxToggle) window.sfxToggle = wrapToggle(window.sfxToggle);
   if (window.ACT && ACT.sfxToggle) ACT.sfxToggle = wrapToggle(ACT.sfxToggle);
 
-  /* 설정 화면: 인물별 목소리 안내와 종족 견본 */
+  /* 설정 화면: 인물별 목소리 안내와 종족 견본 (v33부터는 vox33이 맡는다) */
   var _set = window.VIEWS && VIEWS.settings;
   if (_set) {
     VIEWS.settings = function (sc) {
       _set(sc);
       try {
+        if (window.V33 && V33.panelHtml) return;
         var pad = document.createElement('div');
         pad.className = 'pad';
         pad.innerHTML =
