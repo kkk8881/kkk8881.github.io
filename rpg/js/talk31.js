@@ -253,6 +253,8 @@
     var r = SAY31.line(c);
     var ln = m.querySelector('.npcline');
     if (ln) ln.textContent = '“' + r.line + '”';
+    /* 소지품 창(#npcBody)이 있는 창은 그 안에서 개인사를 보여 준다: 두 번 쓰지 않는다 */
+    if (m.querySelector('#npcBody')) { m.setAttribute('data-say31', '1'); return; }
     var prof = SAY31.profile(c.id || c.name, { name: c.name });
     var facts = personal(r.c, prof);
     var box = m.querySelector('.v27who') || m.querySelector('.card.tight');
@@ -285,8 +287,9 @@
       var prof = SAY31.profile(c.id, { name: c.name });
       var facts = personal(r.c, prof);
       return '<div class="card tight">' +
-        '<div class="small">' + es(r.line) + '</div>' +
-        '<div class="small mt6 dim">' + facts.map(es).join(' ') + '</div>' +
+        '<div class="small">' + facts.slice(0, 2).map(es).join(' ') + '</div>' +
+        '<div class="small mt6 dim">' + es(facts[2] || '') + '</div>' +
+        '<div class="small mt6 dim">' + es(prof.habit) + '. 바라는 것 · ' + es(prof.dream) + '.</div>' +
         '<div class="small mt6">' + (c.p && c.p.role === 'guard' ? '허리에는 쇠몽둥이, 주머니는 가볍다.' : '허름한 옷차림이지만 주머니는 제법 묵직하다.') + '</div></div>' +
         '<div class="grid2 mt8"><button class="btn ghost sm" onclick="closeModal()">헤어질까</button>' +
         '<button class="btn sm" onclick="ACT.npcTab(\'소지품\')">소지품을 본다</button></div>';
