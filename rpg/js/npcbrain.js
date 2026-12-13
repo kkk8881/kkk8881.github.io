@@ -176,8 +176,14 @@
       { n: '순례자', src: 'img/btl/ally-priest.png', role: 'pilgrim', line: '신전까지 아직 멀구나. 발이 아프다.' }
     ];
     var n = 2 + Math.floor(R() * 3);
+    /* 이 땅의 종족에 맞는 경비·징집병 그림을 쓴다 */
+    var style = (window.rtStyleOf && rtStyleOf(G.place)) || 'human';
+    var GSRC = style === 'elf' ? 'img/iso/elf-guard.png' : style === 'dwarf' ? 'img/iso/dwarf-guard.png' :
+      (style === 'orc' || style === 'monster') ? 'img/iso/orc-guard.png' :
+        style === 'free' ? 'img/iso/free-warden.png' : 'img/npc/npc-guard.png';
     for (var i = 0; i < n; i++) {
       var p = pool[Math.floor(R() * pool.length)];
+      if (/순찰|경비|징집병/.test(p.n)) p = { n: p.n, src: GSRC, role: 'guard', line: p.line };
       var x = 10 + R() * 40, y = 10 + R() * 40;
       var key = 'fnpc' + i;
       var it = { key: 'npc|' + key, kind: 'npc', id: key, role: p.role, x: x, y: y, stand: 1.5, label: p.n, sub: '말을 건다', tone: '#dfe8f2', mini: false, followKey: key };

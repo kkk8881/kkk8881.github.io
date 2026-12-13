@@ -300,12 +300,12 @@
           }
         }
         /* 칸 선 */
-        c.strokeStyle = reach[key(x, y)] ? 'rgba(176,226,250,.18)' : 'rgba(232,220,196,.10)';
+        c.strokeStyle = reach[key(x, y)] ? 'rgba(176,226,250,.14)' : 'rgba(232,220,196,.10)';
         c.lineWidth = 1; c.stroke();
         if (reach[key(x, y)]) {
           c.save(); c.clip();
-          c.strokeStyle = 'rgba(168,222,250,.42)'; c.lineWidth = 1.4;
-          for (var hx = -fh; hx < fw + fh; hx += 7) {
+          c.strokeStyle = 'rgba(168,222,250,.26)'; c.lineWidth = 1.2;
+          for (var hx = -fh; hx < fw + fh; hx += 9) {
             c.beginPath(); c.moveTo(hx, fh); c.lineTo(hx + fh, 0); c.stroke();
           }
           c.restore();
@@ -458,6 +458,7 @@
         nm.innerHTML = esc(f.shortName || f.name) + ' <em>' + f.lv + '단계</em>';
         foesEl[i].appendChild(nm);
       }
+      foesEl[i].classList.toggle('v31quiet', !B.done && f.hp >= f.maxHp * 0.999 && B.target !== i);
       var mark = foesEl[i].querySelector('.tacmark'); if (mark) mark.parentNode.removeChild(mark);
       var fl = flankOf(B, i);
       if (!B.done && f.hp > 0 && (fl.back || fl.side)) {
