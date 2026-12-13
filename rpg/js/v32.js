@@ -312,7 +312,7 @@
     var folk = (window.REG && REG[place] ? REG[place].name : '이 마을');
     var who = (window.rtPlaceStyle && rtPlaceStyle(place) && rtPlaceStyle(place).guardName) || '경비병';
     modal('<h3>' + es(folk) + ' 관문 · 수배자</h3>' +
-      '<p class="lead">' + es(who) + '이(가) 명부를 펼치다가 손을 멈춘다.<br>“……너군. ' + es(folk) + '에서 사람을 해쳤지.”<br>창끝이 일제히 겨눠진다.</p>' +
+      '<p class="lead">' + es(J(who, '이')) + ' 명부를 펼치다가 손을 멈춘다.<br>“……너군. ' + es(folk) + '에서 사람을 해쳤지.”<br>창끝이 일제히 겨눠진다.</p>' +
       '<div class="warnbox mt8">수배 · 현상금 ' + n + '금화 · 죄목 ' + cs.length + '건</div>' +
       '<div class="small mt6">' + cs.map(function (x) { return x.day + '일째 · ' + es(x.what) + ' (' + x.n + ')'; }).join('<br>') + '</div>' +
       '<div class="grid2 mt10">' +
@@ -424,7 +424,7 @@
           else if (p && !/thief/.test(p.job || '')) {
             var guard = /soldier|archer|knight|guard/.test(p.job || '');
             V32.crime(G.place, (guard ? 130 : 90) + (p.lv || 1) * 6,
-              (guard ? '경비병 ' : '주민 ') + (p.name || '') + '을(를) 해쳤다');
+              (guard ? '경비병 ' : '주민 ') + J(p.name || '', '을') + ' 해쳤다');
           }
         } catch (e) { }
       }
