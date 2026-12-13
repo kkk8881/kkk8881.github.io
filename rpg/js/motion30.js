@@ -72,15 +72,31 @@
       rig.leg = Math.max(0.42, Math.min(0.9, leg));
       rig.legX = [lx0, lx1];
     } catch (e) { }
-    /* 그림 종류에 맞는 몸짓 */
-    var s = String(src || '');
+    /* ── 그림 종류에 맞는 몸짓 (v34: 이족 보행자를 전수 점검) ──
+       그림의 알파에서 다리 갈라짐을 못 찾거나(통짜)·치마(robe)로 빠지면
+       그 몸이 미끄러졌다. 이제 이름으로 먼저 두 발·네 발·덩이·유령을 가르고,
+       두 발인 것은 아래 35~45%를 좌우 두 다리로 반드시 나눈다. */
+    var s = String(src || '').replace(/\\/g, '/');
+    var BIPED = /race-|hero|villager|peddler|smith|raider|pirate|orc|elf|dwarf|skeleton|goblin|ally-|npc-|ogre|bone-guard|warden|soldier|guard|sage|knight|lich|paladin|demon|automaton|merfolk|dragonkin|beastwolf|beastfox|beastbird|shaman|priest|archer|trader|herbalist|cook|miner|woodman|thief|adventurer|pilgrim/;
+    var QUAD = /wolf|bear|boar|deer|hare|dog|cat|horse|griffin|mount-|spider|dragon|golem|treant|slime|ghost|falcon|rat|bat|fox|bird/;
     if (/slime/.test(s)) rig.mode = 'blob';
     else if (/ghost|wisp|spirit|wail/.test(s)) rig.mode = 'float';
     else if (/mount-cart|mount-boat|coach|handcart|sp-cart/.test(s)) rig.mode = 'vehicle';
-    else if (/treant/.test(s)) rig.mode = 'tree';
-    else if (w / Math.max(1, h) > 1.18) rig.mode = 'quad';
-    else if (rig.leg > 0.86) rig.mode = 'robe';
+    else if (/treant|tree-|tree\//.test(s)) rig.mode = 'tree';
+    else if (BIPED.test(s)) rig.mode = 'biped';
+    else if (QUAD.test(s)) rig.mode = 'quad';
+    else if (w / Math.max(1, h) > 1.30) rig.mode = 'quad';
+    else rig.mode = 'biped';
+    if (rig.mode === 'biped') {
+      /* 두 발: 다리 선이 너무 낮거나 못 찾았으면 아래 40% 자리로 잡는다.
+         (아래 35~45%를 두 다리로 나눠야 걸음이 눈에 보인다 — 72%면 발끝만 흔들려 미끄러진다) */
+      if (!(rig.leg > 0.42 && rig.leg < 0.78)) rig.leg = 0.60;
+      rig.leg = Math.max(0.46, Math.min(0.64, rig.leg));
+      /* 좌·오른발 중심이 한가운데 몰려 있으면 좌우로 벌린다 */
+      if (!(rig.legX[1] - rig.legX[0] > 0.16)) rig.legX = [0.30, 0.70];
+    }
     if (rig.mode === 'quad') rig.leg = Math.max(0.44, Math.min(0.66, rig.leg));
+    if (rig.mode === 'tree') rig.leg = Math.max(0.5, Math.min(0.72, rig.leg));
     return rig;
   }
 
@@ -120,7 +136,7 @@
       var bp = moving ? ph : t * 2.2;
       var hop = Math.max(0, Math.sin(bp));
       var sq = Math.sin(bp * 2);
-      var by = -hop * hpx * (run ? 0.22 : 0.14);
+      var by = -hop * hpx * (run ? 0.30 : 0.20);
       g.translate(o.x, o.y);
       if (flip < 0) g.scale(-1, 1);
       g.translate(0, by);
@@ -131,9 +147,10 @@
     }
     /* ── 유령: 떠서 흔들린다 ── */
     if (mode === 'float') {
-      var fy = Math.sin(t * 2.1) * hpx * 0.03;
-      var sw = Math.sin(t * 1.6) * 0.035;
-      g.translate(o.x, o.y - hpx * 0.12 + fy);
+      var fy = Math.sin(t * 2.1) * hpx * 0.05;
+      var sw = Math.sin(t * 1.6) * 0.05;
+      g.globalAlpha = alpha * (0.82 + 0.18 * Math.sin(t * 1.7));
+      g.translate(o.x + Math.sin(t * 0.9) * hpx * 0.02, o.y - hpx * 0.14 + fy);
       if (flip < 0) g.scale(-1, 1);
       g.rotate(sw);
       g.drawImage(im, -wpx / 2, -hpx, wpx, hpx);
@@ -143,12 +160,14 @@
 
     /* ── 사람·짐승: 다리를 나누어 걷는다 ── */
     var legFrac = clamp(1 - rig.leg, 0.08, 0.55);
-    var stepA = (run ? 0.175 : 0.095) / legFrac;
-    stepA = clamp(stepA, run ? 0.16 : 0.10, run ? 0.52 : 0.36);
+    var stepA = (run ? 0.40 : 0.235) / legFrac;
+    stepA = clamp(stepA, run ? 0.26 : 0.16, run ? 0.60 : 0.44);
     if (!moving) stepA = 0;
     var s = Math.sin(ph), c = Math.cos(ph);
-    var liftK = hpx * (run ? 0.045 : 0.026);
+    var liftK = hpx * (run ? 0.078 : 0.050);
     var bob = moving ? Math.abs(c) * hpx * (run ? 0.038 : 0.016) : Math.sin(t * 1.35 + (o.x || 0) * 0.02) * hpx * 0.004;
+    if (mode === 'quad' && moving) bob += Math.abs(Math.sin(ph * 2)) * hpx * (run ? 0.045 : 0.026);
+    if (mode === 'tree' && moving) bob += Math.abs(c) * hpx * 0.012;
     var sway = moving ? s * (run ? 0.050 : 0.022) : 0;
     var lean = (o.lean || 0) + (moving ? (run ? 0.130 : 0.0) + s * (run ? 0.020 : 0.004) : 0);
     if (o.actP != null) {
@@ -172,7 +191,7 @@
     var midX = (rig.legX[0] + rig.legX[1]) / 2 * w;
 
     /* 다리 두 벌: 발끝이 서로 반대로 내딛고, 앞으로 나가는 쪽이 살짝 든다 */
-    if (moving && (mode === 'biped' || mode === 'quad' || mode === 'tree')) {
+    if (moving && (mode === 'biped' || mode === 'quad' || mode === 'tree' || mode === 'robe')) {
       /* v32: 가운데에서 두 다리가 맞닿는 자리를 조금 겹쳐 그려 세로 이음매를 없앤다 */
       var mo = Math.max(2, w * 0.045);
       var rects = [[0, hipY - ov, midX + mo, h], [Math.max(0, midX - mo), hipY - ov, w, h]];
@@ -181,6 +200,7 @@
         var r = rects[i], px = piv[i];
         if (r[2] - r[0] < 1) continue;
         var ang = (i ? 1 : -1) * stepA * s;
+        if (mode === 'quad') ang *= 1.35;                    /* 네 발은 앞뒤가 크게 엇갈린다 */
         var lift = (i ? Math.max(0, -c) : Math.max(0, c)) * liftK * 0.72;
         g.save();
         /* 발을 앞뒤로 내딛는다: 정강이를 축으로 조금 돌려 발끝이 들린다 */
@@ -188,6 +208,8 @@
         g.rotate(ang);
         g.translate(-px, -(hipY + ov * 0.35));
         g.translate(0, -lift / sc);
+        /* 내딛는 발은 앞뒤로도 조금 밀어 걸음이 또렷해진다 */
+        g.translate((i ? 1 : -1) * s * w * (run ? .090 : .058), 0);
         g.drawImage(im, r[0], r[1], r[2] - r[0], r[3] - r[1], r[0], r[1], r[2] - r[0], r[3] - r[1]);
         g.restore();
       }

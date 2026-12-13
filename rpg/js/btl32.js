@@ -327,10 +327,15 @@
           by = Math.round((ur.top - 3 - base.h) - base.y);
         }
       }
-      var sy = Math.round(base.h + 3), sx = Math.round(base.w * 0.55);
+      /* 전투 시작 직후 유닛이 아직 걸어오는 중이면 잰 값이 어긋난다 → 그럴 땐 제자리(발밑) 기준으로 */
+      if (!isFinite(bx) || Math.abs(bx) > ((fb && fb.width ? fb.width : 400) * .14)) bx = 0;
+      if (!isFinite(by) || by > 0 || by < -((fb && fb.height ? fb.height : 600) * 1.2)) by = 0;
+      var sy = Math.round(base.h + 3), sx = Math.round(base.w * 0.32);
+      /* ① 막대 바로 위 ②한 칸씩 위로 ③발밑(몸 아래) ④조금 옆으로 */
       var cands = [[bx, by]];
-      [1, 2, 3, 4, 5].forEach(function (k) { cands.push([bx, by - k * sy]); });
-      cands.push([bx + sx, by], [bx - sx, by], [bx + sx * 1.8, by], [bx - sx * 1.8, by]);
+      [1, 2, 3, 4, 5, 6, 7, 8].forEach(function (k) { cands.push([bx, by - k * sy]); });
+      cands.push([bx, 0], [bx, sy], [bx, sy * 2]);
+      cands.push([bx + sx, by], [bx - sx, by], [bx + sx * 2, by], [bx - sx * 2, by]);
       [1, 2, 3].forEach(function (k) {
         cands.push([bx + sx, by - k * sy], [bx - sx, by - k * sy]);
       });
@@ -355,7 +360,9 @@
         var score = 0;
         obstacles.forEach(function (q) { if (hit(r, q)) score += 1200 + area(r, q); });
         placed.forEach(function (q) { if (hit(r, q)) score += 1000 + area(r, q); });
-        score += Math.abs(nx - bx) * .35 + Math.abs(ny - by) * .5;   /* 제 몸에 가까운 쪽 */
+        /* 제 몸에 붙는 쪽을 좋게 본다 (위·아래 모두 몸에 붙은 것으로 센다) */
+        var dy0 = (ny > 0) ? Math.abs(ny) * .8 : Math.abs(ny - by) * .45;
+        score += Math.abs(nx - bx) * 1.3 + dy0;
         if (score < bestScore) { bestScore = score; best = [nx, ny]; bestRect = r; }
       });
       if (best) {
@@ -427,6 +434,11 @@
   TAC.afterLayout = function (sc, b) {
     try { initMorale(b); } catch (e) { }
     try { layoutPlates(sc); } catch (e) { }
+    /* 걸어와 자리를 잡는 동안 잰 값은 어긋난다 → 잠시 뒤 한 번 더 놓아 바로잡는다 */
+    try {
+      if (sc.__plT) clearTimeout(sc.__plT);
+      sc.__plT = setTimeout(function () { try { layoutPlates(sc); } catch (e) { } }, 380);
+    } catch (e) { }
     try { chips(sc, b); } catch (e) { }
     try { topMorale(sc, b); } catch (e) { }
     try { panicMarks(sc, b); } catch (e) { }

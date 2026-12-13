@@ -1256,6 +1256,285 @@
     VIEWS.forge.__v34 = 1;
   }
 
+  /* ══ 6-b. 꾸미기: 고른 모습이 실제 들판·마을·전투 그림에 나타난다 ═══
+     (v33까지는 G look의 피부·머리·옷빛·망토·투구·무기·방패가 글자로만 남고
+      그림에는 반영되지 않았다. 여기서 그림을 한 번 구워 색과 장식을 입힌다.) */
+  var LOOKC = {};
+  function lookNow() {
+    var L = {};
+    try { L = window.lookGet ? lookGet() : (G.look || {}); } catch (e) { L = G.look || {}; }
+    /* 처음 만들어진 그대로의 모습을 기준으로 삼는다 (손대지 않은 게임은 그림이 그대로) */
+    try {
+      if (G && L && !G.lookBase) {
+        G.lookBase = {};
+        for (var k in L) G.lookBase[k] = L[k];
+      }
+    } catch (e) { }
+    return L;
+  }
+  function lookDefault() {
+    return {
+      skin: '#e8c9a0', hair: '#3a2a20', hairStyle: '짧은', face: '둥근', eye: '보통', brow: '보통',
+      nose: '보통', mouth: '보통', beard: '없음', build: '보통', height: '보통',
+      cloth: '평민복', clothColor: '#3f5070', cape: '없음', capeColor: '#7a3a32',
+      helm: '없음', weapon: '검', shield: '없음', jewelry: '없음'
+    };
+  }
+  function lookChanged(L) {
+    var D = (G && G.lookBase) ? G.lookBase : lookDefault(), out = {};
+    ['skin', 'hair', 'clothColor', 'capeColor', 'cape', 'helm', 'shield', 'weapon', 'build', 'height', 'beard', 'jewelry'].forEach(function (k) {
+      out[k] = String(L[k] == null ? '' : L[k]) !== String(D[k] == null ? '' : D[k]);
+    });
+    out.any = out.skin || out.hair || out.clothColor || out.capeColor || out.cape || out.helm || out.shield || out.weapon || out.build || out.height || out.beard || out.jewelry;
+    return out;
+  }
+  function lkSig(L) { return ['skin', 'hair', 'clothColor', 'capeColor', 'cape', 'helm', 'shield', 'weapon', 'build', 'height', 'beard', 'jewelry'].map(function (k) { return String(L[k] == null ? '' : L[k]); }).join('|'); }
+  var METAL = { '투구': '#9aa2ac', '뚜껑': '#5c5348', '가죽모자': '#6a4a30' };
+  function bakeLook(im, L) {
+    var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+    var ch = lookChanged(L);
+    var bs = ch.build ? (L.build === '넓은' ? 1.06 : L.build === '마른' ? 0.94 : 1) : 1;
+    var hs = ch.height ? (L.height === '큰' ? 1.05 : L.height === '작은' ? 0.95 : 1) : 1;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    /* 몸집·키는 발을 바닥에 붙인 채 가로·세로로 늘린다 */
+    g.save();
+    g.translate(W / 2, H);
+    g.scale(bs, hs);
+    g.translate(-W / 2, -H);
+    g.drawImage(im, 0, 0, W, H);
+    g.restore();
+    function atop(fn) { g.save(); g.globalCompositeOperation = 'source-atop'; fn(); g.restore(); }
+    /* 옷빛 · 살빛 · 머리빛 */
+    if (ch.clothColor) atop(function () {
+      g.globalAlpha = .34; g.fillStyle = L.clothColor;
+      g.fillRect(W * .16, H * .30, W * .68, H * .40);
+      g.globalAlpha = .22;
+      g.fillRect(W * .10, H * .68, W * .80, H * .28);
+    });
+    if (ch.hair) atop(function () {
+      g.globalAlpha = .58; g.fillStyle = L.hair;
+      g.fillRect(W * .26, H * .015, W * .48, H * .10);
+      g.globalAlpha = .30;
+      g.fillRect(W * .27, H * .10, W * .46, H * .05);
+    });
+    if (ch.skin) atop(function () {
+      g.globalAlpha = .30; g.fillStyle = L.skin;
+      g.fillRect(W * .31, H * .095, W * .38, H * .075);
+      g.globalAlpha = .18;
+      g.fillRect(W * .18, H * .40, W * .12, H * .10);
+      g.fillRect(W * .70, H * .40, W * .12, H * .10);
+    });
+    /* 망토: 등 뒤쪽 어깨에서 발치까지 */
+    if (ch.cape && L.cape !== '없음') atop(function () {
+      g.globalAlpha = .46; g.fillStyle = L.capeColor;
+      g.beginPath();
+      g.moveTo(W * .20, H * .20);
+      g.lineTo(W * .40, H * .22);
+      g.lineTo(W * .44, H * (L.cape === '긴' ? .90 : .62));
+      g.lineTo(W * .12, H * (L.cape === '긴' ? .94 : .66));
+      g.closePath(); g.fill();
+    });
+    /* 수염 */
+    if (ch.beard && L.beard !== '없음') {
+      g.save(); g.fillStyle = L.hair; g.globalAlpha = .9;
+      if (L.beard === '콧수염') { g.fillRect(W * .42, H * .135, W * .16, H * .012); }
+      else if (L.beard === '턱수염') { g.beginPath(); g.ellipse(W * .5, H * .165, W * .07, H * .028, 0, 0, 6.2832); g.fill(); }
+      else {
+        g.beginPath(); g.ellipse(W * .5, H * .17, W * .09, H * .045, 0, 0, 6.2832); g.fill();
+        g.fillRect(W * .41, H * .135, W * .18, H * .014);
+      }
+      g.restore();
+    }
+    /* 투구 */
+    if (ch.helm && L.helm !== '없음') {
+      var mc = METAL[L.helm] || '#9aa2ac';
+      g.save();
+      g.fillStyle = mc; g.globalAlpha = .95;
+      g.beginPath(); g.ellipse(W * .5, H * .075, W * .20, H * .058, 0, Math.PI, 0); g.fill();
+      g.fillRect(W * .30, H * .072, W * .40, H * .022);
+      g.restore();
+    }
+    /* 방패: 왼팔 */
+    if (ch.shield && L.shield !== '없음') {
+      var sc = L.shield === '강철' ? '#a7aeb6' : '#7a5a34';
+      g.save();
+      g.fillStyle = sc; g.globalAlpha = .95;
+      g.beginPath(); g.ellipse(W * .19, H * .44, W * .095, H * .075, 0, 0, 6.2832); g.fill();
+      g.strokeStyle = 'rgba(24,18,12,.85)'; g.lineWidth = Math.max(1, W * .012); g.stroke();
+      /* 테두리와 가운데 쇠못 */
+      g.strokeStyle = 'rgba(230,225,210,.5)'; g.lineWidth = Math.max(1, W * .007);
+      g.beginPath(); g.ellipse(W * .19, H * .44, W * .075, H * .060, 0, 0, 6.2832); g.stroke();
+      g.fillStyle = 'rgba(210,206,196,.9)';
+      g.beginPath(); g.arc(W * .19, H * .44, W * .018, 0, 6.2832); g.fill();
+      g.restore();
+    }
+    /* 무기: 손 높이에서 위로 */
+    if (ch.weapon && L.weapon !== '없음') {
+      g.save();
+      g.strokeStyle = '#cdd3da'; g.fillStyle = '#cdd3da';
+      g.lineWidth = Math.max(1.5, W * .018); g.lineCap = 'round';
+      var hx = W * .80, hy = H * .50;
+      if (L.weapon === '활') {
+        /* 활: 오른손 앞으로 내민 활과 시위 */
+        var bx0 = W * .78, by0 = H * .42, rr = H * .17;
+        g.strokeStyle = '#9a7442'; g.lineWidth = Math.max(1.5, W * .015);
+        g.beginPath(); g.arc(bx0, by0, rr, -1.15, 1.15); g.stroke();
+        g.strokeStyle = 'rgba(240,230,210,.75)'; g.lineWidth = Math.max(1, W * .006);
+        g.beginPath();
+        g.moveTo(bx0 + rr * Math.cos(-1.15), by0 + rr * Math.sin(-1.15));
+        g.lineTo(bx0 + rr * Math.cos(1.15), by0 + rr * Math.sin(1.15));
+        g.stroke();
+      } else if (L.weapon === '지팡이') {
+        g.strokeStyle = '#7a5a34';
+        g.beginPath(); g.moveTo(hx, H * .52); g.lineTo(hx, H * .10); g.stroke();
+        g.fillStyle = '#8fd6ff'; g.beginPath(); g.arc(hx, H * .085, W * .025, 0, 6.2832); g.fill();
+      } else if (L.weapon === '창') {
+        g.strokeStyle = '#8a6a3a';
+        g.beginPath(); g.moveTo(hx, H * .58); g.lineTo(hx, H * .06); g.stroke();
+        g.fillStyle = '#cdd3da';
+        g.beginPath(); g.moveTo(hx, H * .02); g.lineTo(hx - W * .022, H * .08); g.lineTo(hx + W * .022, H * .08); g.closePath(); g.fill();
+      } else if (L.weapon === '도끼') {
+        g.strokeStyle = '#7a5a34';
+        g.beginPath(); g.moveTo(hx, H * .52); g.lineTo(hx, H * .14); g.stroke();
+        g.fillStyle = '#b9c0c8';
+        g.beginPath(); g.moveTo(hx, H * .14); g.lineTo(hx + W * .075, H * .10); g.lineTo(hx + W * .075, H * .21); g.lineTo(hx, H * .19); g.closePath(); g.fill();
+      } else {
+        /* 검·장검 */
+        var bl = L.weapon === '장검' ? .06 : .10;
+        g.lineWidth = Math.max(2, W * .032);          /* 칼날 */
+        g.strokeStyle = '#d7dce2';
+        g.beginPath(); g.moveTo(hx, H * bl); g.lineTo(hx, H * .465); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, W * .010);
+        g.beginPath(); g.moveTo(hx - W * .008, H * bl); g.lineTo(hx - W * .008, H * .46); g.stroke();
+        g.strokeStyle = '#8a6a3a';                    /* 손잡이와 받침 */
+        g.lineWidth = Math.max(2, W * .022);
+        g.beginPath(); g.moveTo(hx - W * .055, H * .47); g.lineTo(hx + W * .055, H * .47); g.stroke();
+        g.beginPath(); g.moveTo(hx, H * .47); g.lineTo(hx, H * .53); g.stroke();
+      }
+      g.restore();
+    }
+    return cv;
+  }
+  V34.dressVariant = function (base) {
+    try {
+      if (!window.G || !G || !base) return base;
+      if (G.monster) return base;
+      var L = lookNow();
+      var ch = lookChanged(L);
+      if (!ch.any) return base;                     /* 손대지 않았으면 그림 그대로 */
+      var key = base + '|' + lkSig(L);
+      if (LOOKC[key] !== undefined) return LOOKC[key] || base;
+      LOOKC[key] = null;
+      var im = new Image();
+      im.onload = function () {
+        try {
+          LOOKC[key] = bakeLook(im, L).toDataURL('image/png');
+          try { if (window.render && UI.view !== 'battle') render(); } catch (e) { }
+        } catch (e) { LOOKC[key] = base; }
+      };
+      im.onerror = function () { LOOKC[key] = base; };
+      im.src = base;
+      if (im.complete && im.naturalWidth) {
+        try { LOOKC[key] = bakeLook(im, L).toDataURL('image/png'); return LOOKC[key]; } catch (e) { LOOKC[key] = base; }
+      }
+      return base;
+    } catch (e) { return base; }
+  };
+  V34.dressFacts = function () {
+    var L = lookNow(), ch = lookChanged(L);
+    var base = null;
+    try { base = window.heroFigUrl ? heroFigUrl() : ''; } catch (e) { }
+    return { changed: ch, sig: lkSig(L), variant: !!(base && base.indexOf('data:') === 0), img: base };
+  };
+  /* 꾸미기 화면에서 값을 바꾸면 바로 굽고, 미리보기·들판·전투가 함께 바뀐다 */
+  ['lkSet', 'lkSkin', 'lkHair', 'lkCloth', 'lkCape', 'lkReset'].forEach(function (k) {
+    var f = window.ACT && ACT[k];
+    if (!f || f.__v34) return;
+    ACT[k] = function () {
+      var r = f.apply(this, arguments);
+      try {
+        if (k === 'lkReset' && window.lookDef) { G.lookBase = lookDef(); }
+        LOOKC = {};                       /* 굽던 그림은 버리고 새로 */
+        if (window.render) render();
+      } catch (e) { }
+      return r;
+    };
+    ACT[k].__v34 = 1;
+  });
+  var _hf34 = window.heroFigUrl;
+  if (_hf34 && !_hf34.__v34) {
+    window.heroFigUrl = function () {
+      var base = _hf34.apply(this, arguments);
+      try { return V34.dressVariant(base); } catch (e) { return base; }
+    };
+    window.heroFigUrl.__v34 = 1;
+  }
+  /* 꾸미기 화면의 미리보기도 같은 그림으로 (지금 입은 모습 그대로) */
+  function fitHeroImg(im) {
+    if (!im) return;
+    /* 전신 그림은 세로로 길다 → 칸에 맞춰 줄이지 않고 온몸이 보이게 */
+    im.style.width = 'auto'; im.style.height = 'auto';
+    im.style.maxHeight = '52vh'; im.style.maxWidth = '100%';
+    im.style.objectFit = 'contain'; im.style.margin = '0 auto';
+  }
+  var _look34 = window.VIEWS && VIEWS.look;
+  if (_look34 && !_look34.__v34) {
+    VIEWS.look = function (sc) {
+      var r = _look34.apply(this, arguments);
+      try {
+        if (G && !G.monster) {
+          var art = sc.querySelector('.heroart img');
+          var u = window.heroFigUrl ? heroFigUrl() : '';
+          if (art && u) { art.src = u; fitHeroImg(art); }
+        }
+      } catch (e) { }
+      return r;
+    };
+    VIEWS.look.__v34 = 1;
+  }
+  var _hero34 = window.VIEWS && VIEWS.hero;
+  if (_hero34 && !_hero34.__v34) {
+    VIEWS.hero = function (sc) {
+      var r = _hero34.apply(this, arguments);
+      try { fitHeroImg(sc.querySelector('.heroart img')); } catch (e) { }
+      return r;
+    };
+    VIEWS.hero.__v34 = 1;
+  }
+
+  /* 몸짓 확인: 그림마다 걸음 프레임이 실제로 달라지는지 재어 돌려준다 */
+  V34.motionFacts = function (list) {
+    list = list || ['img/iso/orc-m.png', 'img/iso/elf-f.png', 'img/btl/skeleton.png', 'img/art/race-beastwolf.png', 'img/btl/wolf.png', 'img/btl/slime.png'];
+    return new Promise(function (res) {
+      var out = [], left = list.length;
+      list.forEach(function (src) {
+        var im = new Image();
+        im.onload = function () {
+          try {
+            var rig = MOTION.rigOf(src, im);
+            function fr(ph) {
+              var c = document.createElement('canvas'); c.width = 160; c.height = 220;
+              var g = c.getContext('2d');
+              MOTION.fig(g, im, { src: src, x: 80, y: 210, hpx: 150, flip: 1, ph: ph, moving: true, t: 0 });
+              return g.getImageData(0, 0, 160, 220).data;
+            }
+            var a = fr(0.2), b2 = fr(2.1), diff = 0, solid = 0;
+            for (var i = 0; i < a.length; i += 4) {
+              var aa = a[i + 3] > 20, bb = b2[i + 3] > 20;
+              if (aa || bb) solid++;
+              if (Math.abs(a[i + 3] - b2[i + 3]) > 16 || (aa && bb && (Math.abs(a[i] - b2[i]) > 14 || Math.abs(a[i + 1] - b2[i + 1]) > 14))) diff++;
+            }
+            out.push({ src: src.split('/').pop(), mode: rig.mode, leg: Math.round(rig.leg * 100) / 100, ratio: solid ? Math.round(diff / solid * 1000) / 1000 : 0 });
+          } catch (e) { out.push({ src: src, err: String(e) }); }
+          if (--left === 0) res(out);
+        };
+        im.onerror = function () { out.push({ src: src, err: 1 }); if (--left === 0) res(out); };
+        im.src = src;
+      });
+    });
+  };
+
   /* ══ 7. 확인용 ═══════════════════════════════════════ */
   V34.facts = function () {
     var s = st();
