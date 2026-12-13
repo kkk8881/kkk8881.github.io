@@ -272,10 +272,15 @@ function turnEnd() {
 }
 function enemyTurn() {
   var B = UI.battle; if (!B || B.done) return;
+  /* 전장 자리 싸움: 적이 먼저 걸어오는 것을 보여 준 뒤에 친다 */
+  if (window.TAC && window.TAC.enter) {
+    if (window.TAC.enter(function () { try { enemyTurn(); } catch (e) { } })) return;
+  }
   var alive = (B.foes || [B.foe]).filter(function (f) { return f.hp > 0; });
   alive.forEach(function (f) {
     if (B.done || G.hp <= 0) return;
     B.target = B.foes ? B.foes.indexOf(f) : 0;
+    if (f._noReach) { f._noReach = 0; pushLog('『' + f.name + '』이(가) 거리를 좁히며 숨을 고른다.', 'sys'); return; }
     if (f.status && f.status.freeze > 0) { f.status.freeze = 0; pushLog(f.name + '은(는) 얼어붙어 움직이지 못한다.', 'sys'); return; }
     var mv = f.next || (f.next = chooseMove(f));
     var mult = mv.m || 1;

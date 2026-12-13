@@ -744,60 +744,80 @@
     if (!fo) return 0;
     return dist2(fo, B.tac.hero) <= foeRange(f);
   }
-  var _enemyTurn = window.enemyTurn;
-  if (_enemyTurn) {
-    window.enemyTurn = function () {
-      var B = UI.battle;
-      if (!B || !B.tac || B.done) return _enemyTurn.apply(this, arguments);
-      var sc = document.getElementById('screen');
-      var plans = [];
-      (B.foes || []).forEach(function (f, i) {
-        if (f.hp <= 0) return;
-        var fo = B.tac.foes[i]; if (!fo) return;
-        /* 적은 내 쪽을 바라본다 (이번 수에 움직인 뒤에) */
-        var rng = foeRange(f), d = dist2(fo, B.tac.hero);
-        if (d <= rng) { plans.push({ i: i, fo: fo, path: [] }); return; }
-        var res = bfs(B, fo.x, fo.y, foeStep(f));
-        var best = null, closest = null;
-        Object.keys(res.dist).forEach(function (k) {
-          var p = k.split(','), x = +p[0], y = +p[1];
-          var dd = Math.abs(x - B.tac.hero.x) + Math.abs(y - B.tac.hero.y);
-          if (dd === 0) return;
-          if (!closest || dd < closest.dd) closest = { x: x, y: y, dd: dd };
-          if (dd > rng || dd < (rng > 1 ? 2 : 1)) return;
-          if (!best || res.dist[k] < best.d) best = { x: x, y: y, d: res.dist[k] };
-        });
-        if (!best) best = closest;   /* 닿지 않아도 있는 힘껏 다가간다 */
-        if (!best) return;
-        var path = pathOf(res, best.x, best.y);
-        if (path && path.length) plans.push({ i: i, fo: fo, path: path });
+  /* 적 차례가 시작될 때 걸어오게 한다. battle.js 의 enemyTurn 이
+     TAC.enter 를 먼저 부르고, 걸을 것이 있으면 애니메이션이 끝난 뒤
+     enemyTurn 을 다시 부른다. */
+  function enemyPlans(B) {
+    var out = [], taken = {};
+    (B.foes || []).forEach(function (f, i) {
+      if (f.hp <= 0) return;
+      var fo = B.tac.foes[i]; if (!fo) return;
+      taken[key(fo.x, fo.y)] = 1;
+    });
+    (B.foes || []).forEach(function (f, i) {
+      if (f.hp <= 0) return;
+      var fo = B.tac.foes[i]; if (!fo) return;
+      var rng = foeRange(f), d = dist2(fo, B.tac.hero);
+      if (d <= rng) return;
+      var res = bfs(B, fo.x, fo.y, foeStep(f));
+      var cand = [];
+      Object.keys(res.dist).forEach(function (k) {
+        var p = k.split(','), x = +p[0], y = +p[1];
+        var dd = Math.abs(x - B.tac.hero.x) + Math.abs(y - B.tac.hero.y);
+        if (dd === 0) return;
+        cand.push({ k: k, x: x, y: y, dd: dd, d: res.dist[k] });
       });
-      if (!plans.length) return _enemyTurn.apply(this, arguments);
-      B._pendingFoe = 1;
-      try { render(); } catch (e) { }
-      var left = plans.length, done = 0;
-      plans.forEach(function (pl, n) {
-        var el = unitEl(sc, 'foe', pl.i);
-        if (!el || !pl.path.length) { if (++done === left) finish(); return; }
-        setTimeout(function () {
-          walk(sc, B, 'foe', pl.i, pl.path, function () {
-            var last = pl.path[pl.path.length - 1];
-            pl.fo.x = last.x; pl.fo.y = last.y;
-            pl.fo.face = (B.tac.hero.x >= pl.fo.x) ? 1 : -1;
-            if (++done === left) finish();
-          });
-        }, n * 130);
+      cand.sort(function (a, b2) {
+        var ain = (a.dd <= rng && a.dd >= (rng > 1 ? 2 : 1)) ? 0 : 1;
+        var bin = (b2.dd <= rng && b2.dd >= (rng > 1 ? 2 : 1)) ? 0 : 1;
+        if (ain !== bin) return ain - bin;
+        return a.dd - b2.dd || a.d - b2.d;
       });
-      function finish() {
-        B._pendingFoe = 0;
-        try { render(); } catch (e) { }
-        setTimeout(function () {
-          if (UI.battle !== B || B.done) return;
-          _enemyTurn.apply(null, arguments);
-        }, 220);
-      }
-    };
+      var pickC = null;
+      for (var c = 0; c < cand.length; c++) { if (!taken[cand[c].k]) { pickC = cand[c]; break; } }
+      if (!pickC) return;
+      taken[pickC.k] = 1;
+      var path = pathOf(res, pickC.x, pickC.y);
+      if (path && path.length) out.push({ i: i, fo: fo, path: path });
+    });
+    return out;
   }
+  function markFar(B) {
+    (B.foes || []).forEach(function (f) {
+      if (f.hp > 0 && !inReach(B, f)) f._noReach = 1; else f._noReach = 0;
+    });
+  }
+  window.TAC = window.TAC || {};
+  window.TAC.enter = function (next) {
+    var B = UI.battle;
+    if (!B || !B.tac || B.done) return false;
+    if (B._tacAnim) return true;
+    (B.foes || []).forEach(function (f) { f._noReach = 0; });
+    if (B._tacMoved) { markFar(B); return false; }
+    var plans = enemyPlans(B);
+    if (!plans.length) { markFar(B); return false; }
+    B._tacMoved = 1;
+    var sc = document.getElementById('screen');
+    B._tacAnim = 1; B._pendingFoe = 1;
+    try { render(); } catch (e) { }
+    var left = plans.length;
+    plans.forEach(function (pl, n) {
+      setTimeout(function () {
+        walk(sc, B, 'foe', pl.i, pl.path, function () {
+          var last = pl.path[pl.path.length - 1];
+          pl.fo.x = last.x; pl.fo.y = last.y;
+          pl.fo.face = (B.tac.hero.x >= pl.fo.x) ? 1 : -1;
+          if (--left === 0) {
+            B._tacAnim = 0; B._pendingFoe = 0;
+            markFar(B);
+            try { render(); } catch (e) { }
+            setTimeout(function () { try { if (next) next(); } catch (e) { } }, 200);
+          }
+        });
+      }, n * 120);
+    });
+    return true;
+  };
   /* 수가 바뀌면 다시 걸을 수 있다 */
   var _endRound = window.endRound;
   if (_endRound) {
@@ -805,6 +825,8 @@
       try {
         var B = UI.battle;
         if (B && B.tac) {
+          (B.foes || []).forEach(function (f) { f._noReach = 0; });
+          B._tacMoved = 0;
           B.tac.mv = 0;
           (B.foes || []).forEach(function (f, i) {
             var fo = B.tac.foes[i]; if (!fo) return;
@@ -816,6 +838,72 @@
       } catch (e) { }
       var r = _endRound.apply(null, arguments);
       return r;
+    };
+  }
+
+
+  /* 지원 아군도 적 곁으로 걸어가서 싸운다 */
+  var _turnEnd = window.turnEnd;
+  if (_turnEnd) {
+    window.turnEnd = function () {
+      var B = UI.battle;
+      if (!B || !B.tac || B.done || B._tacGuestMove) return _turnEnd.apply(this, arguments);
+      var gs = [];
+      (B.allies || []).forEach(function (a, i) { if (a.kind === 'guest' && a.hp > 0 && !a.acted) gs.push(i); });
+      if (!gs.length) return _turnEnd.apply(this, arguments);
+      var sc = document.getElementById('screen');
+      var moves = [];
+      gs.forEach(function (i) {
+        var a = B.tac.allies[i]; if (!a) return;
+        var near = 0;
+        (B.foes || []).forEach(function (f, j) { var fo = B.tac.foes[j]; if (fo && f.hp > 0 && adjacent(a, fo)) near = 1; });
+        if (near) return;
+        var tgt = null, td = 99;
+        (B.foes || []).forEach(function (f, j) {
+          var fo = B.tac.foes[j]; if (!fo || f.hp <= 0) return;
+          var d = dist2(a, fo); if (d < td) { td = d; tgt = fo; }
+        });
+        if (!tgt) return;
+        var spots = [[tgt.x - 1, tgt.y], [tgt.x + 1, tgt.y], [tgt.x, tgt.y - 1], [tgt.x, tgt.y + 1]];
+        var res = bfs(B, a.x, a.y, 4);
+        for (var k = 0; k < spots.length; k++) {
+          var sx = spots[k][0], sy = spots[k][1];
+          if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
+          if (!passable(B, sx, sy)) continue;
+          var path = pathOf(res, sx, sy);
+          if (!path) continue;
+          moves.push({ i: i, path: path }); return;
+        }
+        /* 닿지 않으면 있는 힘껏 가까이 */
+        var bestK = null, bestD = td;
+        Object.keys(res.dist).forEach(function (kk) {
+          var pp = kk.split(','), px = +pp[0], py = +pp[1];
+          var dd = Math.abs(px - tgt.x) + Math.abs(py - tgt.y);
+          if (dd < bestD) { bestD = dd; bestK = kk; }
+        });
+        if (bestK) {
+          var bp = bestK.split(',');
+          var path2 = pathOf(res, +bp[0], +bp[1]);
+          if (path2 && path2.length) moves.push({ i: i, path: path2 });
+        }
+      });
+      if (!moves.length) return _turnEnd.apply(this, arguments);
+      B._tacGuestMove = 1;
+      var left = moves.length;
+      moves.forEach(function (mv, n) {
+        setTimeout(function () {
+          walk(sc, B, 'ally', mv.i, mv.path, function () {
+            var last = mv.path[mv.path.length - 1];
+            if (B.tac.allies[mv.i]) { B.tac.allies[mv.i].x = last.x; B.tac.allies[mv.i].y = last.y; }
+            if (--left === 0) {
+              B._tacGuestMove = 0;
+              try { render(); } catch (e) { }
+              setTimeout(function () { try { _turnEnd(); } catch (e) { } }, 140);
+            }
+          });
+        }, n * 110);
+      });
+      return;
     };
   }
 
@@ -857,8 +945,9 @@
     return Math.abs(s) === 4;
   }
 
-  /* 테스트·확인용 */
-  window.TAC = {
+  /* 테스트·확인용 (앞서 붙인 enter 를 지우지 않고 얹는다) */
+  var TACX = window.TAC = window.TAC || {};
+  var TACDEF = {
     W: W, H: H, TER: TER,
     cellQuad: cellQuad, pt: pt,
     reach: function () {
@@ -875,4 +964,5 @@
     move: function (x, y) { ACT.tacMove(x, y); },
     reset: function () { if (UI.battle) UI.battle.tac = null; }
   };
+  Object.keys(TACDEF).forEach(function (k) { TACX[k] = TACDEF[k]; });
 })();
