@@ -780,7 +780,8 @@
   V33.tryVoice = function (id) {
     var p = P[id]; if (!p) return '';
     var line = V33.sample(id);
-    var ok = window.ttsSay(line, { force: 1, who: '__' + id, id: id });
+    /* 소리를 꺼 두었으면 읽지 않는다 (견본 단추도 소리 설정을 따른다) */
+    var ok = window.ttsSay(line, { who: '__' + id, id: id, key: 'v33s|' + id + '|' + Math.floor(Date.now() / 4000) });
     var box = document.getElementById('v33tone');
     if (box) {
       box.textContent = p.name + ' · 음높이 ' + p.pitch + ' · 속도 ' + p.rate + ' · ' +
