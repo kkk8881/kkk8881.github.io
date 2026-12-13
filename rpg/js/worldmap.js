@@ -316,7 +316,9 @@
     var btl = UI.view === 'battle' || UI.view === 'seabattle' || UI.view === 'bandbattle';
     /* 목록·가방·상점처럼 글과 숫자가 빽빽한 화면에서는 접어 둔다 */
     var hideOn = ['title', 'path', 'hero', 'bigmap', 'bag', 'shop', 'craft', 'forge', 'kitchen', 'board', 'tmboard',
-      'village', 'townup', 'trade', 'bounty', 'faith', 'menu', 'settings', 'start', 'create', 'story', 'inside', 'mine'];
+      'village', 'townup', 'trade', 'bounty', 'faith', 'menu', 'settings', 'start', 'create', 'story', 'inside', 'mine',
+      'jobs', 'advance', 'status'];
+    /* 직업·캐릭터처럼 단추가 빽빽한 화면에서는 지도 단추가 가리지 않게 접어 둔다 */
     b.style.display = (G && !btl && UI.view !== 'hunt' && hideOn.indexOf(UI.view) < 0) ? 'flex' : 'none';
   }
   ACT.tmMapBtn = function () {
