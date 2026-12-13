@@ -502,6 +502,7 @@
       g.restore();
       return;
     }
+    var drawn = 0;
     if (window.MOTION) {
       try {
         MOTION.fig(g, im, {
@@ -510,9 +511,10 @@
           lean: (a.lean || 0) + (a.recoil > 0 ? -(a.dir || 1) * 0.18 * Math.min(1, a.recoil * 3) : 0),
           actP: a.actP, t: sc.t
         });
+        drawn = 1;
       } catch (e) { }
     }
-    if (!window.MOTION) {
+    if (!drawn) {
       var bob = a.moving ? Math.abs(Math.sin(a.phase || 0)) * hpx * .035 : Math.sin((sc.t || 0) * 1.35 + a.x * 2.1) * .6;
       g.save();
       g.translate(px, py - bob);
@@ -630,11 +632,14 @@
     g.beginPath(); g.ellipse(pos.x, pos.y, hpx * .2, hpx * .07, 0, 0, 6.2832); g.fill();
     g.restore();
     try { g.filter = 'saturate(.5) brightness(.84)'; } catch (e) { }
+    var bdrawn = 0;
     if (window.MOTION) {
       try {
         MOTION.fig(g, im, { src: a.src, x: pos.x, y: pos.y, hpx: hpx, flip: a.dir || -1, alpha: 1, ph: a.phase || 0, moving: !!a.moving, lean: 0, actP: a.actP, t: sc.t });
+        bdrawn = 1;
       } catch (e) { }
-    } else {
+    }
+    if (!bdrawn) {
       g.save();
       g.translate(pos.x, pos.y - (a.moving ? Math.abs(Math.sin(a.phase || 0)) * hpx * .03 : 0));
       if ((a.dir || -1) < 0) g.scale(-1, 1);
