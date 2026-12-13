@@ -1722,8 +1722,11 @@
         var jobId = jobMap[o.role] || pick(R, ['herbalist', 'cook', 'woodman', 'smith', 'trader', 'hunter']);
         rec = person(pk, 'town|' + G.place + '|' + uid, {
           job: jobId, lv: 1 + Math.floor(R() * 9), place: G.place,
-          faction: factionFor(G.place, 'local'), home: G.place
+          faction: factionHere(), home: G.place
         });
+        /* 그 땅의 말로 부른다 (마물 부락의 대장장이는 오거 대장장이) */
+        var tw = jobWordOf(jobId, G.place);
+        if (tw) rec.title = tw;
       }
     }
     uid = rec.uid;
@@ -1865,7 +1868,10 @@
       var uid = 't|' + G.place + '|' + i;
       var p = person(uid, uid, { job: s2.job, lv: 3 + i * 2, place: G.place, faction: factionHere(), home: G.place });
       var word = (SK && SK.word && (SK.word[s2.key] || SK.word[s2.job])) || s2.word;
-      if (s2.key === 'chief' && window.RTOWN && RTOWN[G.place] && RTOWN[G.place].chief) word = (styleHere(G.place) === 'monster' ? '부락의 어른' : '부족의 어른');
+      if (s2.key === 'chief' && window.RTOWN && RTOWN[G.place] && RTOWN[G.place].chief) {
+        word = ({ elf: '잎새의 어른', dwarf: '씨족의 어른', pirate: '부두의 어른', orc: '부족의 어른', monster: '부락의 어른',
+          free: '마을의 어른', gearhall: '되감긴 어른', blackspire: '봉인의 어른' })[styleHere(G.place)] || '마을의 어른';
+      }
       p.title = word;
       var src = (SK && SK[s2.key]) || ('img/btl/' + s2.src + '.png');
       var a = { kind: 'npc', src: src, x: x, y: y, h: 1.74, dir: 1, wander: 1.6, speed: .35, moving: 0, phase: i, home: { x: x, y: y }, w27: 1, uid: uid, town27: 1, paint: npcPaint };

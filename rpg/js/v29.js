@@ -171,7 +171,8 @@
     var beastStart = (UI.sfCat === 'beast');
     var town = !beastStart && !!(window.tmIsTown && tmIsTown(home));
     if (town) { UI.tmEntry = 'gate'; go('region'); }
-    else { go('hunt'); }
+    else if (beastStart) { go('hunt'); }
+    else { go('region'); }
     var nm = (REG[home] && REG[home].name) || '들판';
     toast(G.monster ? ((G.monster.n || '몬스터') + '의 몸으로 ' + nm + '에 섰다') : (nm + '에서 걸음을 뗀다'));
   }
@@ -301,9 +302,9 @@
       var sc = _mount29.apply(ISO, arguments);
       try {
         skinTown(sc);
-        /* 무리가 없는데 사람 동료가 따라다니던 자리: 제 몸만 선다 */
-        if (sc && sc.party && sc.party.members && !(G && G.party && G.party.length)) {
-          sc.party.members = sc.party.members.filter(function (m) { return m && m.src !== 'img/btl/ally-archer.png'; });
+        /* 몬스터로 살 때는 사람 동료가 따라다니지 않는다: 제 몸만 선다 */
+        if (sc && sc.members && G && G.monster) {
+          sc.members = sc.members.filter(function (m) { return m && m.src !== 'img/btl/ally-archer.png'; });
         }
         if (sc && sc.onTick) {
           var _t29 = sc.onTick;
@@ -316,6 +317,27 @@
       return sc;
     };
   }
+
+  /* 일행·무리 창의 내 얼굴도 제 몸 그림으로 */
+  function fixMyFace(sc) {
+    try {
+      if (!window.G || !G || !G.monster || !sc) return;
+      var ims = sc.querySelectorAll('img');
+      for (var i = 0; i < ims.length; i++) {
+        var s = String(ims[i].getAttribute('src') || '');
+        if (s.indexOf('char-hero.jpg') >= 0) {
+          ims[i].src = window.monSelfFig();
+          ims[i].style.objectFit = 'contain';
+          ims[i].style.objectPosition = '50% 50%';
+        }
+      }
+    } catch (e) { }
+  }
+  ['party', 'band'].forEach(function (k) {
+    if (!window.VIEWS || !VIEWS[k]) return;
+    var o = VIEWS[k];
+    VIEWS[k] = function (sc) { var r = o.apply(this, arguments); fixMyFace(sc); return r; };
+  });
 
   /* 마을 사람 창의 초상화도 그 땅의 종족 얼굴로 */
   var RACE_FACE = {
@@ -339,6 +361,30 @@
     window.portraitOf = function (n) {
       var u = _po29.apply(this, arguments);
       return raceFace(u) || u;
+    };
+  }
+
+  /* 이어하기: 이야기 칸이 빈 기록은 빈 이야기 화면 대신 걷던 자리로 */
+  if (window.load) {
+    var _load29 = window.load;
+    window.load = function () {
+      var r = _load29.apply(this, arguments);
+      try {
+        if (r && window.G && G) {
+          var node = (window.curNode ? curNode() : null);
+          if (!node) {
+            G.story = '';
+            var home = G.place || 'village';
+            if (G.monster && (!REG[home] || !(window.tmIsTown && tmIsTown(home)))) home = window.MONSTER_HOME || 'monstertown';
+            G.place = home;
+            var town = !!(window.tmIsTown && tmIsTown(home));
+            if (town) { UI.tmEntry = UI.tmEntry || 'gate'; go('region'); }
+            else if (REG[home]) go('hunt');
+            else go('map');
+          }
+        }
+      } catch (e) { }
+      return r;
     };
   }
 
