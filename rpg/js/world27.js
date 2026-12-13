@@ -124,7 +124,10 @@
     }
   };
   function styleHere(place) { return (window.rtStyleOf && rtStyleOf(place || (G && G.place))) || 'human'; }
-  function skinOf(place) { return SKIN[styleHere(place)] || null; }
+  function skinOf(place) {
+    var pl = place || (G && G.place);
+    return SKIN[pl] || SKIN[styleHere(pl)] || null;   /* 잊힌 공방·봉인된 탑은 제 얼굴을 쓴다 */
+  }
   function jobSrcOf(jobId, place) {
     var s = skinOf(place), j = JOB[jobId] || JOB.cook;
     return (s && s.job && s.job[jobId]) || j.src;
@@ -1870,7 +1873,9 @@
       var word = (SK && SK.word && (SK.word[s2.key] || SK.word[s2.job])) || s2.word;
       if (s2.key === 'chief' && window.RTOWN && RTOWN[G.place] && RTOWN[G.place].chief) {
         word = ({ elf: '잎새의 어른', dwarf: '씨족의 어른', pirate: '부두의 어른', orc: '부족의 어른', monster: '부락의 어른',
-          free: '마을의 어른', gearhall: '되감긴 어른', blackspire: '봉인의 어른' })[styleHere(G.place)] || '마을의 어른';
+          free: '마을의 어른', gearhall: '되감긴 어른', blackspire: '봉인의 어른' })[G.place] ||
+          ({ elf: '잎새의 어른', dwarf: '씨족의 어른', pirate: '부두의 어른', orc: '부족의 어른', monster: '부락의 어른',
+            free: '마을의 어른' })[styleHere(G.place)] || '마을의 어른';
       }
       p.title = word;
       var src = (SK && SK[s2.key]) || ('img/btl/' + s2.src + '.png');

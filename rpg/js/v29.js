@@ -292,7 +292,7 @@
     try {
       if (!sc || sc.mode !== 'town' || !window.G || !G) return;
       var style = (window.rtStyleOf && rtStyleOf(G.place)) || 'human';
-      var pal = SKIN_T[style];
+      var pal = SKIN_T[G.place] || SKIN_T[style];   /* 잊힌 공방·봉인된 탑은 제 얼굴 */
       if (!pal) return;
       var acts = sc.actors || [], items = sc.items || [];
       for (var i = 0; i < acts.length; i++) {
@@ -364,7 +364,7 @@
       var st = (window.rtStyleOf && G && G.place) ? rtStyleOf(G.place) : 'human';
       if (!st || st === 'human' || st === 'free') return null;
       if (!/p_heroine|p_lord|p_captain|p_merchant|p_priest/.test(String(src || ''))) return null;
-      return RACE_FACE[st] || null;
+      return RACE_FACE[G.place] || RACE_FACE[st] || null;
     } catch (e) { return null; }
   }
   if (window.portraitHtml) {
