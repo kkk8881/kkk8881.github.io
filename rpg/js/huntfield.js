@@ -34,6 +34,7 @@
     return 'raider';
   }
   function nameOf(id) { return (window.MON && MON[id] && MON[id].name) || '짐승'; }
+  function josaI(n) { var t = String(n || ''), c = t.charCodeAt(t.length - 1); if (!(c >= 0xAC00 && c <= 0xD7A3)) return '이(가)'; return ((c - 0xAC00) % 28) ? '이' : '가'; }
   function hourWord() {
     var h = (G && G.hour !== undefined) ? G.hour : 12;
     if (h >= 5 && h < 10) return '아침';
@@ -420,7 +421,7 @@
         if (d < 9.8 && !it.hunt) {
           it.hunt = 1;
           it.alert = 1; it.alertAt = Date.now();
-          toast(nameOf(it.id) + '이(가) 기척을 느끼고 달려든다');
+          toast(nameOf(it.id) + josaI(nameOf(it.id)) + ' 기척을 느끼고 달려든다');
           try { if (window.sfxCry) sfxCry((window.MON && MON[it.id] && MON[it.id].art) || it.id); } catch (e) { }
         }
         if (it.hunt && d > 14) { it.hunt = 0; it.alert = 0; }
