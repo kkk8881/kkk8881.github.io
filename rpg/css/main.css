@@ -2996,3 +2996,45 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   background:rgba(96,22,14,.95);border-color:rgba(255,140,110,.8);color:#ffded2;
   box-shadow:0 0 10px rgba(230,90,50,.55);
 }
+
+/* ── v34: 부상·장비 손질 · 살아있는 시세 · 수배범 · 동료 물러남 ── */
+
+/* 이름표는 자리를 재어 놓으므로 transition을 두지 않는다 (재는 값이 흔들린다) */
+
+/* 몸에 남은 부상 */
+.v34injrow,.v34gearow{align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid rgba(150,120,90,.22)}
+.v34injrow:first-of-type,.v34gearow:first-of-type{border-top:0}
+.v34injrow .btn,.v34gearact .btn{margin-left:2px;white-space:nowrap}
+.v34gearact{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.v34cond{display:inline-block;width:66px;height:6px;border-radius:3px;background:#241a13;border:1px solid rgba(160,130,96,.4);vertical-align:middle;overflow:hidden}
+.v34cond i{display:block;height:100%}
+
+/* 살아있는 시세 */
+.v34mkt .pill.v34up{background:rgba(120,36,26,.85);border-color:rgba(226,120,90,.6);color:#ffd7c6}
+.v34mkt .pill.v34down{background:rgba(30,66,44,.85);border-color:rgba(120,196,150,.5);color:#cfefd8}
+.v34mkt .v34up,.v34mkt .v34down{white-space:nowrap}
+.v34tbl td{font-size:12.5px;line-height:1.35;padding:4px 3px;vertical-align:top}
+.v34tbl .v34plus{color:#9fdc9a;font-weight:700}
+.v34tbl .v34minus{color:#e08a72;font-weight:700}
+.v34tbl tr td:first-child{color:#f2e3c6}
+
+/* 들판으로 달아난 수배자 */
+.v34fugrow{padding:8px 0;border-top:1px solid rgba(150,120,90,.22)}
+.v34fugrow:first-of-type{border-top:0}
+.v34fugbox .lead{margin-bottom:2px}
+
+/* 겁에 질려 물러나고 달아난 동료 */
+.btl2 .unit.ally.v34back{opacity:.82;filter:saturate(.72)}
+.btl2 .unit.ally.v34gone{opacity:.38;filter:grayscale(.85)}
+.btl2 .unit.ally.v34gone .fig{transform:scaleX(-1)}
+.btl2 .hlog.v34enc{background:rgba(96,60,16,.9);border-color:rgba(236,190,110,.7);color:#ffe9c8}
+
+/* 동료의 부탁 진행 */
+.v34ask .v34askbox{background:rgba(30,22,16,.6);border:1px solid rgba(150,120,90,.28);border-radius:8px;padding:7px 8px}
+.v34askprog{position:relative;height:14px;margin-top:6px;border-radius:7px;background:#241a13;border:1px solid rgba(160,130,96,.36);overflow:hidden}
+.v34askprog i{display:block;height:100%;background:linear-gradient(90deg,#8a6a2e,#d8b054)}
+.v34askprog span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#ffeecb;text-shadow:0 1px 2px #000}
+
+/* 전투 위 부상·닳음 표식 */
+.btl2 .tacstat .v34chip.hurt{background:rgba(120,32,22,.9);border-color:rgba(230,120,90,.6);color:#ffd9cd}
+.btl2 .tacstat .v34chip.worn{background:rgba(96,72,20,.9);border-color:rgba(214,180,96,.55);color:#ffe9bd}

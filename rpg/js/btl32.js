@@ -270,10 +270,11 @@
   };
 
   /* ══ 6. 이름표·막대 겹침 회피 ════════════════════════ */
-  /* v33: 순서를 바로 세웠다.
-     ① 이름표를 제자리로 되돌리고 ② 적의 막대·전장 아래 띠를 피해 올리고
-     ③ 마지막에 이름표끼리 겹치지 않게 차례로 비켜 세운다.
-     (예전에는 ②가 ③ 뒤에 돌아 서로 밀어낸 자리를 다시 겹치게 만들었다.) */
+  /* v34: 이름표를 '발밑'이 아니라 '제 몸의 체력 막대 바로 위'에 붙인다.
+     그래야 이름표가 제 몸에서 떨어져 떠다니지 않고, 막대를 덮지도 않는다.
+     겹칠 때는 ①한 칸 위 ②반 칸 옆 ③한 칸 위·옆 순서로 실제로 놓아 보고,
+     체력 막대(아군·적 모두)와 앞서 놓은 이름표·아군 이름을 건드리지 않는 자리
+     가운데 제자리에서 가장 가까운 곳을 고른다. */
   function layoutPlates(sc) {
     var L = sc.querySelector('.btl2 .btlnames'); if (!L) return;
     var items = Array.prototype.slice.call(L.children).filter(function (p) {
@@ -290,61 +291,86 @@
       return !(a.x + a.w + 1 <= b2.x || b2.x + b2.w + 1 <= a.x ||
         a.y + a.h + 1 <= b2.y || b2.y + b2.h + 1 <= a.y);
     }
-    /* ② 적의 막대를 덮으면 그 위로 */
-    var bars = Array.prototype.slice.call(sc.querySelectorAll('.btl2 .bunits .unit.foe .ubars'));
-    items.forEach(function (o) {
-      var r = o.p.getBoundingClientRect();
-      if (!r.width) return;
-      bars.forEach(function (b2) {
-        var q = b2.getBoundingClientRect();
-        if (!q.width) return;
-        if (r.right < q.left || q.right < r.left) return;
-        if (r.bottom < q.top || q.bottom < r.top) return;
-        var cur = parseFloat(o.p.style.getPropertyValue('--nmy')) || 0;
-        if (cur > -110) o.p.style.setProperty('--nmy', (cur - Math.round(q.height + 3)) + 'px');
-      });
+    function area(a, b2) {
+      var w = Math.min(a.x + a.w, b2.x + b2.w) - Math.max(a.x, b2.x);
+      var h = Math.min(a.y + a.h, b2.y + b2.h) - Math.max(a.y, b2.y);
+      return w > 0 && h > 0 ? w * h : 0;
+    }
+    /* 피해야 할 것: 모든 유닛의 체력 막대와 아군·나의 이름 */
+    var obstacles = [];
+    Array.prototype.forEach.call(sc.querySelectorAll('.btl2 .bunits .unit .ubars'), function (e) {
+      var q = e.getBoundingClientRect();
+      if (q.width && getComputedStyle(e).opacity !== '0') obstacles.push({ x: q.left, y: q.top, w: q.width, h: q.height });
     });
-    /* ② 전장 밖으로 삐져나온 이름표는 안으로 */
+    Array.prototype.forEach.call(sc.querySelectorAll('.btl2 .unit .untop, .btl2 .unit.ally .unm, .btl2 .unit.me .unm'), function (e) {
+      var q = e.getBoundingClientRect();
+      if (q.width && getComputedStyle(e).display !== 'none') obstacles.push({ x: q.left, y: q.top, w: q.width, h: q.height });
+    });
     var fld = sc.querySelector('.btl2 .btlfieldin');
     var fb = fld ? fld.getBoundingClientRect() : null;
-    var st = sc.querySelector('.btl2 .tacstat');
-    var sb = st ? st.getBoundingClientRect() : null;
-    if (fb && fb.width) items.forEach(function (o) {
-      var r = o.p.getBoundingClientRect();
-      if (!r.width) return;
-      var lowEdge = fb.bottom;
-      if (sb && sb.top > fb.top + 20) lowEdge = Math.min(lowEdge, sb.top);
-      var ny = parseFloat(o.p.style.getPropertyValue('--nmy')) || 0;
-      var nx = parseFloat(o.p.style.getPropertyValue('--nmx')) || 0;
-      if (r.bottom > lowEdge - 2) o.p.style.setProperty('--nmy', (ny - Math.ceil(r.bottom - lowEdge + 2)) + 'px');
-      else if (r.top < fb.top + 2) o.p.style.setProperty('--nmy', (ny + Math.ceil(fb.top - r.top + 2)) + 'px');
-      if (r.right > fb.right - 2) o.p.style.setProperty('--nmx', (nx - Math.ceil(r.right - fb.right + 2)) + 'px');
-      else if (r.left < fb.left + 2) o.p.style.setProperty('--nmx', (nx + Math.ceil(fb.left - r.left + 2)) + 'px');
-    });
-    /* ③ 이름표끼리: 차례로 놓아 가며 겹치면 위로, 너무 높아지면 옆으로 */
-    if (items.length > 1) {
-      var placed = [];
-      items.forEach(function (o) {
-        var box = rectOf(o.p), n = 0;
-        while (n++ < 16) {
-          var bad = false;
-          for (var k = 0; k < placed.length; k++) if (hit(placed[k], box)) { bad = true; break; }
-          if (!bad) break;
-          var ny2 = (parseFloat(o.p.style.getPropertyValue('--nmy')) || 0) - Math.round(box.h + 3);
-          if (ny2 < -140) {
-            var nx2 = (parseFloat(o.p.style.getPropertyValue('--nmx')) || 0) + 40;
-            if (nx2 > 80) nx2 = (parseFloat(o.p.style.getPropertyValue('--nmx')) || 0) - 80;
-            o.p.style.setProperty('--nmx', nx2 + 'px');
-            o.p.style.setProperty('--nmy', Math.max(-56, ny2 + Math.round(box.h + 3)) + 'px');
-          } else {
-            o.p.style.setProperty('--nmy', ny2 + 'px');
-          }
-          box = rectOf(o.p);
+    var stt = sc.querySelector('.btl2 .tacstat');
+    var sb = stt ? stt.getBoundingClientRect() : null;
+    var lowEdge = fb ? fb.bottom : 1e9;
+    if (fb && sb && sb.top > fb.top + 20) lowEdge = Math.min(lowEdge, sb.top);
+    var foeUnits = Array.prototype.slice.call(sc.querySelectorAll('.btl2 .bunits .unit.foe'));
+    var placed = [];
+    items.forEach(function (o) {
+      var base = rectOf(o.p); if (!base.w) return;
+      /* 제 몸의 체력 막대 바로 위를 제자리로 삼는다 */
+      var fi = +o.p.getAttribute('data-fi');
+      var u = foeUnits[fi];
+      var bx = 0, by = 0;
+      if (u) {
+        var ur = u.getBoundingClientRect();
+        if (ur.width) {
+          bx = Math.round((ur.left + ur.width / 2) - (base.x + base.w / 2));
+          by = Math.round((ur.top - 3 - base.h) - base.y);
         }
-        placed.push(box);
+      }
+      var sy = Math.round(base.h + 3), sx = Math.round(base.w * 0.55);
+      var cands = [[bx, by]];
+      [1, 2, 3, 4, 5].forEach(function (k) { cands.push([bx, by - k * sy]); });
+      cands.push([bx + sx, by], [bx - sx, by], [bx + sx * 1.8, by], [bx - sx * 1.8, by]);
+      [1, 2, 3].forEach(function (k) {
+        cands.push([bx + sx, by - k * sy], [bx - sx, by - k * sy]);
       });
-    }
+      var best = null, bestScore = 1e9, bestRect = null;
+      cands.forEach(function (c0) {
+        var nx = c0[0], ny = c0[1];
+        o.p.style.setProperty('--nmx', nx + 'px');
+        o.p.style.setProperty('--nmy', ny + 'px');
+        var r = rectOf(o.p);
+        /* 전장 밖·아래 띠 밖으로 나가면 안으로 밀어 넣는다 */
+        if (fb && fb.width) {
+          if (r.x + r.w > fb.right - 2) { nx -= Math.ceil(r.x + r.w - (fb.right - 2)); }
+          else if (r.x < fb.left + 2) { nx += Math.ceil(fb.left + 2 - r.x); }
+          if (r.y + r.h > lowEdge - 2) ny -= Math.ceil(r.y + r.h - (lowEdge - 2));
+          else if (r.y < fb.top + 2) ny += Math.ceil(fb.top + 2 - r.y);
+          if (nx !== c0[0] || ny !== c0[1]) {
+            o.p.style.setProperty('--nmx', nx + 'px');
+            o.p.style.setProperty('--nmy', ny + 'px');
+            r = rectOf(o.p);
+          }
+        }
+        var score = 0;
+        obstacles.forEach(function (q) { if (hit(r, q)) score += 1200 + area(r, q); });
+        placed.forEach(function (q) { if (hit(r, q)) score += 1000 + area(r, q); });
+        score += Math.abs(nx - bx) * .35 + Math.abs(ny - by) * .5;   /* 제 몸에 가까운 쪽 */
+        if (score < bestScore) { bestScore = score; best = [nx, ny]; bestRect = r; }
+      });
+      if (best) {
+        o.p.style.setProperty('--nmx', best[0] + 'px');
+        o.p.style.setProperty('--nmy', best[1] + 'px');
+      }
+      placed.push(bestRect || rectOf(o.p));
+    });
   }
+  TAC.bars = function () {
+    return Array.prototype.map.call(document.querySelectorAll('.btl2 .bunits .unit .ubars'), function (e) {
+      var r = e.getBoundingClientRect();
+      return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), shown: getComputedStyle(e).opacity !== '0' };
+    }).filter(function (x) { return x.w > 0; });
+  };
   TAC.plates = function () {
     var sc = document.getElementById('screen'); if (sc) layoutPlates(sc);
     return Array.prototype.map.call(Array.prototype.filter.call(document.querySelectorAll('.btl2 .btlnames .unm'), function (e) { return e.style.display !== 'none'; }), function (p) {

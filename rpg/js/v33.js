@@ -507,6 +507,7 @@
         try {
           if (guardWin) {
             ba.hidden = 1; ba.w27gone = 1; if (bad.it) bad.it.gone = 1;
+            try { if (window.V34 && V34.onCaught) V34.onCaught(bad.uid, '경비병'); } catch (e) { }
             try {
               var nw = V32.npcWanted(bad.uid);
               if (nw) { V32.crime(G.place, 4, '경비병에게 붙잡혔다', '(경비병)'); delete G.npcWanted[bad.uid]; }
@@ -517,6 +518,7 @@
           } else {
             C.phase = 'flee'; C.t = 3;
             g.a.down = 1; g.a.rot = -1.2;
+            try { if (window.V34 && V34.onEscape) V34.onEscape(bad, G.place); } catch (e) { }
             toast(J(bad.name, '이') + ' 경비병을 눕히고 달아난다 · ' + ((REG[G.place] && REG[G.place].name) || '마을') + '에 수배가 붙었다');
             ISO.burst(g.a.x, g.a.y, '#c0503a', 10, .35);
             sfx('hit', { gain: .7 });
@@ -672,7 +674,7 @@
       var r = _bounty.apply(this, arguments);
       try {
         var w = (G && G.npcWanted) || {};
-        var list = Object.keys(w).filter(function (k) { return w[k] && w[k].n > 0; });
+        var list = Object.keys(w).filter(function (k) { return w[k] && w[k].n > 0 && !(window.V34 && V34.isFugitive && V34.isFugitive(k)); });
         if (!list.length) return r;
         var h = '<div class="pad"><div class="card"><h3>마을에 수배가 붙은 자</h3>' +
           '<div class="small">이 마을에서 죄를 지은 자들이다. 제압해 넘기면 값이 나온다.</div>' +

@@ -1747,7 +1747,7 @@
     }
     /* 동료로 세운다 */
     var cid = 'v27_' + uid.replace(/[^a-z0-9]/gi, '_');
-    COMPS[cid] = { id: cid, name: p.name, role: titleOfP(p), hp: .55 + Math.min(.5, p.lv * .03), atk: .8 + Math.min(1.2, p.lv * .06), def: .7 + Math.min(.8, p.lv * .05), fig: j.src };
+    COMPS[cid] = { id: cid, uid: uid, name: p.name, role: titleOfP(p), hp: .55 + Math.min(.5, p.lv * .03), atk: .8 + Math.min(1.2, p.lv * .06), def: .7 + Math.min(.8, p.lv * .05), fig: j.src };
     try { joinComp(cid); } catch (e) { }
     w.recruited[uid] = 1;
     p.joined = 1;

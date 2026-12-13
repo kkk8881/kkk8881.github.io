@@ -244,7 +244,7 @@ function turnEnd() {
   var allies = B.allies.slice().sort(function (a, b) { return battleSpeed(b) - battleSpeed(a); });
   var slowest = allies.length ? battleSpeed(allies[allies.length - 1]) : 1;
   allies.forEach(function (a) {
-    if (a.hp <= 0 || !aliveFoes().length) return;
+    if (a.hp <= 0 || a.retreated || !aliveFoes().length) return;   /* v34: 겁에 질려 물러난 동료는 이번 수를 거른다 */
     /* v33: 사기가 무너진 동료는 이따금 손을 놓는다 */
     if (window.V33 && V33.allyHesitates && V33.allyHesitates(a)) return;
     var spd = battleSpeed(a);
@@ -348,7 +348,7 @@ function enemyTurn() {
   endRound();
 }
 function pickTarget() {
-  var B = UI.battle, alive = B.allies.filter(function (a) { return a.hp > 0; });
+  var B = UI.battle, alive = B.allies.filter(function (a) { return a.hp > 0 && !a.retreated; });
   if (!alive.length || chance(.5)) return { kind: 'player' };
   return { kind: 'ally', a: pick(alive) };
 }

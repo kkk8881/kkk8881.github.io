@@ -130,7 +130,7 @@
   function guestWaiting() {
     var B = UI.battle;
     if (!B || B.done) return [];
-    return (B.allies || []).filter(function (a) { return a.kind === 'guest' && a.hp > 0 && !a.acted; });
+    return (B.allies || []).filter(function (a) { return a.kind === 'guest' && a.hp > 0 && !a.acted && !a.retreated; });
   }
   function guestActOnce() {
     var B = UI.battle; if (!B || B.done) return null;

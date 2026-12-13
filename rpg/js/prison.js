@@ -7,7 +7,15 @@
   function es(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
-  function bag() { if (!G.prison) G.prison = []; if (!G.prisonSeq) G.prisonSeq = 0; return G.prison; }
+  /* 사로잡은 이의 명부. 예전엔 G.prison 을 썼는데, 세상살이 감옥 기록(G.prison = 재소자)과
+     이름이 겹쳐 새 게임에서는 목록이 객체가 되어 포박한 이를 넣지 못했다.
+     이제 옛 기록(배열)은 그대로 읽고, 새로 잡은 이는 G.captured 에 둔다. */
+  function bag() {
+    if (Object.prototype.toString.call(G.prison) === '[object Array]') { if (!G.prisonSeq) G.prisonSeq = 0; return G.prison; }
+    if (Object.prototype.toString.call(G.captured) !== '[object Array]') G.captured = [];
+    if (!G.prisonSeq) G.prisonSeq = 0;
+    return G.captured;
+  }
   window.prisonList = bag;
 
   var BEAST_ART = { wolf: 'dog', wolfalpha: 'dog', fox: 'fox', bear: 'boar', boar: 'boar', deer: 'goat', hare: 'cat', falcon: 'hawk', spider: 'cat', slime: 'cat', treant: 'goat', golem: 'boar' };
