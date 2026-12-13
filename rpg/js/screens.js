@@ -335,7 +335,7 @@ ACT.bEnd = function () {
     go('region');
     return;
   }
-  if (G.hp <= 0) { G.hp = 1; G.place = 'village'; back = 'region'; }
+  if (G.hp <= 0) { G.hp = 1; G.place = (window.deathHome ? deathHome() : 'village'); back = 'region'; }
   UI.battle = null;
   autoSave();
   /* 전투가 붙기 전에 있던 화면으로 돌아간다 (마을로 튕기지 않는다) */

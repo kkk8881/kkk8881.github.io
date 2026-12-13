@@ -23,7 +23,7 @@
     var back = B.back || 'region', won = G.hp > 0;
     /* 보상·수배범 처치·편 가담 같은 앞선 마무리를 먼저 거친다 */
     try { oldEnd.apply(this, arguments); } catch (e) { try { console.error(e); } catch (e2) { } }
-    if (!won) { G.hp = Math.max(1, Math.round(hpMax() * .3)); G.place = 'village'; autoSave(); go('region'); return; }
+    if (!won) { G.hp = Math.max(1, Math.round(hpMax() * .3)); G.place = (window.deathHome ? deathHome() : 'village'); autoSave(); go('region'); return; }
     if (back === 'storyboss') {
       var n = curNode();
       if (n && n.next) { enterStory(n.next); return; }

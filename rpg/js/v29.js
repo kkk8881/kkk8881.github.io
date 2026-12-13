@@ -153,6 +153,12 @@
   };
   function esc(s) { return es(s); }
 
+  /* 몬스터가 쓰러지면 사람 마을이 아니라 제 부락으로 돌아간다 */
+  window.deathHome = function () {
+    try { if (window.G && G && G.monster && window.MONSTER_HOME) return window.MONSTER_HOME; } catch (e) { }
+    return 'village';
+  };
+
   /* ══ 3. 새로하기: 이야기 없이 곧장 제 거점으로 ══════ */
   function intoWorld() {
     if (!window.G || !G) return;

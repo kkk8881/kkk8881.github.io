@@ -154,11 +154,11 @@
     if (ST && ST.art) { ART = {}; for (var ak in ART0) ART[ak] = ART0[ak]; for (var ak2 in ST.art) ART[ak2] = ST.art[ak2]; }
     /* 종족별 시설 이름 */
     var FNAME0 = {
-      elf: { inn: '여관 「이슬잎 잠자리」', shop: '잎새 상점', kitchen: '숲의 부엌', hall: '숲의 회랑', temple: '이슬 신전', house1: '나무집', house2: '나무집', house3: '나무집', store: '잎새 창고', forge: '잎새 대장간' },
-      dwarf: { inn: '여관 「무쇠 등불」', shop: '쇠붙이 상점', kitchen: '산성 부엌', hall: '씨족의 회당', temple: '불과 쇠의 신당', house1: '돌집', house2: '돌집', house3: '돌집', store: '광석 창고', forge: '큰 대장간' },
-      pirate: { inn: '선술집 「검은 돛」', shop: '밀수 상점', kitchen: '부두 부엌', hall: '선장들의 방', temple: '뱃사람 신당', house1: '판잣집', house2: '판잣집', house3: '판잣집', store: '장물 창고', forge: '뱃수리소', dock: '부두 창고' },
-      orc: { inn: '여관 「피 묻은 가죽천막」', shop: '장물 좌판', kitchen: '불구덩이 부엌', hall: '족장의 천막', temple: '조상 신당', house1: '가죽 천막', house2: '가죽 천막', house3: '가죽 천막', store: '전리품 창고', forge: '야전 대장간' },
-      monster: { inn: '뼈와 가죽 천막', shop: '고블린 잡화', kitchen: '구덩이 부엌', hall: '족장의 움막', temple: '해골 신당', house1: '뼈 움막', house2: '뼈 움막', house3: '뼈 움막', store: '전리품 굴', forge: '오거 대장간' },
+      elf: { train: '활터 · 훈련장', inn: '여관 「이슬잎 잠자리」', shop: '잎새 상점', kitchen: '숲의 부엌', hall: '숲의 회랑', temple: '이슬 신전', house1: '나무집', house2: '나무집', house3: '나무집', store: '잎새 창고', forge: '잎새 대장간' },
+      dwarf: { train: '연습장', inn: '여관 「무쇠 등불」', shop: '쇠붙이 상점', kitchen: '산성 부엌', hall: '씨족의 회당', temple: '불과 쇠의 신당', house1: '돌집', house2: '돌집', house3: '돌집', store: '광석 창고', forge: '큰 대장간' },
+      pirate: { train: '갑판 연습장', inn: '선술집 「검은 돛」', shop: '밀수 상점', kitchen: '부두 부엌', hall: '선장들의 방', temple: '뱃사람 신당', house1: '판잣집', house2: '판잣집', house3: '판잣집', store: '장물 창고', forge: '뱃수리소', dock: '부두 창고' },
+      orc: { train: '싸움판 · 훈련장', inn: '여관 「피 묻은 가죽천막」', shop: '장물 좌판', kitchen: '불구덩이 부엌', hall: '족장의 천막', temple: '조상 신당', house1: '가죽 천막', house2: '가죽 천막', house3: '가죽 천막', store: '전리품 창고', forge: '야전 대장간' },
+      monster: { train: '싸움터 · 훈련장', inn: '뼈와 가죽 천막', shop: '고블린 잡화', kitchen: '구덩이 부엌', hall: '족장의 움막', temple: '해골 신당', house1: '뼈 움막', house2: '가죽 움막', house3: '해골 움막', store: '전리품 굴', forge: '오거 대장간' },
       free: { hall: '연방 회관', temple: '모두의 신전', house1: '연방 민가', house2: '엘프 여관', house3: '오크 천막' }
     }[style] || {};
     var FNAME = FNAME0;

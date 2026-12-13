@@ -92,7 +92,7 @@
     dunInit();
     if (!hasItem('rope', 1) && G.gold < 60) { toast('귀환하려면 밧줄이나 금화 60이 필요하다'); return; }
     if (hasItem('rope', 1)) takeItem('rope', 1); else gold(-60);
-    G.dun.returns++; G.dun.floor = 1; G.place = 'village';
+    G.dun.returns++; G.dun.floor = 1; G.place = (window.deathHome ? deathHome() : 'village');
     toast('던전에서 나왔다'); go('region');
   };
   ACT.dunBuyLight = function () {
