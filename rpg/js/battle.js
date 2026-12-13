@@ -446,11 +446,10 @@ function loseBattle() {
     var dn = Math.min(G.bag[dropId], 1 + rnd(2));
     if (takeItem(dropId, dn)) dropped.push(itemName(dropId) + ' ×' + dn);
   }
-  G.wound = Math.max(G.wound || 0, 2);
-  G.fatigue = clamp((G.fatigue || 0) + 26, 0, 100);
+  G.fatigue = clamp((G.fatigue || 0) + 26, 0, 100);   /* v34: 부상은 G.v34.inj 목록이 남긴다 */
   G.hp = Math.max(1, Math.round(hpMax() * .28));
   G.mp = Math.max(0, Math.round(G.mp * .3));
-  B.penalty = { gold: lostGold, items: dropped, wound: G.wound, fatigue: G.fatigue };
+  B.penalty = { gold: lostGold, items: dropped, fatigue: G.fatigue };
   pushLog('쓰러졌다.' + (lostGold ? ' 금화 ' + lostGold + jp(String(lostGold), '을') + ' 잃었다.' : '') + (dropped.length ? ' 떨어뜨린 짐 · ' + dropped.join(', ') : ''), 'sys');
   if (B.mode === 'tower') { UI.towerFloor = 1; }
   autoSave(); render();

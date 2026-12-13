@@ -122,27 +122,31 @@
     };
     window.eff.__v34 = 1;
   }
-  /* 크게 맞으면 부상이 남는다 */
-  function injCheck(dmg, hpBefore) {
+  /* 크게 맞으면 부상이 남는다.
+     (참고: 《배틀 브라더스》는 최대 체력 대비 피해량으로 부상을 정하고,
+      때린 무기(둔기·날·송곳)에 따라 부상의 종류가 갈린다. 그 결을 따랐다.) */
+  function injCheck(dmg, hpBefore, mvName) {
     try {
       var mx = Math.max(1, hpMax());
       if (dmg < mx * .14) return;
       var p = dmg >= mx * .34 ? .72 : dmg >= mx * .22 ? .42 : .2;
       if (!chance(p)) return;
-      var pool = ['베인 상처', '삐끗함'];
-      if (dmg >= mx * .22) pool.push('갈비 멍', '깊은 상처');
-      if (dmg >= mx * .34) pool.push('뼈 금');
+      var n = String(mvName || '');
+      var blunt = /몽둥이|망치|주먹|들이받|발길|꽁무니|바위|철퇴|방망이|몸통/.test(n);
+      var bite = /이빨|물어|송곳니|깨물|물기/.test(n);
       var lim = dmg >= mx * .34 ? 3 : dmg >= mx * .2 ? 2 : 1;
+      var pool = blunt ? ['갈비 멍', '뼈 금'] : ['베인 상처', '깊은 상처'];
+      if (!blunt && !bite) pool.push('삐끗함');
       var ok = pool.filter(function (k) { var t = INJ[k]; return t && t.sev <= lim; });
       var kind = ok.length ? pick(ok) : null;
-      if (kind) V34.addInjury(kind, '전투에서 크게 맞았다');
+      if (kind) V34.addInjury(kind, blunt ? '둔기에 크게 맞았다' : bite ? '이빨에 물렸다' : '날에 크게 베였다');
     } catch (e) { }
   }
   var _foeHit = window.TAC && TAC.foeHit;
   if (_foeHit && !_foeHit.__v34) {
     TAC.foeHit = function (f, mv, dmg, target) {
       var r = _foeHit.apply(this, arguments);
-      try { if (target && target.kind === 'player') injCheck(Math.max(1, Math.round(r || dmg || 0)), G.hp); } catch (e) { }
+      try { if (target && target.kind === 'player') injCheck(Math.max(1, Math.round(r || dmg || 0)), G.hp, mv && mv.n); } catch (e) { }
       return r;
     };
     TAC.foeHit.__v34 = 1;
@@ -152,7 +156,7 @@
     window.damagePlayerOrAlly = function (d) {
       var before = G.hp;
       var r = _dpa.apply(null, arguments);
-      try { if (G.hp < before) injCheck(before - G.hp, before); } catch (e) { }
+      try { if (G.hp < before) injCheck(before - G.hp, before, ''); } catch (e) { }
       return r;
     };
     window.damagePlayerOrAlly.__v34 = 1;
@@ -203,6 +207,25 @@
       return r;
     };
     window.sleepNight.__v34 = 1;
+  }
+  /* 날이 지나면 저절로 아문다 (옛 G.wound 날짜 모델을 이 목록이 대신한다) */
+  var _nd34 = window.newDay;
+  if (_nd34 && !_nd34.__v34) {
+    window.newDay = function () {
+      var r = _nd34.apply(this, arguments);
+      try {
+        var s = st(), keep = [], healed = [];
+        s.inj.forEach(function (x) {
+          var lim = x.sev >= 3 ? 6 : x.sev === 2 ? 4 : 2;
+          if (day() - (x.day || day()) >= lim) { healed.push(x.kind); return; }
+          keep.push(x);
+        });
+        s.inj = keep;
+        if (healed.length) toast('부상이 저절로 아물었다 · ' + healed.join(' · '));
+      } catch (e) { }
+      return r;
+    };
+    window.newDay.__v34 = 1;
   }
   V34.injFacts = function () {
     var s = st();
@@ -293,7 +316,7 @@
     window.fleeBattle.__v34 = 1;
   }
   function hasForge() { try { return !!(REG[G.place] && REG[G.place].forge); } catch (e) { return false; } }
-  V34.repairCost = function (id) { return Math.round((100 - condOf(id)) * .9) + 6; };
+  V34.repairCost = function (id) { return Math.round((100 - condOf(id)) * .7) + 5; };
   /* 대장간에서 값을 치르고 손질한다 */
   V34.repair = function (id) {
     id = id || G.equip.weapon;
@@ -340,12 +363,14 @@
     var list = V34.wearFacts(), has = hasForge(), stones = G.bag['whetstone'] || 0;
     var h = '<div class="card v34gear"><h3>장비 손질</h3><div class="small mb6">싸울수록 무기와 방어구가 닳는다. 닳면 손끝과 몸가짐이 무뎌진다.</div>';
     list.forEach(function (g) {
-      h += '<div class="row between v34gearow"><span><b>' + es(g.name) + '</b><br>' + barOf(g.cond) + ' <span class="small">상태 ' + g.cond + '%' + (g.k < .999 ? ' · 성능 ' + Math.round(g.k * 100) + '%' : '') + '</span></span>' +
-        '<span class="v34gearact">' +
+      h += '<div class="v34gearrow"><div class="v34gline"><b>' + es(g.name) + '</b>' +
+        '<span class="small">상태 ' + g.cond + '%' + (g.k < .999 ? ' · 성능 ' + Math.round(g.k * 100) + '%' : '') + '</span></div>' +
+        barOf(g.cond) +
         (g.slot === 'charm' ? '' :
-          '<button class="btn sm ' + (has && g.cond < 100 && G.gold >= V34.repairCost(g.id) ? 'gold' : 'ghost') + '" onclick="V34.repair(\'' + g.id + '\')">대장간 손질 · ' + V34.repairCost(g.id) + '</button>' +
-          '<button class="btn sm ' + (stones && g.cond < 100 ? '' : 'ghost') + '" onclick="V34.whet(\'' + g.id + '\')">숫돌 · ' + stones + '</button>') +
-        '</span></div>';
+          '<div class="grid2 mt6">' +
+          '<button class="btn sm ' + (has && g.cond < 100 && G.gold >= V34.repairCost(g.id) ? 'gold' : 'ghost') + '" onclick="V34.repair(\'' + g.id + '\')">대장간 손질 · ' + V34.repairCost(g.id) + '금화</button>' +
+          '<button class="btn sm ' + (stones && g.cond < 100 ? '' : 'ghost') + '" onclick="V34.whet(\'' + g.id + '\')">' + (stones ? '숫돌로 간다 · ' + stones : '숫돌 없음') + '</button></div>') +
+        '</div>';
     });
     h += '<div class="small mt4">' + (has ? '대장간이 있다 · 값을 치르면 한 번에 100%까지 손질한다' : '대장간이 있는 마을에서 손질할 수 있다') + '</div></div>';
     return h;
@@ -903,7 +928,7 @@
         k.textContent = a.escaped ? '· 달아남' : '· 물러남';
         /* 같은 뜻의 '겁먹음' 표시가 함께 있으면 겹쳐 읽히니 하나만 남긴다 */
         Array.prototype.forEach.call(u.querySelectorAll('.v33flinch'), function (o) {
-          if (!o.classList.contains('v34state') && a.escaped) o.parentNode.removeChild(o);
+          if (!o.classList.contains('v34state')) o.parentNode.removeChild(o);
         });
         var nm = u.querySelector('.untop') || u.querySelector('.unm');
         if (nm) nm.appendChild(k); else u.appendChild(k);

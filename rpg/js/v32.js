@@ -245,7 +245,7 @@
     place = place || G.place;
     var c = CB();
     c.by[place] = null; delete c.by[place];
-    G.wound = Math.max(G.wound || 0, 1);
+    /* v34: 부상은 약초·여관으로 낫는 부상 목록이 맡는다 */
     G.fatigue = cl((G.fatigue || 0) + 20, 0, 100);
     var lostGold = Math.round((G.gold || 0) * .25);
     if (lostGold) gold(-lostGold);

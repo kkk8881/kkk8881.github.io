@@ -3002,11 +3002,14 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 /* 이름표는 자리를 재어 놓으므로 transition을 두지 않는다 (재는 값이 흔들린다) */
 
 /* 몸에 남은 부상 */
-.v34injrow,.v34gearow{align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid rgba(150,120,90,.22)}
-.v34injrow:first-of-type,.v34gearow:first-of-type{border-top:0}
-.v34injrow .btn,.v34gearact .btn{margin-left:2px;white-space:nowrap}
-.v34gearact{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
-.v34cond{display:inline-block;width:66px;height:6px;border-radius:3px;background:#241a13;border:1px solid rgba(160,130,96,.4);vertical-align:middle;overflow:hidden}
+.v34injrow,.v34gearrow{align-items:flex-start;gap:8px;padding:8px 0;border-top:1px solid rgba(150,120,90,.22)}
+.v34injrow:first-of-type,.v34gearrow:nth-of-type(1){border-top:0}
+.v34injrow .btn{margin-left:2px;white-space:nowrap}
+.v34gearrow .grid2{margin-top:6px}
+.v34gline{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.v34gline b{font-size:14.5px;color:#f4e6c8}
+.v34gear .btn.sm{min-height:34px}
+.v34cond{display:block!important;width:100%!important;height:6px;border-radius:3px;background:#241a13;border:1px solid rgba(160,130,96,.4);overflow:hidden;margin-top:5px}
 .v34cond i{display:block;height:100%}
 
 /* 살아있는 시세 */

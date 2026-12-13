@@ -268,7 +268,8 @@
       var rows = [];
       if (p.gold) rows.push('<div><span>빼앗긴 금화</span><b>-\u00a0' + p.gold + '</b></div>');
       if (p.items && p.items.length) rows.push('<div><span>떨어뜨린 짐</span><b>' + p.items.join(' · ') + '</b></div>');
-      rows.push('<div><span>부상</span><b>' + (p.wound || G.wound || 2) + '일 · 최대 체력이 줄었다</b></div>');
+      var injs = (window.V34 && V34.injFacts) ? V34.injFacts() : [];
+      rows.push('<div><span>부상</span><b>' + (injs.length ? injs.map(function (x) { return x.part + '의 ' + x.kind; }).join(' · ') : '큰 상처 없음') + '</b></div>');
       rows.push('<div><span>기력</span><b>' + Math.round(p.fatigue != null ? p.fatigue : (G.fatigue || 0)) + ' / 100 · 푹 쉬어야 한다</b></div>');
       rows.push('<div><span>남은 체력</span><b>' + Math.round(G.hp) + ' / ' + hpMax() + '</b></div>');
       return '<div class="bres"><div class="bressheet lose"><h3>쓰러졌다</h3>' +

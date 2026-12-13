@@ -134,7 +134,7 @@ function eff() {
   if (G.relicBonus) for (var r in G.relicBonus) o[r] = (o[r] || 0) + G.relicBonus[r];
   if (G.raceStat) for (var rs in G.raceStat) o[rs] = (o[rs] || 0) + G.raceStat[rs];
   if (G.orc && G.orc.curse) o.atk = Math.max(1, o.atk - 3);
-  if (G.wound > 0) { o.hp = Math.round(o.hp * .8); o.agi = Math.max(1, o.agi - 1); }   /* 부상: 전투에서 진 뒤 이틀 */
+  /* v34: 부상은 G.v34.inj 목록이 맡는다 (부위별 감소). 옛 G.wound 날짜 모델은 걷어냈다. */
   if (G.magic && G.magic.curse) o.atk = Math.max(1, o.atk + (G.magic.curse.atk || -3));
   if (G.magic && G.magic.madness) o.agi = Math.max(1, o.agi - Math.min(3, G.magic.madness));
   o.hp = Math.max(1, Math.round(o.hp)); o.mp = Math.max(0, Math.round(o.mp));
@@ -339,7 +339,6 @@ function advance(h) {
   else if (G.city.founded && G.city.build) checkBuild();
 }
 function newDay() {
-  if (G.wound > 0) { G.wound--; if (G.wound <= 0) toast('부상이 나았다 · 몸이 가볍다'); }
   // 계절
   var idx = Math.floor((G.day - 1) / 30) % 4;
   G.season = SEASONS[idx];

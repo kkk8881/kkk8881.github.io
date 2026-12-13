@@ -169,150 +169,35 @@
     return G.bond[cid];
   }
   V33.bond = bond;
-  var TALES = {
-    hunter: [
-      { k: 'story', line: '내 활을 처음 쏜 건 아버지 손을 빌려서였어. 그날 사슴을 놓쳤지.', say: '그래도 아버지는 화내지 않았어. “놓친 짐승은 다음 날 네가 더 잘 쏘게 한다.” 하셨지.' },
-      { k: 'item', id: 'meat', n: 2, line: '한 가지 부탁이 있어. 말린 고기 두 줌이면 내 화살촉을 새로 벼릴 수 있어.', ok: '이거면 되겠어. 내 활이 다시 무거워졌어.' },
-      { k: 'story', line: '무리에서 쫓겨난 겨울에 너를 만난 거야. ……고맙다고 말한 적 없지.' }
-    ],
-    woodman: [
-      { k: 'story', line: '나무는 베기 전에 소리를 들어야 해. 잘 자란 놈은 속이 비어 있어.', say: '그걸 모르고 베면 베인 사람이 다치지.' },
-      { k: 'item', id: 'wood', n: 3, line: '도끼 자루가 갈라졌어. 목재 세 단이면 새 자루를 깎겠어.', ok: '좋아. 이 자루는 십 년은 갈 거야.' },
-      { k: 'story', line: '아이들이 내게 나무 인형을 만들어 달래. 손이 굳어서 잘 못 깎지만…….' }
-    ],
-    herbalist: [
-      { k: 'story', line: '약초는 사람을 살리지만, 잘못 쓰면 독이 돼. 그래서 나는 늘 두 번 봐.', say: '당신 상처도 두 번 봤어. 괜찮아.' },
-      { k: 'item', id: 'herb', n: 2, line: '이 길엔 열이 오르는 병이 돌아. 약초 두 줌만 있으면 달여 둘 수 있어.', ok: '이걸로 세 사람은 살릴 수 있겠어.' },
-      { k: 'story', line: '내 스승은 마지막 환자를 놓치고 마을을 떠났어. ……나는 떠나지 않을 거야.' }
-    ],
-    miner: [
-      { k: 'story', line: '갱도가 무너진 날, 나는 돌 틈에서 사흘을 버텼어. 물방울 소리를 세면서.', say: '그 뒤로는 어두운 게 무섭지 않아. 조용한 게 무서울 뿐이야.' },
-      { k: 'item', id: 'ore', n: 2, line: '곡괭이 끝이 무뎠어. 철광석 두 덩이면 날을 새로 붙이지.', ok: '이 정도면 돌이 버터 줘.' },
-      { k: 'story', line: '밤에 땅 밑에서 노랫소리가 들려. ……내가 미친 걸까, 아니면 땅이 부르는 걸까.' }
-    ],
-    smith: [
-      { k: 'story', line: '쇠는 거짓말을 안 해. 식은 뒤에 갈라진 자리가 다 보이니까.', say: '그래서 나는 사람도 식힌 뒤에 봐.' },
-      { k: 'item', id: 'ore', n: 3, line: '당신 검을 벼리고 싶어. 쓸 만한 쇠 세 덩이만 있으면 되는데.', ok: '좋은 쇠야. 이건 오래 갈 거야.' },
-      { k: 'story', line: '내 스승은 잿불 검을 벼리다 죽었어. ……그 검, 아직 어디 있을까.' }
-    ],
-    cook: [
-      { k: 'story', line: '국은 소금보다 정성이 먼저야. 급하게 끓이면 맛이 도망가.', say: '사람도 그래. 급하게 다그치면 마음이 도망가.' },
-      { k: 'item', id: 'herb', n: 3, line: '향이 나는 풀이 세 줌 필요해. 오늘은 제대로 된 걸 끓여 줄게.', ok: '좋아, 냄새가 살았어. 앉아 봐.' },
-      { k: 'story', line: '내가 끓인 국을 먹고 웃은 사람이 하나 있었어. 그 얼굴이 아직 남아.' }
-    ],
-    trader: [
-      { k: 'story', line: '장사는 속이는 게 아니라 견디는 거야. 값을 버티는 사람이 이겨.', say: '당신은 값은 잘 주면서 정은 안 받지? 그게 더 비싼 거야.' },
-      { k: 'story', line: '내 수레는 한 번 불탔어. 다시 세운 건 이 길 사람들이 보태 준 은화 때문이었지.' },
-      { k: 'item', id: 'salt', n: 2, line: '소금 두 봉만 있으면 이 마을에서 값을 제대로 받을 수 있어.', ok: '됐어. 이건 내 몫으로 챙겨 둘게.' }
-    ],
-    soldier: [
-      { k: 'story', line: '부대에서 이름 대신 번호로 불렸어. 칠 번. ……지금은 이름으로 불러 줘서 고맙군.' },
-      { k: 'story', line: '관문에서 수배자를 놓친 죄로 채찍을 맞았어. 그 사람이 진짜 죄인인 줄 알았다면, 나는 놓치지 않았을 거야.' },
-      { k: 'item', id: 'potion', n: 1, line: '상처 약이 하나 필요하네. 이 늙은 몸이 겨울을 못 버텨서.' , ok: '고맙네. 약속은 지키겠네.' }
-    ],
-    archer: [
-      { k: 'story', line: '활은 당기는 힘보다 놓는 순간이 중요해. 손끝에서 다 결정되지.' },
-      { k: 'story', line: '나는 남의 이름으로 쏘아 왔어. 이제는 내 이름으로 쏘고 싶어.' },
-      { k: 'item', id: 'leather', n: 2, line: '가죽 두 장이면 팔 보호대를 새로 만들 수 있어. 손이 아파서 말이야.' , ok: '이제 오래 쏴도 팔이 버텨.' }
-    ],
-    priest: [
-      { k: 'story', line: '기도는 소리를 내지 않아. 다만 오래 서 있을 뿐이지.' },
-      { k: 'item', id: 'boneash', n: 2, line: '묻히지 못한 뼈가 이 길가에 있어. 뼛가루 두 줌으로 작은 장례를 지내고 싶소.', ok: '이제 그 영혼도 길을 찾겠지.' },
-      { k: 'story', line: '나는 교단을 버렸소. 신을 버린 건 아니오. ……그 차이를 아시오?' }
-    ],
-    thief: [
-      { k: 'story', line: '남의 것을 가져가는 데도 규칙이 있어. 목숨은 가져가지 않아. 그건 값이 안 맞아.' },
-      { k: 'story', line: '한 번은 아이 것까지 털었다가 돌려줬어. 그 아이가 웃어서 더 나빴지.' },
-      { k: 'item', id: 'bread', n: 2, line: '빵 두 개만 있으면 되는데. 갈취가 아니라 값으로 사는 거야.' , ok: '……이자 붙여서 갚지.' }
-    ],
-    adventurer: [
-      { k: 'story', line: '지도에 없는 길을 걸으면 값을 치러야 해. 나는 그 값을 여러 번 치렀지.' },
-      { k: 'story', line: '한 번은 하룻밤 사이에 마을이 사라졌어. 지금도 그 이름을 기억해.' },
-      { k: 'item', id: 'potion', n: 1, line: '발목이 예전에 부러진 자리가 아파. 약 하나만 있으면 계속 걸을 수 있어.' , ok: '좋아, 이제 한 고개 더 넘자.' }
-    ],
-    villager: [
-      { k: 'story', line: '나는 싸우는 사람이 아니야. 그래도 길은 같이 갈 수 있지.' },
-      { k: 'item', id: 'bread', n: 1, line: '빵 하나만 나눠 줄 수 있어? 이 길에 굶는 아이가 있어.' , ok: '고마워. 대신 내가 길을 잘 알아.' },
-      { k: 'story', line: '마을에 돌아가면 제일 하고 싶은 건 마당에 나무 심는 거야.' }
-    ]
-  };
-  function taleOf(p) {
-    var j = (p && p.job) || 'villager';
-    return TALES[j] || TALES.villager;
-  }
   function compRecs() {
     var out = [];
     (G.party || []).forEach(function (cid) {
       if (typeof cid !== 'string') return;
       var m = window.COMPS && COMPS[cid]; if (!m) return;
-      var uid = cid.indexOf('v27_') === 0 ? cid : '';
       var p = null;
-      try { if (uid && V27() && V27.profileOf) p = V27.profileOf(uid.replace(/^v27_/, '').replace(/_/g, '')); } catch (e) { p = null; }
-      if (!p && window.G.comps && G.comps[cid] && G.comps[cid].uid) p = V27() && V27.profileOf ? V27.profileOf(G.comps[cid].uid) : null;
+      try {
+        if (m.uid && V27() && V27.profileOf) p = V27.profileOf(m.uid);
+        if (!p && window.G.comps && G.comps[cid] && G.comps[cid].uid && V27() && V27.profileOf) p = V27.profileOf(G.comps[cid].uid);
+        if (!p && V27() && V27.world) {
+          var w0 = V27.world();
+          if (w0 && w0.npcs) Object.keys(w0.npcs).forEach(function (k) {
+            if (!p && w0.npcs[k] && w0.npcs[k].name === m.name) p = w0.npcs[k];
+          });
+        }
+      } catch (e) { p = null; }
       out.push({ cid: cid, m: m, p: p });
     });
     return out;
   }
-  function taleIndex(cid, p) {
-    var b = bond(cid);
-    var arr = taleOf(p);
-    return Math.min(arr.length - 1, b.n || 0);
-  }
+  /* v34: 사연·부탁은 V34가 맡는다. 여기서는 그쪽으로 넘기고,
+     없으면 최소한의 카드만 그린다 (예전 직업별 세 마디 표는 걷어냈다). */
   V33.askHtml = function (cid) {
-    var m = window.COMPS && COMPS[cid]; if (!m) return '';
-    var b = bond(cid);
-    var p = null;
-    try { var r = compRecs().filter(function (x) { return x.cid === cid; })[0]; p = r && r.p; } catch (e) { }
-    var t = taleOf(p)[taleIndex(cid, p)];
-    if (!t) return '';
-    var ready = !b.wait || b.wait <= day();
-    var h = '<div class="card"><div class="row between"><h3>' + es(m.name) + '의 사연</h3>' +
-      '<span class="pill ' + (ready ? 'gold' : '') + '">' + (ready ? '말을 걸어 온다' : b.wait + '일째에 다시') + '</span></div>' +
-      '<div class="small">' + es(t.line) + '</div>';
-    if (ready) {
-      h += '<div class="grid2 mt6">';
-      if (t.k === 'item') {
-        var have = (G.bag[t.id] || 0);
-        h += '<button class="btn ' + (have >= t.n ? 'gold' : '') + ' sm" onclick="V33.give(\'' + cid + '\')">' + es(itemName(t.id)) + ' ' + t.n + ' 건넨다 · ' + Math.min(have, t.n) + '/' + t.n + '</button>';
-        h += '<button class="btn ghost sm" onclick="V33.listen(\'' + cid + '\')">이야기만 듣는다</button>';
-      } else {
-        h += '<button class="btn gold sm" onclick="V33.listen(\'' + cid + '\')">이야기를 들어 준다</button>';
-        h += '<button class="btn ghost sm" onclick="V33.later(\'' + cid + '\')">나중에</button>';
-      }
-      h += '</div>';
-    }
-    h += '<div class="small mt4">친함 ' + (b.n || 0) + ' · 함께한 지 ' + (day() - (b.since || day()) + 1) + '일</div></div>';
-    return h;
+    if (window.V34 && V34.askHtml) return V34.askHtml(cid);
+    return '';
   };
-  V33.listen = function (cid) {
-    var m = window.COMPS && COMPS[cid]; if (!m) return;
-    var b = bond(cid);
-    var p = null; try { var r = compRecs().filter(function (x) { return x.cid === cid; })[0]; p = r && r.p; } catch (e) { }
-    var t = taleOf(p)[taleIndex(cid, p)] || {};
-    b.n = (b.n || 0) + 1; b.told = day(); b.wait = day() + 2 + Math.floor(Math.random() * 2);
-    if (t.say) toast(m.name + ': “' + t.say + '”');
-    else toast(m.name + '의 이야기를 들었다 · 친해졌다');
-    try { if (window.sfx) sfx('levelup', { gain: .5 }); } catch (e) { }
-    try { render(); } catch (e) { }
-  };
-  V33.later = function (cid) {
-    var b = bond(cid); b.wait = day() + 1; toast('나중에 듣기로 했다'); try { render(); } catch (e) { }
-  };
-  V33.give = function (cid) {
-    var m = window.COMPS && COMPS[cid]; if (!m) return;
-    var b = bond(cid);
-    var p = null; try { var r = compRecs().filter(function (x) { return x.cid === cid; })[0]; p = r && r.p; } catch (e) { }
-    var t = taleOf(p)[taleIndex(cid, p)] || {};
-    if (t.k !== 'item') { V33.listen(cid); return; }
-    if ((G.bag[t.id] || 0) < t.n) { toast(itemName(t.id) + ' ' + t.n + '이 모자란다'); return; }
-    takeItem(t.id, t.n);
-    b.n = (b.n || 0) + 1; b.told = day(); b.wait = day() + 3;
-    toast(m.name + ': “' + (t.ok || '고맙다') + '”');
-    try { if (window.deed) deed('good', 1); } catch (e) { }
-    try { if (window.sfx) sfx('coin', { gain: .5 }); } catch (e) { }
-    try { render(); } catch (e) { }
-  };
-  /* 날이 바뀌면 동료가 말을 걸어 온다 */
+  V33.listen = function (cid) { if (window.V34 && V34.listenAsk) V34.listenAsk(cid); };
+  V33.give = function (cid) { if (window.V34 && V34.giveAsk) V34.giveAsk(cid); };
+  V33.tales = function () { return ['hunter', 'woodman', 'herbalist', 'miner', 'smith', 'cook', 'trader', 'soldier', 'archer', 'priest', 'thief', 'adventurer', 'villager']; };
   var _nd = window.newDay;
   if (_nd && !_nd.__v33) {
     window.newDay = function () {
@@ -325,7 +210,7 @@
           if (!b.wait) b.wait = day() + 1 + Math.floor(Math.random() * 2);
         });
         if (list.length) {
-          var ready = list.filter(function (x) { var b = bond(x.cid); return b.wait <= day() && (b.n || 0) < taleOf(x.p).length; });
+          var ready = list.filter(function (x) { var b = bond(x.cid); return b.wait <= day() && !(window.V34 && V34.askOf && V34.askOf(x.cid, x.p) && V34.askOf(x.cid, x.p).done); });
           if (ready.length && Math.random() < .8) toast(J(ready[0].m.name, '이') + ' 무언가 말하려 한다 · 일행 창에서 들어 준다');
         }
       } catch (e) { }
@@ -355,8 +240,6 @@
     };
     VIEWS.party.__v33 = 1;
   }
-  V33.tales = function () { return Object.keys(TALES); };
-
   /* ══ 4. 마을 소동: 소매치기 · 무법자 ═══════════════════ */
   var TC = null;
   function tcInit(sc) {
@@ -723,7 +606,7 @@
   V33.facts = function () {
     return {
       plates: typeof V33.plateHtml === 'function', bond: !!(G && G.bond), party: (G && G.party || []).length,
-      crime: V33.crimeFacts(), tales: Object.keys(TALES).length
+      crime: V33.crimeFacts(), tales: V33.tales().length
     };
   };
 })();
