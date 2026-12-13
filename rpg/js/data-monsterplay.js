@@ -232,7 +232,7 @@
       '<div class="small">먹이 ' + esc2(m.diet) + ' · 사는 곳 ' + esc2(m.home) + ' · ' + esc2(m.pack) + ' · 말 ' + esc2(m.speech) + '</div>' +
       '<div class="small">배고픔 ' + Math.round(m.hunger) + ' · 잠 ' + Math.round(m.sleep) + ' · 영역 ' + m.territory + '</div>' +
       '<div class="small">세상의 반응 · ' + react.kind + ' · ' + esc2(react.text) + '</div></div>' +
-      '<div class="grid2 mt8"><button class="btn" onclick="go(\'monsterlook\')">몸 고치기</button><button class="btn ghost" onclick="ACT.mnAgain()">다른 몬스터</button></div>' +
+      '<div class="grid2 mt8"><button class="btn" onclick="UI.v29Browse=0;go(\'monsterlook\')">몸 고치기</button><button class="btn ghost" onclick="ACT.mnAgain()">다른 몬스터</button></div>' +
       '<button class="btn gold wide mt10" onclick="A(\'monsterEnterWorld\')">이 몬스터로 세상에 나간다</button>' +
       '<button class="btn ghost wide mt6" onclick="go(\'path\')">사람으로 돌아간다</button></div>';
   };

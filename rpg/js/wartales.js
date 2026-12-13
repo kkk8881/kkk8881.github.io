@@ -192,7 +192,7 @@
       '<button class="btn" onclick="go(\'codex\')">도감</button><button class="btn" onclick="go(\'quest\')">의뢰</button>' +
       '<button class="btn" onclick="go(\'ach\')">업적</button><button class="btn" onclick="go(\'tales\')">이야기 서고</button>' +
       '<button class="btn" onclick="go(\'world\')">도시·던전</button><button class="btn" onclick="go(\'mapfull\')">큰 지도</button>' +
-      '<button class="btn" onclick="go(\'hero\')">내 모습</button><button class="btn" onclick="go(\'monsterlook\')">몬스터 모습</button>' +
+      '<button class="btn" onclick="go(\'hero\')">내 모습</button><button class="btn" onclick="UI.v29Browse=1;go(\'monsterlook\')">몬스터 모습</button>' +
       '</div><div class="sechead"><span>지금</span></div>' +
       '<div class="card"><h3>' + esc(REG[G.place] ? REG[G.place].name : '') + '</h3><div class="small">' + G.day + '일째 ' + G.season + ' · ' + G.hour + '시 · ' + G.weather + '</div>' +
       '<div class="small">발견한 지명 ' + Object.keys((G.ww && G.ww.seen) || {}).length + '곳</div></div></div>';

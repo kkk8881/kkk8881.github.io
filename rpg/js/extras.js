@@ -74,7 +74,7 @@
       '<div class="small">몬스터 · ' + escv(m.n) + ' · 성체 · ' + DIRN[dir] + '에서 봄</div></div>' +
       '<div class="cvwrap"><div class="mnbig"><img src="' + art + '" alt="" style="transform:scaleX(' + (dir === 1 || dir === 2 ? -1 : 1) + ')' + (dir === 2 ? ';filter:brightness(.76) saturate(.85)' : '') + '" decoding="async"></div>' +
       '<div class="cvbtns"><button onclick="A(\'cvTurn\',-1)">◀ 돌리기</button><button onclick="A(\'cvTurn\',1)">돌리기 ▶</button></div>' +
-      '<div class="cvbtns"><button onclick="go(\'monsterlook\')">몸 고치기</button><button onclick="go(\'party\')">일행으로</button></div></div>' +
+      '<div class="cvbtns"><button onclick="UI.v29Browse=0;go(\'monsterlook\')">몸 고치기</button><button onclick="go(\'party\')">일행으로</button></div></div>' +
       '<div class="pad"><div class="sechead"><span>내 몬스터</span></div>' +
       '<div class="small">' + escv(m.body || '') + '</div>' +
       '<div class="small">먹이 ' + escv(m.diet || '') + ' · 사는 곳 ' + escv(m.home || '') + ' · ' + escv(m.pack || '') + (r && r.jobs ? ' · ' + r.jobs.join(' · ') : '') + '</div>' +
@@ -86,7 +86,7 @@
       '<div class="cvstat">민첩<b>' + (e.agi || 0) + '</b></div>' +
       '<div class="cvstat">명성<b>' + (G.renown || 0) + '</b></div></div>' +
       '<div class="sechead"><span>생김새 18가지</span></div><div class="grid2">' + rows + '</div>' +
-      '<button class="btn ghost wide mt10" onclick="go(\'monsterlook\')">몸을 고친다</button></div>';
+      '<button class="btn ghost wide mt10" onclick="UI.v29Browse=0;go(\'monsterlook\')">몸을 고친다</button></div>';
   }
   VIEWS.hero = renderHero;
   var oldStatus = VIEWS.status;

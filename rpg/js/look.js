@@ -107,7 +107,7 @@
         '<div class="small">몬스터로 살 때는 사람의 옷차림 대신 몸을 고친다.</div></div>' +
         '<div class="lkwrap"><div class="mnbig"><img src="' + (window.figUrl ? figUrl(G.monster.art) : 'img/btl/goblin.png') + '" alt="" decoding="async"></div>' +
         '<div class="small" style="text-align:center">몬스터 · ' + esc(G.monster.n) + '</div></div>' +
-        '<div class="pad"><button class="btn gold wide" onclick="go(\'monsterlook\')">몸을 고친다 (18가지)</button>' +
+        '<div class="pad"><button class="btn gold wide" onclick="UI.v29Browse=0;go(\'monsterlook\')">몸을 고친다 (18가지)</button>' +
         '<button class="btn ghost wide mt6" onclick="go(\'hero\')">캐릭터 창으로</button></div>';
       return;
     }
