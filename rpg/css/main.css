@@ -2937,3 +2937,6 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 /* 아직 다치지 않은 적의 막대는 표적으로 골랐을 때만 보인다 */
 .btl2.tac .unit.foe.v31quiet .ubars{opacity:0;transition:opacity .3s}
 .btl2.tac .unit.foe.v31quiet.target .ubars,.btl2.tac .unit.foe:not(.v31quiet) .ubars{opacity:1}
+
+/* 다음 차례 표식은 격자에서도 남긴다 (자리 표시와 겹치지 않게 왼쪽 위로) */
+.btl2.tac .unit .nextmark{display:block;left:-4px;right:auto;top:-11px;transform:none;font-size:9px;opacity:.85}
