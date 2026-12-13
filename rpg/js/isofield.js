@@ -155,6 +155,7 @@
       anchor: o.anchor || 0.62, zoom: o.zoom || 1,
       onItem: o.onItem || null, onArrive: o.onArrive || null, onMine: o.onMine || null, onTick: o.onTick || null,
       alive: 1, raf: 0, last: 0, t: 0, shake: 0, dust: [], parts: [], labels: o.labels !== false,
+      rings: [], flashes: [], swipes: [],
       seed: o.seed || hash(o.region + '|' + (o.mode || 'field')),
       rootSrc: o.ground || null, clock: o.clock || null,
       support: o.support || null, scroll: 0, dark: !!o.dark,
@@ -513,12 +514,12 @@
         if (sc.mount === 'horse') sfx('hoof');
         else if (!sc.mount) sfx(ran() ? 'run' : 'step', { gain: .7 });
       } catch (e) { }
-      var dq = ran() ? 3 : (sc.mount === 'horse' ? 3 : 2);
+      var dq = ran() ? 5 : (sc.mount === 'horse' ? 3 : 2);
       for (var dqi = 0; dqi < dq; dqi++) {
         sc.dust.push({ x: p.x + (Math.random() - 0.5) * (ran() ? 0.9 : 0.55), y: p.y + (Math.random() - 0.5) * 0.5, r: 0.1 + Math.random() * (ran() ? 0.26 : 0.17), a: ran() ? 0.62 : 0.46, vx: (Math.random() - 0.5) * (ran() ? 0.7 : 0.32), vy: (Math.random() - 0.2) * 0.24 });
       }
-    } else if (p.moving && Math.random() < dt * 3.2) {
-      sc.dust.push({ x: p.x + (Math.random() - 0.5) * 0.4, y: p.y + (Math.random() - 0.5) * 0.4, r: 0.08 + Math.random() * 0.1, a: 0.3, vx: (Math.random() - 0.5) * 0.2, vy: (Math.random() - 0.2) * 0.16 });
+    } else if (p.moving && Math.random() < dt * (ran() ? 11 : 3.2)) {
+      sc.dust.push({ x: p.x + (Math.random() - 0.5) * (ran() ? 0.8 : 0.4), y: p.y + (Math.random() - 0.5) * 0.4, r: ran() ? 0.12 + Math.random() * 0.2 : 0.08 + Math.random() * 0.1, a: ran() ? 0.42 : 0.3, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.2) * 0.16 });
     }
     for (var q = sc.dust.length - 1; q >= 0; q--) {
       var d0 = sc.dust[q];
@@ -527,10 +528,37 @@
     }
     for (var w = sc.parts.length - 1; w >= 0; w--) {
       var pp = sc.parts[w];
-      pp.x += pp.vx * dt; pp.y += pp.vy * dt; pp.vy -= 3.2 * dt; pp.life -= dt;
+      pp.x += pp.vx * dt; pp.y += pp.vy * dt; pp.life -= dt;
+      if (pp.vz != null) { pp.z += pp.vz * dt; pp.vz -= (pp.gz == null ? 8.5 : pp.gz) * dt; if (pp.z < 0) { pp.z = 0; pp.vz *= -0.28; if (Math.abs(pp.vz) < .3) pp.vz = 0; } }
+      else pp.vy -= 3.2 * dt;
       if (pp.life <= 0) sc.parts.splice(w, 1);
     }
     if (sc.shake > 0) sc.shake = Math.max(0, sc.shake - dt * 2.6);
+    /* 나무 흔들림(도끼질·충격) */
+    for (var si = 0; si < sc.actors.length; si++) {
+      var sa = sc.actors[si];
+      if (sa.shakeT > 0) sa.shakeT = Math.max(0, sa.shakeT - dt);
+    }
+    for (var sj = 0; sj < sc.items.length; sj++) {
+      var sb = sc.items[sj];
+      if (sb.shakeT > 0) sb.shakeT = Math.max(0, sb.shakeT - dt);
+    }
+    /* 충격 고리·번쩍임 */
+    for (var rq = sc.rings.length - 1; rq >= 0; rq--) {
+      var rg = sc.rings[rq];
+      rg.life -= dt; rg.r += (rg.r1 - rg.r) * Math.min(1, dt * (rg.fast || 7));
+      if (rg.life <= 0) sc.rings.splice(rq, 1);
+    }
+    for (var flq = sc.flashes.length - 1; flq >= 0; flq--) {
+      var fl0 = sc.flashes[flq];
+      fl0.life -= dt;
+      if (fl0.life <= 0) sc.flashes.splice(flq, 1);
+    }
+    for (var swq = sc.swipes.length - 1; swq >= 0; swq--) {
+      var sw0 = sc.swipes[swq];
+      sw0.life -= dt;
+      if (sw0.life <= 0) sc.swipes.splice(swq, 1);
+    }
 
     /* 발자국: 발이 땅에 닿은 자리에만 남아 서서히 옅어진다 */
     if (p.moving && p.contact && (!sc.mount || sc.mount === 'walk')) {
@@ -1608,10 +1636,69 @@
     }
     for (var p2 = 0; p2 < sc.parts.length; p2++) {
       var pt = sc.parts[p2], pp2 = toScreen(sc, pt.x, pt.y);
+      var py2 = pp2.y - pt.z * s * 0.5;
+      var lifeA = Math.max(0, Math.min(1, pt.life * 2));
+      if (pt.glow) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        var grr = Math.max(2, Math.min(22, pt.r * s * 1.9)); var ggr = g.createRadialGradient(pp2.x, py2, 0, pp2.x, py2, grr);
+        ggr.addColorStop(0, fade(pt.c, 0.55 * lifeA));
+        ggr.addColorStop(1, fade(pt.c, 0));
+        g.fillStyle = ggr;
+        g.beginPath(); g.arc(pp2.x, py2, grr, 0, 6.2832); g.fill();
+        g.restore();
+      }
       g.fillStyle = pt.c;
-      g.globalAlpha = Math.max(0, Math.min(1, pt.life * 2));
-      g.beginPath(); g.arc(pp2.x, pp2.y - pt.z * s * 0.5, pt.r * s * 0.5, 0, 6.2832); g.fill();
+      g.globalAlpha = lifeA;
+      g.beginPath(); g.arc(pp2.x, py2, Math.max(0.5, Math.min(13, pt.r * s * 0.5)), 0, 6.2832); g.fill();
       g.globalAlpha = 1;
+    }
+    /* v30: 충격 고리 · 번쩍임 · 칼자국 */
+    for (var rq2 = 0; rq2 < sc.rings.length; rq2++) {
+      var rg2 = sc.rings[rq2];
+      var rp2 = toScreen(sc, rg2.x, rg2.y);
+      var ra = Math.max(0, Math.min(1, rg2.life / rg2.life0));
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = fade(rg2.c || '#ffd9a0', (rg2.a || 0.75) * ra);
+      g.lineWidth = Math.max(1, (rg2.w || 2.2) * s * 0.06 * (0.6 + ra * 0.8));
+      g.beginPath(); g.ellipse(rp2.x, rp2.y, Math.max(1, rg2.r * s * 0.9), Math.max(0.6, rg2.r * s * 0.38), 0, 0, 6.2832); g.stroke();
+      if (rg2.fill) {
+        g.fillStyle = fade(rg2.c || '#ffd9a0', 0.16 * ra);
+        g.beginPath(); g.ellipse(rp2.x, rp2.y, Math.max(1, rg2.r * s * 0.72), Math.max(0.5, rg2.r * s * 0.3), 0, 0, 6.2832); g.fill();
+      }
+      g.restore();
+    }
+    for (var fl2 = 0; fl2 < sc.flashes.length; fl2++) {
+      var f2 = sc.flashes[fl2];
+      var fp = toScreen(sc, f2.x, f2.y - (f2.z || 0));
+      var fa = Math.max(0, Math.min(1, f2.life / f2.life0));
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      var fg2 = g.createRadialGradient(fp.x, fp.y, 0, fp.x, fp.y, Math.max(2, f2.r * s));
+      fg2.addColorStop(0, fade(f2.c || '#ffe6b0', 0.88 * fa));
+      fg2.addColorStop(0.35, fade(f2.c || '#ffe6b0', 0.34 * fa));
+      fg2.addColorStop(1, fade(f2.c || '#ffe6b0', 0));
+      g.fillStyle = fg2;
+      g.beginPath(); g.arc(fp.x, fp.y, Math.max(2, f2.r * s), 0, 6.2832); g.fill();
+      var L = f2.r * s * 1.7 * (0.5 + fa * 0.7);
+      g.strokeStyle = fade('#fff6dc', 0.85 * fa);
+      g.lineWidth = Math.max(1, s * 0.045);
+      g.beginPath(); g.moveTo(fp.x - L, fp.y); g.lineTo(fp.x + L, fp.y); g.moveTo(fp.x, fp.y - L * 0.75); g.lineTo(fp.x, fp.y + L * 0.75); g.stroke();
+      g.restore();
+    }
+    for (var sw2 = 0; sw2 < sc.swipes.length; sw2++) {
+      var swp = sc.swipes[sw2];
+      var sp2 = toScreen(sc, swp.x, swp.y);
+      var sa2 = Math.max(0, Math.min(1, swp.life / swp.life0));
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = fade(swp.c || '#fff0c8', 0.8 * sa2);
+      g.lineWidth = Math.max(1.4, s * 0.07 * sa2 + 1);
+      g.beginPath();
+      g.arc(sp2.x, sp2.y - (swp.z || s * 0.8), swp.r * s, swp.a0, swp.a1, swp.ccw);
+      g.stroke();
+      g.restore();
     }
 
     /* 이름표 */
@@ -1655,6 +1742,22 @@
     g.globalAlpha = alpha == null ? 1 : alpha;
     g.drawImage(im, -wpx / 2, -hpx, wpx, hpx);
     g.restore();
+  }
+  /* v30: 한 장 그림을 다리·상체로 나누어 걷고 뛰는 몸짓으로 그린다 */
+  function fig30(g, im, src, sx, sy, hpx, flip, alpha, o) {
+    if (!im || !im.__ok || !hpx) return;
+    o = o || {};
+    if (window.MOTION) {
+      try {
+        window.MOTION.fig(g, im, {
+          src: src, x: sx, y: sy, hpx: hpx, flip: flip, alpha: alpha == null ? 1 : alpha,
+          ph: o.ph || 0, moving: !!o.moving, running: !!o.running, lean: o.lean || 0,
+          actP: o.actP, t: (S ? S.t : 0)
+        });
+        return;
+      } catch (e) { }
+    }
+    figure(g, im, sx, sy, hpx, flip, alpha, o.lean || 0);
   }
   function partyFigures(sc) {
     var M = sc.mount || 'walk';
@@ -1701,11 +1804,10 @@
          발굽마다 흙먼지가 연달아 인다. */
       var him = img('img/art/mount-horse.png');
       var gallop = p.moving ? Math.sin(ph * 2) : 0;
-      var bob = p.moving ? Math.abs(Math.sin(ph * 2)) * pxOf(sc, 0.11) * f : 0;
+      var bob = p.moving ? Math.abs(Math.sin(ph * 2)) * pxOf(sc, 0.045) * f : 0;
       shadow(g, pos.x, pos.y, 27 * f, 0.5);
-      fig(g, him, pos.x, pos.y - bob, pxOf(sc, 2.6) * f, p.dir, 1,
-        p.moving ? (0.035 * (p.dir || 1) + gallop * 0.022 * (p.dir || 1)) : 0,
-        p.moving ? 1 + Math.abs(Math.sin(ph)) * 0.022 : 1);
+      fig30(g, him, 'img/art/mount-horse.png', pos.x, pos.y, pxOf(sc, 2.6) * f, p.dir, 1,
+        { ph: ph * 2, moving: p.moving, running: true, lean: 0.02 });
       /* 말 위의 나: 말 등에 앉아 함께 오르내린다 */
       var rim = img(leaderSrc2(sc));
       if (rim && rim.__ok) {
@@ -1765,11 +1867,9 @@
     g.beginPath(); g.arc(pos.x, pos.y - hsp(sc) * 0.5, hsp(sc) * 0.95, 0, 6.2832); g.fill();
     var im = him0;
     var hpx = pxOf(sc, 1.82) * f * (sc.heroScale || 1);
-    var P = pose(p, hpx, running);
-    var bob = p.moving ? P.bob : Math.sin(sc.t * 1.6) * 0.5;
     shadow(g, pos.x, pos.y, 13 * f, p.moving ? 0.46 : 0.42);
     try { g.filter = 'drop-shadow(0 0 3px rgba(0,0,0,.85))'; } catch (e) { }
-    fig(g, im, pos.x, pos.y - bob, hpx, p.dir, 1, p.moving ? P.lean : 0, p.moving ? P.sq : 1, p.moving ? P.lift : 0);
+    fig30(g, im, src, pos.x, pos.y, hpx, p.dir, 1, { ph: ph, moving: p.moving, running: running, lean: p.__lean || 0, actP: p.__actP });
     g.filter = 'none';
     /* 짐수레 */
     if (sc.cart && sc.cart.x != null) {
@@ -1786,11 +1886,9 @@
     var im = img(m.src);
     if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (m.h || 1.7)) * f;
-    var P = pose(m, hpx, false);
-    var bob = m.moving ? P.bob : Math.sin(sc.t * 1.3 + m.x) * 0.4;
     shadow(g, pos.x, pos.y, hpx * 0.2, 0.4);
     try { g.filter = 'drop-shadow(0 0 2px rgba(0,0,0,.7))'; } catch (e) { }
-    fig(g, im, pos.x, pos.y - bob, hpx, m.dir || 1, 1, m.moving ? P.lean : 0, m.moving ? P.sq : 1, m.moving ? P.lift : 0);
+    fig30(g, im, m.src, pos.x, pos.y, hpx, m.dir || 1, 1, { ph: m.phase || 0, moving: m.moving, running: m.running, lean: m.__lean || 0 });
     g.filter = 'none';
   }
   /* ── 앞을 가리는 나무·건물은 옅게 (v28) ──────────────────
@@ -1878,13 +1976,15 @@
     if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (a.h || 1.8)) * f;
     var walker = a.kind === 'npc' || a.kind === 'mob' || a.kind === 'beast' || a.speed;
-    var P = pose(a, hpx, false);
-    var bob = a.moving ? P.bob : (walker ? Math.sin(sc.t * 1.35 + a.x * 2.1) * 0.55 : 0);
     var fadeA = a.kind === 'tree' ? fadeForTree(sc, a, pos, im, hpx) : 1;
     var baseA = (a.a == null ? 1 : a.a) * fadeA;
     if (a.kind !== 'bush' && a.kind !== 'rock') shadow(g, pos.x, pos.y, hpx * (a.kind === 'tree' ? 0.34 : 0.2), (a.kind === 'tree' ? 0.42 : 0.36) * fadeA);
-    if (a.rot) { figureRot(g, im, pos.x, pos.y - bob, hpx, a.dir || 1, baseA, a.rot); return; }
-    fig(g, im, pos.x, pos.y - bob, hpx, a.dir || 1, baseA, a.moving ? P.lean : 0, a.moving ? P.sq : 1, a.moving ? P.lift : 0);
+    /* v30: 나무가 맞으면 몸을 흔든다 */
+    var shk = 0;
+    if (a.shakeT > 0) { shk = Math.sin(sc.t * 34 + a.x) * 0.045 * Math.min(1, a.shakeT * 2.4); }
+    if (a.rot) { figureRot(g, im, pos.x, pos.y, hpx, a.dir || 1, baseA, a.rot + shk); return; }
+    if (shk) { figureRot(g, im, pos.x, pos.y, hpx, a.dir || 1, baseA, shk); return; }
+    fig30(g, im, a.src, pos.x, pos.y, hpx, a.dir || 1, baseA, { ph: a.phase || 0, moving: a.moving, running: a.running || (a.moving && (a.speed || 0) > 1.3), lean: a.__lean || 0, actP: a.__actP });
   }
   function drawItem(sc, g, it) {
     var pos = toScreen(sc, it.x, it.__wy != null ? it.__wy : it.y);
@@ -1904,13 +2004,11 @@
     var im = img(it.src);
     if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (it.h || 1.5)) * f;
-    var P = pose(it, hpx, false);
-    var bob = it.bob ? Math.sin(sc.t * 1.7 + it.x * 2) * 1.2 : (it.moving ? P.bob : (it.kind === 'mob' ? Math.sin(sc.t * 1.3 + it.x) * 0.4 : 0));
     var fadeI = it.kind === 'tree' ? fadeForTree(sc, it, pos, im, hpx) : 1;
     var baseI = (it.alpha == null ? 1 : it.alpha) * fadeI;
     shadow(g, pos.x, pos.y, hpx * (it.shadow == null ? 0.22 : it.shadow), (it.alpha ? 0.3 : 0.4) * fadeI);
-    if (it.rot) { figureRot(g, im, pos.x, pos.y - bob, hpx, it.dir || 1, baseI, it.rot); return; }
-    fig(g, im, pos.x, pos.y - bob, hpx, it.dir || 1, baseI, it.moving ? P.lean : 0, it.moving ? P.sq : 1, it.moving ? P.lift : 0);
+    if (it.rot) { figureRot(g, im, pos.x, pos.y, hpx, it.dir || 1, baseI, it.rot); return; }
+    fig30(g, im, it.src, pos.x, pos.y, hpx, it.dir || 1, baseI, { ph: it.phase || 0, moving: it.moving, running: it.running || (it.moving && (it.speed || 0) > 1.3), lean: it.__lean || 0, actP: it.__actP });
     if (it.glow) {
       var gr = g.createRadialGradient(pos.x, pos.y - hpx * 0.4, 0, pos.x, pos.y - hpx * 0.4, hpx * 0.7);
       gr.addColorStop(0, 'rgba(255,214,132,.22)');
@@ -2685,6 +2783,52 @@
         var a = Math.random() * 6.2832, r = 0.6 + Math.random() * 1.6;
         S.parts.push({ x: x, y: y, z: Math.random() * 1.2, vx: Math.cos(a) * r, vy: Math.sin(a) * r * 0.6, r: (1 + Math.random() * 2.4) * k, life: 0.5 + Math.random() * 0.6, c: col || '#e8c98c' });
       }
+    },
+    /* v30: 튀는 불티·돌 부스러기 (빛나는 알갱이) */
+    spark: function (x, y, z, col, n, pow) {
+      if (!S) return;
+      var k = pow == null ? 1 : pow;
+      for (var i = 0; i < (n || 10); i++) {
+        var a = Math.random() * 6.2832, r = (0.5 + Math.random() * 2.2) * k;
+        S.parts.push({
+          x: x + (Math.random() - .5) * .18, y: y + (Math.random() - .5) * .14, z: z == null ? .55 : z,
+          vx: Math.cos(a) * r * 0.75, vy: Math.sin(a) * r * 0.45, vz: (1.1 + Math.random() * 3.2) * k,
+          r: (0.02 + Math.random() * 0.05) * (0.7 + k * 0.5), life: 0.45 + Math.random() * 0.85,
+          c: col || '#ffd27a', glow: 1, gz: 9.5
+        });
+      }
+    },
+    /* v30: 땅을 타고 퍼지는 충격 고리 */
+    ring: function (x, y, o) {
+      if (!S) return; o = o || {};
+      S.rings.push({
+        x: x, y: y, r: o.r0 == null ? 0.25 : o.r0, r1: o.r1 == null ? 2.1 : o.r1,
+        life: o.life == null ? 0.5 : o.life, life0: o.life == null ? 0.5 : o.life,
+        c: o.c || '#ffd9a0', a: o.a == null ? 0.8 : o.a, w: o.w || 2.4, fill: o.fill ? 1 : 0, fast: o.fast || 8
+      });
+    },
+    /* v30: 한 점에서 번쩍이는 빛(모루·검·돌) */
+    flash: function (x, y, z, r, col, life) {
+      if (!S) return;
+      S.flashes.push({ x: x, y: y, z: z == null ? 0.7 : z, r: r == null ? 0.8 : r, c: col || '#ffe6b0', life: life == null ? 0.32 : life, life0: life == null ? 0.32 : life });
+    },
+    /* v30: 칼·도끼가 그리는 호 */
+    swipe: function (x, y, o) {
+      if (!S) return; o = o || {};
+      S.swipes.push({ x: x, y: y, z: o.z == null ? 0.95 : o.z, r: o.r == null ? 0.55 : o.r, a0: o.a0 == null ? -2.1 : o.a0, a1: o.a1 == null ? 0.7 : o.a1, c: o.c || '#fff0c8', life: o.life == null ? 0.22 : o.life, life0: o.life == null ? 0.22 : o.life, ccw: !!o.ccw });
+    },
+    /* v30: 나무 흔들기 */
+    shakeTree: function (x, y, r) {
+      if (!S) return;
+      var best = null, bd = r || 4.5;
+      for (var i = 0; i < S.actors.length; i++) {
+        var a = S.actors[i];
+        if (!a || a.kind !== 'tree') continue;
+        var d = Math.hypot(a.x - x, a.y - y);
+        if (d < bd) { bd = d; best = a; }
+      }
+      if (best) best.shakeT = 0.75;
+      return !!best;
     },
     resize: function () { if (S) resize(S); },
     mineGrid: function (opt) {

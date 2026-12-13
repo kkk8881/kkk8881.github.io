@@ -194,6 +194,68 @@
       hiss(c, { f: 1200, f2: 400, dur: 1.1, gain: .05, q: 2 });
     },
 
+    /* ── 인물의 기척 (v30): 대사가 시작될 때 그 종족의 숨결 ── */
+    voxMan: function (c) {
+      tone(c, { f: 168 * rj(.05), f2: 138, dur: .16, type: 'triangle', gain: .045, lp: 900 });
+      hiss(c, { f: 700, f2: 420, dur: .12, gain: .012, type: 'lowpass' });
+    },
+    voxWoman: function (c) {
+      tone(c, { f: 318 * rj(.05), f2: 272, dur: .15, type: 'sine', gain: .04 });
+      hiss(c, { f: 1600, f2: 900, dur: .1, gain: .012, q: 2 });
+    },
+    voxOrc: function (c) {
+      /* 낮게 깔리는 으르렁: 굵은 목울림 + 숨 */
+      tone(c, { f: 96 * rj(.05), f2: 68, dur: .46, type: 'sawtooth', gain: .085, lp: 520 });
+      tone(c, { f: 52, f2: 44, dur: .5, at: .02, type: 'square', gain: .05, lp: 260 });
+      hiss(c, { f: 380, f2: 170, dur: .5, gain: .05, type: 'lowpass' });
+    },
+    voxOgre: function (c) {
+      tone(c, { f: 62 * rj(.04), f2: 40, dur: .8, type: 'sawtooth', gain: .1, lp: 320 });
+      tone(c, { f: 120, f2: 80, dur: .6, at: .08, type: 'triangle', gain: .05, lp: 420 });
+      hiss(c, { f: 240, f2: 90, dur: .85, gain: .05, type: 'lowpass' });
+    },
+    voxGoblin: function (c) {
+      /* 째지는 낄낄거림 */
+      for (var i = 0; i < 3; i++) {
+        tone(c, { f: 820 + i * 150, f2: 1200 + i * 90, dur: .075, at: i * .1, type: 'square', gain: .035, lp: 3200 });
+        tone(c, { f: 1500 + i * 120, f2: 900, dur: .06, at: i * .1 + .05, type: 'sawtooth', gain: .022, lp: 2600 });
+      }
+      hiss(c, { f: 2400, f2: 1200, dur: .3, gain: .03, q: 1.6 });
+    },
+    voxDwarf: function (c) {
+      /* 묵직한 헛기침 */
+      hiss(c, { f: 620, f2: 240, dur: .13, gain: .07, q: .8, type: 'bandpass' });
+      tone(c, { f: 118 * rj(.04), f2: 82, dur: .2, type: 'triangle', gain: .07, lp: 600 });
+      hiss(c, { f: 520, f2: 200, dur: .12, at: .2, gain: .05, q: .8 });
+      tone(c, { f: 96, f2: 70, dur: .16, at: .2, type: 'square', gain: .04, lp: 500 });
+    },
+    voxElf: function (c) {
+      [784, 1175].forEach(function (f, i) { tone(c, { f: f, dur: .3, at: i * .1, type: 'sine', gain: .035 }); });
+      hiss(c, { f: 4200, f2: 6200, dur: .35, gain: .012, q: 3 });
+    },
+    voxBone: function (c) {
+      for (var i = 0; i < 5; i++) tone(c, { f: 820 + Math.random() * 900, dur: .045, at: i * .055, type: 'square', gain: .035 });
+      hiss(c, { f: 2600, f2: 900, dur: .28, gain: .02, q: 2 });
+    },
+    voxSlime: function (c) {
+      tone(c, { f: 260, f2: 120, dur: .3, type: 'sine', gain: .07 });
+      tone(c, { f: 180, f2: 260, dur: .18, at: .1, type: 'sine', gain: .04 });
+      hiss(c, { f: 700, f2: 300, dur: .3, gain: .02, type: 'lowpass' });
+    },
+    voxGhost: function (c) {
+      tone(c, { f: 480 * rj(.05), f2: 300, dur: .8, type: 'sine', gain: .045 });
+      hiss(c, { f: 1300, f2: 500, dur: .8, gain: .02, q: 2 });
+    },
+    voxBeast: function (c) {
+      tone(c, { f: 120 * rj(.06), f2: 72, dur: .4, type: 'sawtooth', gain: .06, lp: 640 });
+      hiss(c, { f: 520, f2: 180, dur: .45, gain: .045, type: 'lowpass' });
+    },
+    voxDemon: function (c) {
+      tone(c, { f: 72 * rj(.04), f2: 48, dur: .7, type: 'sawtooth', gain: .085, lp: 380 });
+      tone(c, { f: 150, f2: 96, dur: .5, at: .1, type: 'square', gain: .035, lp: 600 });
+      hiss(c, { f: 600, f2: 200, dur: .7, gain: .03, type: 'lowpass' });
+    },
+
     /* ── 행동·이동 ── */
     step: function (c) { hiss(c, { f: 420, f2: 180, dur: .07, gain: .035, type: 'lowpass' }); },
     run: function (c) { hiss(c, { f: 620, f2: 220, dur: .08, gain: .05, type: 'lowpass' }); tone(c, { f: 120, f2: 70, dur: .07, gain: .04 }); },
