@@ -33,6 +33,116 @@
   ];
   var JOB = {}; JOBS.forEach(function (j) { JOB[j.id] = j; });
 
+  /* ── 마을마다 사는 종족의 얼굴 ─────────────────
+     마물 부락·오크 부락·숲 마을·산성·항구에서는 사람 얼굴이 아니라
+     그 땅에 사는 종족의 얼굴로 주민과 경비병·장인을 세운다.
+     같은 일을 해도 부르는 이름도 그 땅의 말을 따른다. */
+  var SKIN = {
+    monster: {
+      chief: 'img/iso/orc-m.png', smith: 'img/iso/ogre-smith.png', guard: 'img/iso/orc-guard.png', herb: 'img/iso/goblin-vendor.png',
+      job: {
+        smith: 'img/iso/ogre-smith.png', cook: 'img/iso/orc-f.png', trader: 'img/iso/goblin-vendor.png', herbalist: 'img/iso/goblin-vendor.png',
+        soldier: 'img/iso/orc-guard.png', hunter: 'img/iso/orc-m.png', woodman: 'img/iso/orc-m.png', miner: 'img/iso/ogre-smith.png',
+        priest: 'img/iso/bone-guard.png', archer: 'img/iso/orc-m.png', thief: 'img/iso/goblin-vendor.png', adventurer: 'img/iso/orc-guard.png'
+      },
+      word: {
+        chief: '족장', smith: '오거 대장장이', cook: '고블린 요리사', trader: '고블린 장사꾼', herbalist: '마물 약초꾼', soldier: '부락 파수꾼',
+        hunter: '마물 사냥꾼', woodman: '마물 나무꾼', miner: '마물 광부', priest: '해골 사제', archer: '마물 궁수', thief: '마물 도둑', adventurer: '떠돌이 마물'
+      }
+    },
+    orc: {
+      chief: 'img/iso/orc-m.png', smith: 'img/iso/orc-m.png', guard: 'img/iso/orc-guard.png', herb: 'img/iso/orc-f.png',
+      job: {
+        smith: 'img/iso/orc-m.png', cook: 'img/iso/orc-f.png', trader: 'img/iso/orc-f.png', herbalist: 'img/iso/orc-f.png',
+        soldier: 'img/iso/orc-guard.png', hunter: 'img/iso/orc-m.png', woodman: 'img/iso/orc-m.png', miner: 'img/iso/orc-m.png',
+        priest: 'img/iso/orc-f.png', archer: 'img/iso/orc-m.png', thief: 'img/iso/goblin-vendor.png', adventurer: 'img/iso/orc-guard.png'
+      },
+      word: {
+        chief: '족장', smith: '오크 대장장이', cook: '오크 요리사', trader: '오크 장사꾼', herbalist: '수인 약초꾼', soldier: '오크 경비병',
+        hunter: '오크 사냥꾼', woodman: '오크 나무꾼', miner: '오크 광부', priest: '부족 주술사', archer: '오크 궁수', thief: '부족 도둑', adventurer: '떠돌이 전사'
+      }
+    },
+    elf: {
+      chief: 'img/iso/elf-m.png', smith: 'img/iso/elf-m.png', guard: 'img/iso/elf-guard.png', herb: 'img/iso/elf-f.png',
+      job: {
+        smith: 'img/iso/elf-m.png', cook: 'img/iso/elf-f.png', trader: 'img/iso/elf-f.png', herbalist: 'img/iso/elf-f.png',
+        soldier: 'img/iso/elf-guard.png', hunter: 'img/iso/elf-m.png', woodman: 'img/iso/elf-m.png', miner: 'img/iso/elf-m.png',
+        priest: 'img/iso/elf-f.png', archer: 'img/iso/elf-m.png', thief: 'img/iso/elf-m.png', adventurer: 'img/iso/elf-guard.png'
+      },
+      word: {
+        chief: '숲의 어른', smith: '잎새 대장장이', cook: '숲의 요리사', trader: '엘프 상인', herbalist: '엘프 약초꾼', soldier: '엘프 순찰병',
+        hunter: '엘프 사냥꾼', woodman: '숲지기', miner: '돌지기', priest: '이슬 사도', archer: '숲의 궁수', thief: '그림자 잎', adventurer: '떠돌이 순례자'
+      }
+    },
+    dwarf: {
+      chief: 'img/iso/dwarf-m.png', smith: 'img/iso/dwarf-guard.png', guard: 'img/iso/dwarf-guard.png', herb: 'img/iso/dwarf-m.png',
+      job: {
+        smith: 'img/iso/dwarf-guard.png', cook: 'img/iso/dwarf-m.png', trader: 'img/iso/dwarf-m.png', herbalist: 'img/iso/dwarf-m.png',
+        soldier: 'img/iso/dwarf-guard.png', hunter: 'img/iso/dwarf-m.png', woodman: 'img/iso/dwarf-m.png', miner: 'img/iso/dwarf-m.png',
+        priest: 'img/iso/dwarf-m.png', archer: 'img/iso/dwarf-m.png', thief: 'img/iso/dwarf-m.png', adventurer: 'img/iso/dwarf-guard.png'
+      },
+      word: {
+        chief: '씨족장', smith: '큰 대장장이', cook: '산성 부엌지기', trader: '쇠붙이 상인', herbalist: '돌약초꾼', soldier: '수문병',
+        hunter: '산지기', woodman: '숯굽는 이', miner: '광맥지기', priest: '불과 쇠의 사제', archer: '쇠뇌병', thief: '장물아비', adventurer: '지하 나그네'
+      }
+    },
+    pirate: {
+      chief: 'img/iso/pirate-sailor.png', smith: 'img/btl/smith.png', guard: 'img/iso/pirate-sailor.png', herb: 'img/btl/pirate-f.png',
+      job: {
+        smith: 'img/btl/smith.png', cook: 'img/btl/pirate-f.png', trader: 'img/btl/peddler.png', herbalist: 'img/btl/pirate-f.png',
+        soldier: 'img/iso/pirate-sailor.png', hunter: 'img/btl/pirate.png', woodman: 'img/btl/pirate.png', miner: 'img/btl/pirate.png',
+        priest: 'img/btl/pirate-f.png', archer: 'img/btl/pirate.png', thief: 'img/btl/raider.png', adventurer: 'img/btl/pirate.png'
+      },
+      word: {
+        chief: '선장', smith: '뱃수리공', cook: '부두 요리사', trader: '밀수 상인', herbalist: '뱃사람 약초꾼', soldier: '항구 파수꾼',
+        hunter: '고래잡이', woodman: '판자패는 이', miner: '난파선 터는 이', priest: '뱃사람 신당지기', archer: '돛대 궁수', thief: '장물아비', adventurer: '떠돌이 뱃사람'
+      }
+    },
+    gearhall: {
+      chief: 'img/btl/golem.png', smith: 'img/iso/dwarf-m.png', guard: 'img/btl/golem.png', herb: 'img/iso/dwarf-m.png',
+      job: {
+        smith: 'img/iso/dwarf-m.png', cook: 'img/btl/golem.png', trader: 'img/btl/golem.png', herbalist: 'img/iso/dwarf-m.png',
+        soldier: 'img/btl/golem.png', hunter: 'img/btl/golem.png', woodman: 'img/btl/golem.png', miner: 'img/iso/dwarf-m.png',
+        priest: 'img/btl/golem.png', archer: 'img/btl/golem.png', thief: 'img/btl/golem.png', adventurer: 'img/btl/golem.png'
+      },
+      word: {
+        chief: '옛 공방의 주인', smith: '되감기 장인', cook: '기름 부엌지기', trader: '부품 장수', herbalist: '톱니 약초꾼', soldier: '무쇠 수호기',
+        hunter: '쇠 사냥개', woodman: '톱니 일꾼', miner: '광맥 인형', priest: '톱니 신당지기', archer: '무쇠 궁수', thief: '부품 도둑', adventurer: '되감긴 자'
+      }
+    },
+    blackspire: {
+      chief: 'img/btl/raider.png', smith: 'img/iso/orc-m.png', guard: 'img/btl/raider.png', herb: 'img/btl/ghost.png',
+      job: {
+        smith: 'img/iso/orc-m.png', cook: 'img/iso/orc-f.png', trader: 'img/btl/raider.png', herbalist: 'img/btl/ghost.png',
+        soldier: 'img/btl/raider.png', hunter: 'img/btl/raider.png', woodman: 'img/btl/raider.png', miner: 'img/iso/orc-m.png',
+        priest: 'img/btl/ghost.png', archer: 'img/btl/raider.png', thief: 'img/btl/raider.png', adventurer: 'img/btl/raider.png'
+      },
+      word: {
+        chief: '탑의 어른', smith: '흑철 장인', cook: '피의 부엌지기', trader: '계약 상인', herbalist: '봉인 약초꾼', soldier: '탑의 파수꾼',
+        hunter: '탑 사냥꾼', woodman: '뼈 나무꾼', miner: '봉인 광부', priest: '봉인 사도', archer: '탑의 궁수', thief: '계약 도둑', adventurer: '봉인 순례자'
+      }
+    }
+  };
+  function styleHere(place) { return (window.rtStyleOf && rtStyleOf(place || (G && G.place))) || 'human'; }
+  function skinOf(place) { return SKIN[styleHere(place)] || null; }
+  function jobSrcOf(jobId, place) {
+    var s = skinOf(place), j = JOB[jobId] || JOB.cook;
+    return (s && s.job && s.job[jobId]) || j.src;
+  }
+  function jobWordOf(jobId, place) {
+    var s = skinOf(place);
+    return (s && s.word && s.word[jobId]) || '';
+  }
+  function factionHere() {
+    var k = (window.KINGDOM_BY_REGION || {})[G && G.place];
+    if (k) {
+      var list = window.KINGDOMS || [];
+      for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === k && list[i].name) return list[i].name;
+    }
+    return factionFor(G && G.place, 'local');
+  }
+  V.jobSrcOf = jobSrcOf;
+
   var NAME_M = ['미르', '루안', '카일', '단', '보리', '아린', '곤', '하람', '도윤', '나래', '시우', '라온', '온', '별', '겨울', '바다', '무진', '산', '돌', '이든', '한결', '가온', '누리', '슬기', '다래', '여울', '초롱', '노을', '보람', '자람', '태오', '웅', '재', '현', '결', '새벽', '한', '담', '빛', '창'];
   var NAME_F = ['세라', '소연', '유리', '수아', '하늘', '은', '아름', '다온', '보라', '노아', '솔', '민', '린', '설', '여름', '구름', '꽃', '잎', '새', '월', '희', '정', '숙', '연', '미르'];
   var TRAITS = ['의협', '과묵', '호전', '온화', '탐욕', '원한', '고집', '낯가림', '명랑', '비관'];
@@ -1237,7 +1347,7 @@
   /* ══ 8. 사람과 마주 앉기 ═══════════════════ */
   function portraitOf(p) {
     var j = JOB[p.job] || JOB.adventurer;
-    return j.src;
+    return jobSrcOf(p.job, (p && p.place) || (G && G.place)) || j.src;
   }
   V.profileOf = function (uid) {
     var w = W().npcs[uid];
@@ -1646,7 +1756,7 @@
         '<button class="btn ghost sm" onclick="closeModal()">사양한다</button></div>';
     }
     p.townNpc = 1;
-    modal('<div class="npctalk"><div class="v27face"><img src="' + j.src + '" alt=""></div>' +
+    modal('<div class="npctalk"><div class="v27face"><img src="' + jobSrcOf(p.job, G.place) + '" alt=""></div>' +
       '<div class="npchead"><span class="k">' + es((REG[G.place] && REG[G.place].name) || '마을') + '</span>' +
       '<h3>' + es(title) + ' ' + es(p.name) + '</h3><div class="npcline">“' + es(line) + '”</div></div>' +
       about + body + '<div class="grid2 mt6">' +
@@ -1736,24 +1846,33 @@
     };
   }
 
-  /* 마을에 일감을 주는 사람들: 촌장·대장장이·경비대장 */
+  /* 마을에 일감을 주는 사람들: 촌장·대장장이·경비대장
+     마물 부락·오크 부락·숲 마을·산성·항구에서는 그 땅의 종족이 선다 */
   function seedTownExtra(sc) {
     var R = rngOf(hh('vt|' + G.place));
     var rec = sc.__v27 = sc.__v27 || {};
     rec.town = 1;
-    var spots = [[21.2, 14.6, '촌장', 'villager-m'], [28.6, 22.2, '대장장이', 'smith'], [23.8, 8.2, '경비대장', 'ally-guard'], [15.4, 25.6, '약초꾼', 'villager-f']];
+    var SK = skinOf(G.place);
+    var spots = [
+      { x: 21.2, y: 14.6, key: 'chief', job: 'trader', src: 'villager-m', word: '촌장' },
+      { x: 28.6, y: 22.2, key: 'smith', job: 'smith', src: 'smith', word: '대장장이' },
+      { x: 23.8, y: 8.2, key: 'guard', job: 'soldier', src: 'ally-guard', word: '경비대장' },
+      { x: 15.4, y: 25.6, key: 'herb', job: 'herbalist', src: 'villager-f', word: '약초꾼' }
+    ];
     spots.forEach(function (s2, i) {
-      var x = s2[0], y = s2[1];
+      var x = s2.x, y = s2.y;
       if (sc.actors.some(function (a) { return Math.hypot(a.x - x, a.y - y) < 1.2; })) return;
       var uid = 't|' + G.place + '|' + i;
-      var p = person(uid, uid, { job: i === 1 ? 'smith' : i === 2 ? 'soldier' : i === 3 ? 'herbalist' : 'trader', lv: 3 + i * 2, place: G.place, faction: factionFor(G.place, 'local'), home: G.place });
-      p.title = s2[2];
-      var src = 'img/btl/' + s2[3] + '.png';
+      var p = person(uid, uid, { job: s2.job, lv: 3 + i * 2, place: G.place, faction: factionHere(), home: G.place });
+      var word = (SK && SK.word && (SK.word[s2.key] || SK.word[s2.job])) || s2.word;
+      if (s2.key === 'chief' && window.RTOWN && RTOWN[G.place] && RTOWN[G.place].chief) word = (styleHere(G.place) === 'monster' ? '부락의 어른' : '부족의 어른');
+      p.title = word;
+      var src = (SK && SK[s2.key]) || ('img/btl/' + s2.src + '.png');
       var a = { kind: 'npc', src: src, x: x, y: y, h: 1.74, dir: 1, wander: 1.6, speed: .35, moving: 0, phase: i, home: { x: x, y: y }, w27: 1, uid: uid, town27: 1, paint: npcPaint };
       sc.actors.push(a);
       var it = {
         key: 'w27t|' + uid, kind: 'npc', id: uid, x: x, y: y, stand: 1.5, src: '',
-        label: s2[2] + ' ' + p.name, sub: '일을 준다 · 말을 건다', tone: '#f0e2c4', mini: false, w27: 1, follow: a, h: 1.74
+        label: word + ' ' + p.name, sub: '일을 준다 · 말을 건다', tone: '#f0e2c4', mini: false, w27: 1, follow: a, h: 1.74
       };
       sc.items.push(it);
       if (!rec.npcs) rec.npcs = [];
@@ -1766,8 +1885,10 @@
       var st = SITE[wk[0]]; if (!st) return;
       var x = 6 + R() * (W2 - 12), y = 8 + R() * (H2 - 16);
       var uid = 't|' + G.place + '|w|' + i;
-      var p = person(uid, uid, { job: wk[1], lv: 1 + Math.floor(R() * 7), place: G.place, faction: factionFor(G.place, 'local') });
-      var a = { kind: 'npc', src: (JOB[wk[1]] || JOB.cook).src, x: x, y: y, h: 1.72, dir: 1, wander: 0, speed: .5, moving: 0, phase: R() * 6, home: { x: x, y: y }, w27: 1, uid: uid, town27: 1, paint: npcPaint };
+      var p = person(uid, uid, { job: wk[1], lv: 1 + Math.floor(R() * 7), place: G.place, faction: factionHere() });
+      var word = jobWordOf(wk[1], G.place);
+      if (word) p.title = word;
+      var a = { kind: 'npc', src: jobSrcOf(wk[1], G.place), x: x, y: y, h: 1.72, dir: 1, wander: 0, speed: .5, moving: 0, phase: R() * 6, home: { x: x, y: y }, w27: 1, uid: uid, town27: 1, paint: npcPaint };
       sc.actors.push(a);
       var it = { key: 'w27t|' + uid, kind: 'npc', id: uid, x: x, y: y, stand: 1.5, src: '', label: titleOfP(p) + ' ' + p.name, sub: '말을 건다', tone: '#dfe8f2', mini: false, w27: 1, follow: a, h: 1.72 };
       sc.items.push(it);

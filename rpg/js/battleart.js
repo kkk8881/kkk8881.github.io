@@ -91,7 +91,13 @@
   /* ── 전신 붓그림 한 곳에서 정하기 ─────────────────────────
      전투·들판·던전·캐릭터 창이 모두 이 표를 쓴다. 조잡한 도형 그림은 쓰지 않는다. */
   window.BTL_FIG = MON;
-  window.figUrl = function (art) { return 'img/btl/' + (MON[art] || 'goblin') + '.png'; };
+  /* 그림 이름('goblin')과 그림 길이('img/btl/goblin.png')를 한꺼번에 받는다 */
+  window.figUrl = function (art) {
+    var f = String(art == null ? '' : art);
+    if (/^img\//.test(f)) return f;
+    if (/^[a-z]+\//.test(f)) return 'img/' + f + '.png';
+    return 'img/btl/' + (MON[f] || 'goblin') + '.png';
+  };
   window.monRaceById = function (id) {
     var list = window.MONSTER_RACES || [];
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];

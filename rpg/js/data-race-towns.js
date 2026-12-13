@@ -51,7 +51,7 @@
     monstertown: {
       style: 'monster', name: '뼈울림 굴', kind: '마물 부락', scale: '부락',
       nation: 'geomun', lv: 6, fare: 'monster', guardName: '부락 파수꾼', guardSrc: 'img/iso/orc-guard.png',
-      ground: 'ash', ground2: 'swamp', paveKinds: ['dirt', 'stone'], walls: 'none', gate: 'bone_gate',
+      ground: 'ash', ground2: 'dirt', paveKinds: ['dirt', 'bone'], walls: 'none', gate: 'bone_gate',
       fountain: 'monster_pit',
       chief: '족장 크라그',
       desc: '큰 뼈로 천막을 세우고 해골을 쌓아 문을 만든 마물들의 부락. 고블린·오크·오거·언데드가 저마다 자리를 잡고 산다.',

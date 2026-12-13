@@ -47,7 +47,7 @@ function renderTitle(sc) {
     '<div class="btns">' +
     (has ? '<button class="btn gold wide" onclick="A(\'titleContinue\')">이어서 하기</button>' : '') +
     '<button class="btn ' + (has ? 'ghost' : 'gold') + ' wide" onclick="A(\'titleNew\')">새로 시작하기</button>' +
-    '<button class="btn ghost wide" onclick="A(\'titleFree\')">자유 연습장</button>' +
+    '<button class="btn ghost wide" onclick="A(\'titleTrial\')">연습하기</button>' +
     '</div>' +
     '<div class="howto"><b>이 게임은</b> 불이 꺼진 뒤의 세계를 걷는 장편 모험입니다.<br><b>손가락으로</b> 화면을 눌러 대사를 넘기고, 숫자 단추로 선택합니다.<br><b>저장은</b> 이 브라우저에 자동으로 되고, 기록 파일로 내보낼 수 있습니다.</div>' +
     '<div class="foot">세이브 세 자리 · 자동 저장<br>인터넷 없이 혼자 즐기는 이야기</div></div>';
@@ -63,11 +63,16 @@ function emberSvg() {
 }
 ACT.titleNew = function () { go('path'); };
 ACT.titleContinue = function () { var s = hasSave('auto') ? 'auto' : 'slot1'; load(s); };
-ACT.titleFree = function () {
-  G = freshState('한결', 1); applySettings();
-  G.flags.practice = 1; G.hp = hpMax(); G.mp = mpMax();
+ACT.titleFree = function () { ACT.titleTrial(); };
+/* 연습하기: 이야기도 없이, 손가락으로 눌러 보는 것부터 익힌다.
+   여기서 노는 동안에는 자동 저장을 하지 않아 제 기록을 덮지 않는다. */
+ACT.titleTrial = function () {
+  G = freshState('연습', 1); applySettings();
+  G.flags.practice = 1; G.flags.guideDone = 0; G.guide = 0;
+  G.hp = hpMax(); G.mp = mpMax();
+  UI.v29Trial = 1; UI.lineIdx = 0;
   if (window.peoplePrefetch) peoplePrefetch();
-  go('practice');
+  go('guide');
 };
 function renderPath(sc) {
   sc.innerHTML = '<div class="pad"><div class="scene-head" style="margin:0 0 14px"><div class="actline">세 갈래 길</div><div class="scene-title">어떻게 살아갈 것인가</div><div class="scene-place">고른 길에 따라 이야기와 화면이 달라진다</div></div>' +
@@ -495,6 +500,7 @@ function renderSettings(sc) {
 
 /* ── 안내·연습 ─────────────────────────────── */
 var GUIDE_STEPS = [
+  ['걷기', '들판이나 마을 바닥을 짚으면 그 자리로 걸어간다. 문 앞이나 사람을 짚으면 그리로 가서 말을 건다.'],
   ['이야기 읽기', '화면을 누르면 다음 대사가 나온다. 다 읽으면 선택지가 나온다.'],
   ['지도', '아래 지도 단추로 지역을 옮긴다. 지역마다 채집·사냥·몬스터가 다르다.'],
   ['채집', '지역 화면에서 채집을 누르면 재료를 얻는다. 도구 등급이 높으면 더 얻는다.'],
@@ -512,18 +518,22 @@ function renderGuide(sc) {
     '<div class="card"><p class="line">' + g[1] + '</p></div>' +
     '<div class="actdots">' + GUIDE_STEPS.map(function (_, i) { return '<i class="' + (i === step ? 'on' : i < step ? 'done' : '') + '"></i>'; }).join('') + '</div>' +
     '<button class="btn gold wide mt14" onclick="G.guide=' + (step + 1) + ';go(\'guide\')">' + (step === GUIDE_STEPS.length - 1 ? '연습장으로' : '다음') + '</button>' +
-    '<button class="btn ghost wide mt10" onclick="G.guide=' + GUIDE_STEPS.length + ';go(\'practice\')">건너뛰고 시작</button></div>';
+    '<button class="btn ghost wide mt10" onclick="G.guide=' + GUIDE_STEPS.length + ';go(\'practice\')">연습장으로 건너뛴다</button></div>';
 }
 function renderPractice(sc) {
   sc.innerHTML = '<div class="pad"><div class="scene-head" style="margin:0 0 12px"><div class="actline">자유 연습장</div><div class="scene-title">연습장</div><div class="scene-place">여기서는 죽지 않는다. 마음껏 눌러 보자.</div></div>' +
     '<div class="grid2"><button class="btn ember" onclick="A(\'practiceFight\',\'wolf\')">들늑대와 싸워 보기</button><button class="btn" onclick="A(\'practiceFight\',\'golem\')">골렘과 싸워 보기</button><button class="btn" onclick="A(\'practiceGather\')">채집 연습</button><button class="btn" onclick="A(\'practiceFish\')">낚시 연습</button></div>' +
     '<div class="card mt10"><h3>연습장 안내</h3><p class="small">연습장에서는 체력이 0이 되어도 마을로 돌아오지 않는다. 재료와 경험은 그대로 쌓인다.</p></div>' +
-    '<button class="btn gold wide mt10" onclick="A(\'practiceExit\')">연습을 마치고 길을 고른다</button></div>';
+    '<button class="btn gold wide mt10" onclick="A(\'practiceExit\')">' + (UI.v29Trial ? '연습을 마치고 처음 화면으로' : '연습을 마치고 길을 고른다') + '</button></div>';
 }
 ACT.practiceFight = function (id) { G.flags.practice = 1; startBattle(id, { back: 'practice' }); };
 ACT.practiceGather = function () { G.place = 'village'; ACT.gather('herb'); go('practice'); };
 ACT.practiceFish = function () { G.place = 'village'; ACT.fish(); go('practice'); };
-ACT.practiceExit = function () { G.flags.practice = 0; G.flags.guideDone = 1; if (G.path && PATHS[G.path]) { enterStory(PATHS[G.path].start); } else { go('path'); } };
+ACT.practiceExit = function () {
+  if (UI.v29Trial) { UI.v29Trial = 0; G = null; go('title'); return; }
+  G.flags.practice = 0; G.flags.guideDone = 1;
+  if (G.path && PATHS[G.path]) { enterStory(PATHS[G.path].start); } else { go('path'); }
+};
 
 /* ── 동물·노예·포로 ─────────────────────────── */
 function renderBeasts(sc) {

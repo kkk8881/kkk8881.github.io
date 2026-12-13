@@ -374,7 +374,7 @@
     if (ST && ST.chief) {
       var ch = npcs[0];
       ch.chief = ST.chief;
-      if (ROSTER) { ch.src = ROSTER[4] || ch.src; ch.h = HS; }
+      if (ROSTER) { ch.src = ROSTER[0] || ch.src; ch.h = HS; }
     }
     npcs.forEach(function (n) {
       var nm = (window.rtWordFor ? rtWordFor(place, n.role) : null) || ({ villager: '마을 사람', merchant: '행상인', pilgrim: '순례자', guard: '순찰 경비병', traveller: '마차꾼' })[n.role] || '사람';
@@ -394,8 +394,8 @@
       it.followKey = n.id;
     });
     if (L.water) { L.items.push({ key: 'water', kind: 'fac', fac: 'dock', x: 37.4, y: 38.2, stand: 1.6, label: '부두', sub: '낚시 · 뱃길', tone: '#cfe6ef', mini: false }); L.marks.push({ x: 37.8, y: 37.4, t: 'board', label: '부두' }); }
-    L.marks.push({ x: 24.6, y: 6.4, t: 'npc', label: '경비병' });
-    L.marks.push({ x: 13.2, y: 15.4, t: 'npc', label: '경비병' });
+    L.marks.push({ x: 24.6, y: 6.4, t: 'npc', label: (window.rtWordFor ? rtWordFor(place, 'guard') : '경비병') });
+    L.marks.push({ x: 13.2, y: 15.4, t: 'npc', label: (window.rtWordFor ? rtWordFor(place, 'guard') : '경비병') });
 
     CACHE[place] = L;
     return L;
