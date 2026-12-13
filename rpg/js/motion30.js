@@ -143,14 +143,14 @@
 
     /* ── 사람·짐승: 다리를 나누어 걷는다 ── */
     var legFrac = clamp(1 - rig.leg, 0.08, 0.55);
-    var stepA = (run ? 0.150 : 0.095) / legFrac;
+    var stepA = (run ? 0.175 : 0.095) / legFrac;
     stepA = clamp(stepA, run ? 0.16 : 0.10, run ? 0.52 : 0.36);
     if (!moving) stepA = 0;
     var s = Math.sin(ph), c = Math.cos(ph);
     var liftK = hpx * (run ? 0.045 : 0.026);
-    var bob = moving ? Math.abs(c) * hpx * (run ? 0.030 : 0.016) : Math.sin(t * 1.35 + (o.x || 0) * 0.02) * hpx * 0.004;
+    var bob = moving ? Math.abs(c) * hpx * (run ? 0.038 : 0.016) : Math.sin(t * 1.35 + (o.x || 0) * 0.02) * hpx * 0.004;
     var sway = moving ? s * (run ? 0.050 : 0.022) : 0;
-    var lean = (o.lean || 0) + (moving ? (run ? 0.075 : 0.0) + s * (run ? 0.014 : 0.004) : 0);
+    var lean = (o.lean || 0) + (moving ? (run ? 0.130 : 0.0) + s * (run ? 0.020 : 0.004) : 0);
     if (o.actP != null) {
       /* 일하는 몸짓: 뒤로 젖혔다가 앞으로 내리찍는다 */
       var ap = clamp(o.actP, 0, 1);
