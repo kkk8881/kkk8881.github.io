@@ -486,11 +486,11 @@
       }
       S().ambush = 0;
       log(eul(c.name) + ' 함락했다 · 세력 판도가 바뀌었다');
-      try { G.stats.conquests = (G.stats.conquests || 0) + 1; if (window.achCheck) achCheck(); } catch (e) { }
+      try { G.stats.conquests = (G.stats.conquests || 0) + 1; } catch (e) { }
       UI.v35Town = cid;
       modal('<h3>성 함락 · ' + es(c.name) + '</h3><p class="lead">전력 ' + pow + (amb > 1 ? ' · 매복이 붙어 ' : ' 대 ') + def + '. 성문이 열리고 내 깃발이 섰다.</p>' +
-        '<div class="small">기운 병사 ' + lost + '명 · ' + es(regName(c.region)) + '의 이 성이 내 땅이 되었다.</div>' +
-        '<button class="btn gold wide mt8" onclick="closeModal();go(\'realmrule\')">영지로 돌아간다</button>');
+        '<div class="small">기운 병사 ' + lost + '명 · ' + eul(es(c.name)) + ' 내 땅으로 삼았다.</div>' +
+        '<button class="btn gold wide mt8" onclick="closeModal();try{if(window.achCheck)achCheck()}catch(e){};go(\'realmrule\')">영지로 돌아간다</button>');
     } else {
       var lost2 = Math.round(menOf(rec) * .3);
       rec.troops.foot = Math.max(0, (rec.troops.foot || 0) - Math.round(lost2 * .6));
