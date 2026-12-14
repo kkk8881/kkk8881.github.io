@@ -445,6 +445,8 @@ function toast(msg) {
   var box = document.getElementById('toast'); if (!box) return;
   var d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
   box.appendChild(d);
+  /* 여러 일을 잇달아 해도 알림이 화면을 다 덮지 않게 마지막 셋만 남긴다 */
+  while (box.children.length > 3 && box.firstChild) box.removeChild(box.firstChild);
   setTimeout(function () { d.style.opacity = '0'; d.style.transition = 'opacity .4s'; }, 1400);
   setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1900);
   if (G && G.settings && G.settings.vib && navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
