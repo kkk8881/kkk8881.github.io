@@ -307,6 +307,8 @@
   }
   ACT.v38Sail = function (key) { return sail(key); };
   ACT.v37Sail = function (key) { return sail(key); };
+  /* v36 무역 단추에서 오는 옛 길은 '혼자 간다'로 (호위선 값을 엉뚱하게 물지 않게) */
+  ACT.v36Route = function (key) { PICK.escort = 'none'; return sail(key); };
   /* 짐을 버리고 달아나도 금제품은 이 길로 닿는다 (v36의 보통 물건 길과 갈라 둔다) */
   ACT.v36RouteJett = function (key) {
     var k = String(key || '').split('|');
