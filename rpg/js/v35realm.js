@@ -298,7 +298,7 @@
   }
 
   /* ── 땅을 맡는다 ──────────────────────────────── */
-  function claimCost() { return 200 + mine().length * 120; }
+  function claimCost() { return 120 + mine().length * 100; }
   ACT.v35Claim = function (cityId) {
     var c = cityId ? cityOf(cityId) : cityHere();
     if (!c) { toast('맡을 땅을 찾지 못했다'); return; }

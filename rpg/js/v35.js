@@ -443,8 +443,11 @@
   function watchTick() {
     if (WATCH.on && (!UI || UI.view !== 'battle')) stopWatch();
     if (!WATCH.on) return;
-    var list = unitFigs();
     var now = performance.now();
+    /* 화면 주사율을 다 쓰지 않게 32ms에 한 번만 (배터리·발열) */
+    if (now - (WATCH.t0 || 0) < 32) { WATCH.raf = requestAnimationFrame(watchTick); return; }
+    WATCH.t0 = now;
+    var list = unitFigs();
     list.forEach(function (u) {
       var im = figImg(u); if (!im) return;
       /* 자리를 재는 값(사각형)은 아래위로 흔들려 늘 '걷는 중'이 된다 →

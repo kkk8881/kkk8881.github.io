@@ -7777,7 +7777,8 @@ V35.frames=function(src){var f=framesOf(src||'img/btl/hero.png');return f?f.leng
 res(s?Math.round(d/s*1000)/1000:0);}catch(e){res(-1);}}
 imgs[0]=new Image();imgs[1]=new Image();imgs[0].onload=done;imgs[1].onload=done;imgs[0].onerror=function(){res(-1);};imgs[1].onerror=function(){res(-1);};imgs[0].src=f[1];imgs[1].src=f[4];});};var WATCH={on:0,raf:0,last:[],t:0};function unitFigs(){var sc=document.getElementById('screen');if(!sc)return[];return Array.prototype.slice.call(sc.querySelectorAll('.btl2 .bunits .unit'));}
 function figImg(u){return u.querySelector('img.fig');}
-function watchTick(){if(WATCH.on&&(!UI||UI.view!=='battle'))stopWatch();if(!WATCH.on)return;var list=unitFigs();var now=performance.now();list.forEach(function(u){var im=figImg(u);if(!im)return;var key=(u.style.left||'')+'|'+(u.style.bottom||'');if(u.__v35key!==key){u.__v35key=key;u.__v35walkUntil=now+300;if(!u.__v35src){u.__v35src=im.getAttribute('src');u.__v35f=framesOf(u.__v35src);u.__v35i=0;}}
+function watchTick(){if(WATCH.on&&(!UI||UI.view!=='battle'))stopWatch();if(!WATCH.on)return;var now=performance.now();if(now-(WATCH.t0||0)<32){WATCH.raf=requestAnimationFrame(watchTick);return;}
+WATCH.t0=now;var list=unitFigs();list.forEach(function(u){var im=figImg(u);if(!im)return;var key=(u.style.left||'')+'|'+(u.style.bottom||'');if(u.__v35key!==key){u.__v35key=key;u.__v35walkUntil=now+300;if(!u.__v35src){u.__v35src=im.getAttribute('src');u.__v35f=framesOf(u.__v35src);u.__v35i=0;}}
 if(u.__v35walkUntil&&now<u.__v35walkUntil){if(!u.__v35f){u.__v35f=framesOf(u.__v35src);}
 if(u.__v35f&&now-(u.__v35ft||0)>42){u.__v35ft=now;u.__v35i=(u.__v35i+1)%NF;im.setAttribute('src',u.__v35f[u.__v35i]);u.__v35frames=(u.__v35frames||0)+1;}
 u.__v35walk=1;}else if(u.__v35walk){u.__v35walk=0;if(u.__v35src&&im.getAttribute('src')!==u.__v35src)im.setAttribute('src',u.__v35src);}});WATCH.raf=requestAnimationFrame(watchTick);}
@@ -7854,7 +7855,7 @@ gold(-p);G.trade.stock[good]=(G.trade.stock[good]||0)+1;toast(eul(ITEMS[good].na
 if(window.ACT&&ACT.landSell&&!ACT.landSell.__v35){ACT.landSell=function(good){try{landInit();}catch(e){return;}
 if(!(G.trade.stock[good]>0)){toast('팔 물건이 없다');return;}
 var p=priceAt(G.place,good,true);G.trade.stock[good]--;if(G.trade.stock[good]<=0)delete G.trade.stock[good];gold(p);G.trade.credit=cl((G.trade.credit||0)+1,0,100);toast(eul(ITEMS[good].name)+' '+p+'금화에 팔았다');render();};ACT.landSell.__v35=1;}
-function claimCost(){return 200+mine().length*120;}
+function claimCost(){return 120+mine().length*100;}
 ACT.v35Claim=function(cityId){var c=cityId?cityOf(cityId):cityHere();if(!c){toast('맡을 땅을 찾지 못했다');return;}
 var s=S();if(s.towns[c.id]&&s.towns[c.id].own){toast('이미 다스리는 땅이다');return;}
 var cost=claimCost();if(G.gold<cost){toast('금화 '+cost+'이 필요하다 · 땅을 맡으려면 값과 사람이 있어야 한다');return;}
