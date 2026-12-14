@@ -462,7 +462,7 @@
         c.moveTo(Wp.x, Wp.y - hgt); c.lineTo(Np.x, Np.y - hgt);
         c.lineTo(Ep.x, Ep.y - hgt); c.lineTo(Sp.x, Sp.y - hgt);
         c.closePath();
-        c.fillStyle = gate ? '#4a3319' : '#6e695c';
+        c.fillStyle = gate ? '#4a3319' : '#5c574c';
         c.fill();
         c.strokeStyle = 'rgba(14,11,8,.7)'; c.lineWidth = 1; c.stroke();
         /* 성가퀴: 앞면 위에 두 개 */
@@ -476,7 +476,7 @@
             c.moveTo(x0, y0); c.lineTo(x1, y1);
             c.lineTo(x1, y1 - mh); c.lineTo(x0, y0 - mh);
             c.closePath();
-            c.fillStyle = '#726c5e'; c.fill();
+            c.fillStyle = '#6b6558'; c.fill();
             c.strokeStyle = 'rgba(14,11,8,.65)'; c.lineWidth = .9; c.stroke();
             /* 위쪽 면 */
             c.beginPath();
@@ -484,7 +484,7 @@
             c.lineTo(x1 + (Np.x - Wp.x) * .3, y1 - mh - (Np.y - Wp.y) * .3);
             c.lineTo(x0 + (Np.x - Wp.x) * .3, y0 - mh - (Np.y - Wp.y) * .3);
             c.closePath();
-            c.fillStyle = '#847e6f'; c.fill();
+            c.fillStyle = '#726c5f'; c.fill();
             c.strokeStyle = 'rgba(14,11,8,.6)'; c.lineWidth = .9; c.stroke();
           }
         }

@@ -3236,8 +3236,8 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 .v37esc button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;
   border:1px solid #4a3a26;background:#1b1510;color:#eadcc0;border-radius:7px;padding:8px 9px}
 .v37esc button.on{border-color:#8a6a2a;background:#241b10;box-shadow:0 0 0 1px rgba(216,180,90,.25) inset}
-.v37esc button b{font-size:12.5px;color:#f5e6c6}
-.v37esc button span{font-size:11px;color:#a89a82}
+.v37esc button b{font-size:12.5px;color:#f5e6c6;white-space:nowrap}
+.v37esc button span{font-size:11px;color:#a89a82;flex:1;line-height:1.25}
 .v37esc button em{font-style:normal;font-size:11px;color:#d8b45a;white-space:nowrap}
 .v37smp{border:1px solid #5a2d22;background:#191110;border-radius:7px;padding:9px;margin-top:8px}
 .v37smp h4{margin:0 0 4px;font-size:13px;color:#e8b49a}
