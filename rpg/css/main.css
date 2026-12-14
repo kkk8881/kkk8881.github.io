@@ -3381,3 +3381,7 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 .v39eng{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .v39eng button{flex:1 1 30%;min-width:88px;font-size:10px}
 .v39engmark{font-size:10px;color:#f0c090;border:1px solid rgba(212,140,80,.5);border-radius:2px;padding:0 5px;background:rgba(60,30,12,.7)}
+
+/* 항구가 어느 땅인지 (밀수 줄·준비 창) */
+.v38smrow .v39terr,.v38kd .v39terr{display:block;text-decoration:none;font-size:10px;color:#8a7350;
+  margin-top:2px;line-height:1.35;letter-spacing:.2px}
