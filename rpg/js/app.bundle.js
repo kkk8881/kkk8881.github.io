@@ -7762,7 +7762,7 @@ return variant(base);}}catch(e){}
 return base;};window.heroFigUrl.__v35=1;}
 function fitImg(im){if(!im)return;im.style.width='auto';im.style.height='auto';im.style.maxHeight='52vh';im.style.maxWidth='100%';im.style.objectFit='contain';im.style.margin='0 auto';}
 var LK5=window.VIEWS&&VIEWS.look;if(LK5&&!LK5.__v35){VIEWS.look=function(sc){var r=LK5.apply(this,arguments);try{if(G&&!G.monster){var art=sc.querySelector('.heroart img');var u=window.heroFigUrl?heroFigUrl():'';if(art&&u){art.src=u;fitImg(art);}
-var note=sc.querySelector('.v35looknote');if(!note){var host=sc.querySelector('.lkwrap');if(host){var d=document.createElement('div');d.className='small v35looknote';d.innerHTML='붓그림 위에 <b>빛깔만</b> 얹는다 · 옷·머리·망토의 색조가 그림의 붓터치를 따라 바뀌고, 방패와 검은 붓그림 소품을 그대로 든다.';host.appendChild(d);}}}}catch(e){}
+var note=sc.querySelector('.v35looknote');if(!note){var host=sc.querySelector('.lkwrap');if(host){var d=document.createElement('div');d.className='small v35looknote';d.innerHTML='붓그림 위에 <b>빛깔만</b> 얹는다 · 방패·검은 붓그림 소품 그대로';host.appendChild(d);}}}}catch(e){}
 return r;};VIEWS.look.__v35=1;}
 var HR5=window.VIEWS&&VIEWS.hero;if(HR5&&!HR5.__v35){VIEWS.hero=function(sc){var r=HR5.apply(this,arguments);try{fitImg(sc.querySelector('.heroart img'));}catch(e){}return r;};VIEWS.hero.__v35=1;}
 V35.figSrc=function(){try{return window.heroFigUrl?heroFigUrl():'';}catch(e){return'';}};V35.lookFacts=function(){var L=lookNow(),ch=changed(L);var u='';try{u=window.heroFigUrl?heroFigUrl():'';}catch(e){}

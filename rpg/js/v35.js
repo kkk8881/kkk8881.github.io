@@ -305,7 +305,7 @@
             if (host) {
               var d = document.createElement('div');
               d.className = 'small v35looknote';
-              d.innerHTML = '붓그림 위에 <b>빛깔만</b> 얹는다 · 옷·머리·망토의 색조가 그림의 붓터치를 따라 바뀌고, 방패와 검은 붓그림 소품을 그대로 든다.';
+              d.innerHTML = '붓그림 위에 <b>빛깔만</b> 얹는다 · 방패·검은 붓그림 소품 그대로';
               host.appendChild(d);
             }
           }
