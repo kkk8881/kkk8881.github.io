@@ -375,6 +375,7 @@ function newDay() {
   if (window.serfDay) serfDay();
   if (window.wbDay) { var wl = wbDay(); if (wl.length) toast(wl[0]); }
   if (window.tkDay) tkDay();
+  if (window.v35Day) v35Day();   /* v35: 영지의 하루 (내정·세수·판도) */
   if (window.tkTalentBetray) { var tb = tkTalentBetray(); if (tb.length) toast(tb[0] + '이(가) 적에게 갔다'); }
   if (window.prisonLaborDay) prisonLaborDay();
   if (window.mineDay) mineDay();

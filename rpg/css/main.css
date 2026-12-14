@@ -3041,3 +3041,84 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 /* 전투 위 부상·닳음 표식 */
 .btl2 .tacstat .v34chip.hurt{background:rgba(120,32,22,.9);border-color:rgba(230,120,90,.6);color:#ffd9cd}
 .btl2 .tacstat .v34chip.worn{background:rgba(96,72,20,.9);border-color:rgba(214,180,96,.55);color:#ffe9bd}
+
+/* ── v35: 꾸미기 붓그림 · 전장 걷기 · 상태 칩 · 영지 다스리기 ── */
+
+/* 꾸미기 화면 안내 */
+.v35looknote{margin-top:8px;padding:7px 9px;border:1px solid rgba(150,120,90,.28);border-radius:6px;
+  background:rgba(26,21,16,.6);line-height:1.5}
+.v35looknote b{color:#f0d9a8}
+
+/* 전장 아래 상태 칩: 한 줄에 겹치지 않게, 넘치면 위로 쌓이게 */
+.btl2 .tacstat{left:7px;right:7px;bottom:5px;display:flex;flex-wrap:wrap;gap:4px 5px;
+  align-items:flex-end;align-content:flex-end;justify-content:flex-start;max-height:44px;overflow:visible}
+.btl2 .tacstat > i{flex:0 0 auto;white-space:nowrap;box-sizing:border-box;
+  font-style:normal;font-size:9.5px;line-height:1.25;padding:1px 6px;border-radius:2px;
+  background:rgba(12,9,7,.78);border:1px solid #4a3a26;color:#b9a482;letter-spacing:.2px}
+.btl2 .tacstat > i.v34chip{font-size:9.5px;padding:1px 6px}
+.btl2 .tacstat > i.hint{flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#9a8664;background:rgba(10,8,6,.55)}
+@media (min-width:1000px){
+  .btl2 .tacstat > i{font-size:10.5px}
+  .btl2 .tacstat{gap:5px 7px}
+}
+
+/* ── 영지 다스리기 ─────────────────────────────── */
+.v35head{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.v35head h2{font-size:20px;color:var(--gold3);margin:0}
+.v35sum{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+.v35sum div{background:rgba(26,21,16,.72);border:1px solid rgba(150,120,90,.26);border-radius:6px;
+  padding:5px 6px;text-align:center;line-height:1.3}
+.v35sum b{display:block;font-size:15px;color:#f2dfb4}
+.v35sum span{font-size:9.5px;color:#a99575}
+.v35towns{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;margin-top:6px}
+.v35towns button{flex:0 0 auto}
+.v35g{display:grid;grid-template-columns:52px 1fr 34px;gap:6px;align-items:center;margin-top:5px}
+.v35g span{font-size:11.5px;color:#c9b79a}
+.v35g b{font-size:11.5px;color:#f0dcae;text-align:right}
+.v35bar{position:relative;height:9px;border-radius:5px;background:#241a13;border:1px solid rgba(160,130,96,.38);overflow:hidden}
+.v35bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#7a6228,#d8b054)}
+.v35bar.order i{background:linear-gradient(90deg,#2f5a62,#6fbcc4)}
+.v35bar.farm i{background:linear-gradient(90deg,#3a5a28,#8fca6a)}
+.v35bar.trade i{background:linear-gradient(90deg,#5a3a62,#c49ad8)}
+.v35bar.wall i{background:linear-gradient(90deg,#5a4a3a,#c2ad8e)}
+.v35act{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.v35act .btn{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15;padding:4px 6px}
+.v35act .btn b{font-size:12.5px;font-weight:600}
+.v35act .btn span{font-size:9.5px;color:#bfae90}
+.v35act .btn.gold span{color:#3a2d16}
+.v35log{margin-top:8px}
+.v35log .row{border-top:1px solid rgba(150,120,90,.18);padding-top:4px;margin-top:4px;font-size:11.5px;color:#c2b193;line-height:1.45}
+.v35log .row:first-child{border-top:0;padding-top:0;margin-top:0}
+.v35log .row b{color:#f0dcae;font-weight:600}
+.v35off{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:4px}
+.v35off .btn.sm{min-height:32px;padding:2px 8px;font-size:11.5px}
+.v35loy{display:inline-block;width:56px;height:6px;border-radius:3px;background:#241a13;border:1px solid rgba(160,130,96,.34);vertical-align:middle;overflow:hidden}
+.v35loy i{display:block;height:100%;background:linear-gradient(90deg,#8a6a2e,#d8b054)}
+.v35loy.low i{background:linear-gradient(90deg,#7a2a1e,#d46a4a)}
+.v35mkt{background:rgba(30,24,18,.66);border:1px solid rgba(150,120,90,.24);border-radius:6px;padding:7px 8px;margin-top:8px}
+.v35mkt b{color:#f2dfb4}
+.v35tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:9px;border:1px solid rgba(180,150,110,.4);
+  color:#e7d6b2;background:rgba(40,32,24,.8);margin:2px 3px 0 0}
+.v35tag.ok{color:#d6f0c6;border-color:rgba(130,190,120,.5);background:rgba(30,52,26,.8)}
+.v35tag.hot{color:#ffd2c2;border-color:rgba(220,120,90,.55);background:rgba(70,24,16,.85)}
+.v35tag.off{color:#b7a892;border-color:rgba(150,130,110,.34);background:rgba(30,26,22,.8)}
+.v35court{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}
+.v35card{background:rgba(26,21,16,.72);border:1px solid rgba(150,120,90,.26);border-radius:8px;padding:8px 9px}
+.v35card .nm{display:flex;justify-content:space-between;gap:6px 10px;align-items:baseline;flex-wrap:wrap}
+.v35card .nm b{font-size:14px;color:#f4e6c8}
+.v35card .st{font-size:10.5px;color:#b8a888}
+.v35tabs{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;margin-top:8px}
+.v35tabs button{flex:0 0 auto;min-height:34px}
+.v35gang{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+.v35gang div{background:rgba(30,24,18,.7);border:1px solid rgba(150,120,90,.24);border-radius:6px;padding:5px;text-align:center}
+.v35gang b{display:block;font-size:15px;color:#f2dfb4}
+.v35gang span{font-size:9.5px;color:#a99575}
+
+/* 넓은 화면에서는 카드를 두 줄로 */
+.v35grid{display:grid;grid-template-columns:1fr;gap:6px}
+@media (min-width:1000px){
+  .v35grid{grid-template-columns:1fr 1fr}
+  .v35act{grid-template-columns:repeat(4,1fr)}
+  .v35sum{grid-template-columns:repeat(3,minmax(0,1fr));max-width:560px}
+  .v35card .nm b{font-size:15px}
+}
