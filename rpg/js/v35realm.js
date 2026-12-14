@@ -118,16 +118,54 @@
     return out;
   }
   function offAt(id) { var r = offRec(id); return r && r.mine ? r : null; }
+  /* ── 장수 특기(v36): 사람마다 살아 있는 재주 ───────────────
+     직업(역할)에 따라 내정·군사·계략·세입·성벽·민심에 실제로 붙는다. */
+  var TRAIT = {
+    '검객': { n: '검술', war: 2.4, order: .4, desc: '앞에 서서 병을 이끈다 · 전력이 오른다' },
+    '약초꾼': { n: '약초 다루기', order: 1.2, mood: .5, desc: '다친 이를 돌보고 치안을 살핀다' },
+    '밀수업자': { n: '밀수 길', trade: 1.4, money: .6, desc: '값과 길을 안다 · 상업과 세입이 오른다' },
+    '사제': { n: '설법', mood: 1.4, order: .9, desc: '사람의 마음을 다독인다 · 민심이 오른다' },
+    '대장장이': { n: '병기 벼림', war: 1.4, wall: 1.1, desc: '병기를 벼려 전력과 성벽을 올린다' },
+    '비술사': { n: '계략', mou: 1.6, desc: '계략이 잘 통한다' },
+    '정보상': { n: '첩보', mou: 1.2, order: .8, desc: '소문을 모아 계략과 치안을 돕는다' },
+    '상단 주인': { n: '상술', trade: 1.8, money: 1, desc: '장을 키운다 · 상업과 세입이 크게 오른다' },
+    '항만 두목': { n: '뱃길', trade: 1.5, money: .8, desc: '배와 길을 쥔다 · 교역이 늘어난다' },
+    '어부 대표': { n: '물때', farm: 1.4, desc: '물과 때를 읽는다 · 농업이 오른다' },
+    '성주': { n: '수성', wall: 1.8, war: .8, desc: '성을 지키는 데 익숙하다 · 성벽과 전력이 오른다' },
+    '항만장': { n: '부두', trade: 1.3, desc: '부두를 맡아 교역을 늘린다' },
+    '사서': { n: '기록', farm: .8, mou: .7, desc: '장부와 기록을 맡는다' },
+    '목수': { n: '성벽 짓기', wall: 1.6, desc: '성을 세우고 고친다' },
+    '연금술사': { n: '화약', war: 1, mou: .6, desc: '병기와 화약을 만든다' },
+    '요리사': { n: '배급', mood: 1.2, order: .7, desc: '사람을 먹여 민심과 치안을 지킨다' },
+    '등대지기': { n: '길잡이', order: 1.1, trade: .6, desc: '밤길을 밝힌다 · 치안이 오른다' },
+    '사절': { n: '말솜씨', mou: .8, money: .5, desc: '사신 일에 능하다' },
+    '뗏목 두목': { n: '늪길', trade: .9, farm: .6, desc: '물길을 안다' },
+    '해적 두목': { n: '약탈', war: 1.3, trade: .5, desc: '싸움과 장물에 능하다' },
+    '순례자 대표': { n: '신앙', mood: 1.4, desc: '신전의 뜻을 전해 민심을 모은다' },
+    '학자': { n: '학식', mou: 1, farm: .5, desc: '옛 글과 셈을 안다' },
+    '폐허 마을 대표': { n: '재건', farm: .8, wall: .7, desc: '무너진 땅을 다시 세운다' }
+  };
+  function traitOf(id) {
+    var o = officer(id);
+    return (o && TRAIT[o.role]) || { n: '', war: 0, trade: 0, farm: 0, money: 0, wall: 0, order: 0, mood: 0, mou: 0, desc: '' };
+  }
+  function tOf(rec) { return traitOf(rec); }
   function offScore(rec, kind) {
     var r = rec ? offRec(rec) : null;
     if (!r || !r.mine) return 0;
     var o = officer(rec); if (!o) return 0;
-    return kind === 'gov' ? Math.round((o.jeong + o.inang) / 2) : kind === 'war' ? Math.round((o.ji + o.wu) / 2) : kind === 'mou' ? o.mou : 0;
+    var t = TRAIT[o.role] || {};
+    if (kind === 'gov') return Math.round((o.jeong + o.inang) / 2 + (t.order || 0) * 1.2);
+    if (kind === 'war') return Math.round((o.ji + o.wu) / 2 + (t.war || 0) * 1.5);
+    if (kind === 'mou') return Math.round(o.mou + (t.mou || 0) * 1.5);
+    return 0;
   }
   function prosperity(rec) {
     if (!rec) return 50;
     var p = rec.order * .34 + rec.farm * .34 + rec.trade * .32;
     p += offScore(rec.gov, 'gov') * .35;
+    var t = tOf(rec.gov);
+    p += (t.trade || 0) * 1.4 + (t.farm || 0) * .8 + (t.mood || 0) * .6;
     return cl(Math.round(p), 0, 100);
   }
   function townPower(rec) {
@@ -137,12 +175,13 @@
     var p = (t.foot || 0) * 10 + (t.bow || 0) * 12 + (t.horse || 0) * 18;
     p *= 1 + (rec.train || 0) * .028;
     p *= 1 + offScore(rec.war, 'war') * .02;
+    p *= 1 + (tOf(rec.war).war || 0) * .03;
     p += men * .4;
     return Math.round(p);
   }
   function capOf(rec) {
     if (!rec) return 0;
-    return Math.round(30 + rec.wall * 1.4 + offScore(rec.war, 'war') * 3);
+    return Math.round(30 + rec.wall * 1.4 + offScore(rec.war, 'war') * 3 + (tOf(rec.war).wall || 0) * 2);
   }
   function menOf(rec) { var t = rec && rec.troops || {}; return (t.foot || 0) + (t.bow || 0) + (t.horse || 0); }
   /* 하루에 들어오는 세수 (보이는 값과 실제로 들어오는 값이 같게) */
@@ -151,7 +190,7 @@
     var c = cityOf(rec.id) || { pop: 100 };
     var g = offScore(rec.gov, 'gov');
     var pop = Math.max(40, c.pop || 100);
-    return Math.round(pop * .012 * (1 + rec.trade / 120) * (1 + rec.tax * .28) + g * .8);
+    return Math.round(pop * .012 * (1 + rec.trade / 120) * (1 + rec.tax * .28) + g * .8 + (tOf(rec.gov).money || 0) * 4);
   }
 
   /* ── 세력 ──────────────────────────────────────── */
@@ -166,16 +205,36 @@
   }
   function pact(id) {
     var s = S(); if (!s) return { rel: '평화', trust: 40 };
-    if (!s.pact[id]) s.pact[id] = { rel: '평화', trust: 40, since: 0 };
-    return s.pact[id];
+    if (!s.pact[id]) s.pact[id] = { rel: '평화', trust: 40, since: 0, allyUntil: 0, truceUntil: 0, tributeUntil: 0 };
+    var p = s.pact[id];
+    if (p.allyUntil == null) p.allyUntil = 0;
+    if (p.truceUntil == null) p.truceUntil = 0;
+    if (p.tributeUntil == null) p.tributeUntil = 0;
+    return p;
   }
   function relationOf(id) {
     var f = facts()[id] || {};
     var p = pact(id);
     if (f.war || p.rel === '전쟁') return '전쟁';
-    if (f.ally || p.rel === '동맹') return '동맹';
-    if (p.rel === '불가침') return '불가침';
+    if (p.rel === '동맹') {
+      if (p.allyUntil && G.day > p.allyUntil) { p.rel = '평화'; f.ally = 0; return '평화'; }
+      return '동맹';
+    }
+    if (f.ally) return '동맹';
+    if (p.rel === '불가침') {
+      if (p.truceUntil && G.day > p.truceUntil) { p.rel = '평화'; return '평화'; }
+      return '불가침';
+    }
     return '평화';
+  }
+  function untilTxt(p) {
+    var out = [];
+    if (p.rel === '동맹' && p.allyUntil) out.push('동맹 ' + Math.max(0, p.allyUntil - G.day) + '일 남음');
+    if (p.rel === '불가침' && p.truceUntil) out.push('불가침 ' + Math.max(0, p.truceUntil - G.day) + '일 남음');
+    if (p.rel === '동맹' && !p.allyUntil) out.push('동맹 · 기한 없음');
+    if (p.rel === '불가침' && !p.truceUntil) out.push('불가침 · 기한 없음');
+    if (p.tributeUntil && p.tributeUntil >= G.day) out.push('조공 ' + (p.tributeUntil - G.day) + '일 남음');
+    return out.join(' · ');
   }
   function relTag(rel) {
     if (rel === '전쟁') return '<span class="v35tag hot">전쟁 중</span>';
@@ -332,7 +391,7 @@
   ACT.v35Patrol = function () {
     work('순찰을 돌았다', 20, 2, function (rec) {
       var g = offScore(rec.gov, 'gov');
-      rec.order = cl(rec.order + 8 + Math.round(g / 4), 0, 100);
+      rec.order = cl(rec.order + 8 + Math.round(g / 4) + Math.round((tOf(rec.gov).order || 0) * 2), 0, 100);
       rec.mood = cl(rec.mood + 1, 0, 100);
       return '치안 ' + n1(rec.order);
     });
@@ -340,20 +399,20 @@
   ACT.v35Farm = function () {
     work('농지를 열었다', 30, 3, function (rec) {
       var g = offScore(rec.gov, 'gov');
-      rec.farm = cl(rec.farm + 7 + Math.round(g / 5), 0, 100);
+      rec.farm = cl(rec.farm + 7 + Math.round(g / 5) + Math.round((tOf(rec.gov).farm || 0) * 2), 0, 100);
       return '농업 ' + n1(rec.farm);
     });
   };
   ACT.v35Market = function () {
     work('장을 열었다', 40, 2, function (rec) {
       var g = offScore(rec.gov, 'gov');
-      rec.trade = cl(rec.trade + 7 + Math.round(g / 5), 0, 100);
+      rec.trade = cl(rec.trade + 7 + Math.round(g / 5) + Math.round((tOf(rec.gov).trade || 0) * 2), 0, 100);
       return '상업 ' + n1(rec.trade);
     });
   };
   ACT.v35Wall = function () {
     work('성벽을 보수했다', 50, 3, function (rec) {
-      rec.wall = cl(rec.wall + 6 + Math.round(offScore(rec.gov, 'gov') / 6), 0, 100);
+      rec.wall = cl(rec.wall + 6 + Math.round(offScore(rec.gov, 'gov') / 6) + Math.round((tOf(rec.gov).wall || 0) * 2), 0, 100);
       return '성벽 ' + n1(rec.wall);
     });
   };
@@ -455,7 +514,10 @@
     var rec = s.towns[city.id];
     var f = facts()[townFacId(city.id)] || { power: 100 };
     var wall = rec ? rec.wall : (10 + (city.size || 1) * 8);
-    return Math.round(30 + wall * 1.5 + (f.power || 100) * 2.2 + (city.size || 1) * 18);
+    /* v36: 수비대가 부상으로 누워 있으면 그 성의 방어가 낮아진다 */
+    var hurt = 0;
+    if (s.foeHurt && s.foeHurt[city.id] && s.foeHurt[city.id] > G.day) hurt = 24;
+    return Math.max(20, Math.round(30 + wall * 1.5 + (f.power || 100) * 2.2 + (city.size || 1) * 18 - hurt));
   }
   ACT.v35Sortie = function (cid) {
     var rec = cur(); if (!rec) { toast('다스리는 땅이 없다'); return; }
@@ -519,7 +581,11 @@
     if (!best) { try { best = 4; } catch (e) { } }
     return best;
   }
-  function stratChance() { return cl(.42 + mouBest() * .045, .2, .93); }
+  function stratChance() {
+    var mt = 0;
+    mineOfficers().forEach(function (x) { if (x.rec.post === 'mou') mt = Math.max(mt, (TRAIT[x.o.role] || {}).mou || 0); });
+    return cl(.42 + mouBest() * .045 + mt * .025, .2, .95);
+  }
   ACT.v35Strat = function (kind, fid) {
     var rec = cur(); if (!rec) { toast('다스리는 땅이 없다'); return; }
     var cost = { spy: 60, rumor: 40, ambush: 50, supply: 70 }[kind];
@@ -601,19 +667,23 @@
     } else if (act === 'ally') {
       if ((p.trust || 40) < 35) { toast('신뢰가 낮아 거절당했다 · 사신을 먼저 보내라'); render(); return; }
       p.rel = '동맹'; fs.ally = 1; fs.war = 0; p.trust = cl((p.trust || 40) + 10, 0, 100);
-      log(gwa(f.name) + ' 동맹을 맺었다');
-      toast(gwa(f.name) + ' 동맹 · 서로 치지 않는다');
+      p.allyUntil = G.day + 30; p.truceUntil = 0;
+      log(gwa(f.name) + ' 30일 동맹을 맺었다');
+      toast(gwa(f.name) + ' 동맹 · 30일 동안 서로 치지 않는다');
     } else if (act === 'truce') {
       if ((p.trust || 40) < 25) { toast('신뢰가 낮아 거절당했다'); render(); return; }
       p.rel = '불가침'; fs.war = 0; fs.ally = 0; p.trust = cl((p.trust || 40) + 6, 0, 100);
-      log(gwa(f.name) + ' 불가침을 맺었다');
-      toast(gwa(f.name) + ' 불가침 · 싸우지 않는다');
+      p.truceUntil = G.day + 20;
+      log(gwa(f.name) + ' 20일 불가침을 맺었다');
+      toast(gwa(f.name) + ' 불가침 · 20일 동안 싸우지 않는다');
     } else if (act === 'tribute') {
       p.trust = cl((p.trust || 40) + 12, 0, 100); fs.power = cl((fs.power || 100) + 3, 10, 200);
-      log(f.name + '에 조공을 바쳤다 · 신뢰 ' + p.trust);
-      toast('조공을 바쳤다 · 신뢰 ' + p.trust);
+      p.tributeUntil = G.day + 30;
+      log(f.name + '에 조공을 바쳤다 · 30일 신뢰 ' + p.trust);
+      toast('조공을 바쳤다 · 30일 신뢰 ' + p.trust);
     } else if (act === 'war') {
       p.rel = '전쟁'; fs.war = 1; fs.ally = 0; p.trust = cl((p.trust || 40) - 25, 0, 100);
+      p.allyUntil = 0; p.truceUntil = 0;
       G.flags['v35war'] = 1;
       log(f.name + '에 선전포고했다 · 세력 판도가 흔들린다');
       toast(f.name + '에 선전포고 · 이제 그 성을 칠 수 있다');
@@ -693,6 +763,20 @@
         }
       }
     }
+    /* 외교 기한(v36): 동맹·불가침·조공이 날이 지나면 풀린다 */
+    factionList().forEach(function (f) {
+      var p = s.pact[f.id]; if (!p) return;
+      if (p.rel === '동맹' && p.allyUntil && G.day > p.allyUntil) {
+        p.rel = '평화'; p.allyUntil = 0;
+        if (fs[f.id]) fs[f.id].ally = 0;
+        lines.push(gwa(f.name) + ' 동맹 기한이 다해 풀렸다');
+      }
+      if (p.rel === '불가침' && p.truceUntil && G.day > p.truceUntil) {
+        p.rel = '평화'; p.truceUntil = 0;
+        lines.push(gwa(f.name) + ' 불가침 기한이 다해 풀렸다');
+      }
+      if (p.tributeUntil && G.day > p.tributeUntil) { p.tributeUntil = 0; }
+    });
     /* 매복은 날이 지나면 풀린다 */
     if (s.ambush && s.ambush < G.day) s.ambush = 0;
     /* 유언비어도 풀린다 */
@@ -708,7 +792,7 @@
     return '<span class="v35bar ' + (cls || '') + '"><i style="width:' + cl(v, 0, 100) + '%"></i></span>';
   }
   function tabRow(T) {
-    return '<div class="v35tabs">' + ['내정', '인사', '군사', '계략', '외교'].map(function (t) {
+    return '<div class="v35tabs">' + ['내정', '인사', '군사', '계략', '외교', '판도'].map(function (t) {
       return '<button class="pill ' + (T === t ? 'gold' : '') + '" onclick="UI.v35Tab=\'' + t + '\';render()">' + t + '</button>';
     }).join('') + '</div>';
   }
@@ -725,7 +809,7 @@
     var c = cityHere();
     var cost = claimCost();
     return '<div class="v35card"><div class="nm"><b>아직 다스리는 땅이 없다</b><span class="st">' + es(regName(G.place)) + '</span></div>' +
-      '<div class="small mt6">' + (c ? es(c.name) + ' · ' + es(regName(c.region)) + eul('') : '이 땅') + ' 맡으면 내정·인사·군사·계략·외교를 펼 수 있다.</div>' +
+      '<div class="small mt6">' + (c ? es(c.name) + ' · ' + es(regName(c.region)) + eul('') : '이 땅') + ' 맡으면 내정·인사·군사·계략·외교·판도를 펼 수 있다.</div>' +
       '<div class="small">값 · 금화 ' + cost + ' (' + (G.gold >= cost ? '지금 낼 수 있다' : '모자란다') + ')</div>' +
       '<button class="btn gold wide mt8" onclick="A(\'v35Claim\')">이 땅을 맡는다</button></div>';
   }
@@ -763,7 +847,8 @@
     var postName = { gov: '내정관', war: '군사관', mou: '모사' }[post] || '쉼';
     return '<div class="v35card"><div class="nm"><b>' + es(o.o.name) + '</b><span class="st">' + esc(o.o.role || '') + ' · ' + postName +
       (r.town ? ' · ' + es((cityOf(r.town) || {}).name || '') : '') + '</span></div>' +
-      '<div class="small">무예 ' + o.o.wu + ' · 지휘 ' + o.o.ji + ' · 지모 ' + o.o.mou + ' · 정치 ' + o.o.jeong + ' · 인망 ' + o.o.inang + '</div>' +
+      '<div class="small">무력 ' + o.o.wu + ' · 지휘 ' + o.o.ji + ' · 지모 ' + o.o.mou + ' · 정치 ' + o.o.jeong + ' · 인망 ' + o.o.inang + '</div>' +
+      (function () { var t = TRAIT[o.o.role] || null; return t ? '<div class="small v35trait">특기 · <b>' + es(t.n) + '</b> · ' + es(t.desc) + '</div>' : ''; })() +
       '<div class="small">충성 ' + Math.round(r.loyalty || 50) + ' <span class="v35loy' + ((r.loyalty || 50) < 30 ? ' low' : '') + '"><i style="width:' + cl(r.loyalty || 50, 0, 100) + '%"></i></span> · ' + es(o.o.person || '') + '</div>' +
       '<div class="v35off">' +
       '<button class="btn sm ' + (post === 'gov' ? 'gold' : '') + '" onclick="A(\'v35Post\',\'' + o.id + '\',\'gov\')">내정관</button>' +
@@ -792,7 +877,10 @@
     h += mo.length ? '<div class="v35grid">' + mo.map(offLine).join('') + '</div>' : '<div class="small">아직 내 사람이 없다 · 아래에서 등용하라</div>';
     h += '<div class="sechead mt8"><span>등용할 사람</span></div>';
     h += '<div class="v35grid">' + others.slice(0, 6).map(function (x) {
+      var tx = TRAIT[x.o.role] || null;
       return '<div class="v35card"><div class="nm"><b>' + es(x.o.name) + '</b><span class="st">' + esc(x.o.role || '') + '</span></div>' +
+        '<div class="small">무력 ' + x.o.wu + ' · 지휘 ' + x.o.ji + ' · 지모 ' + x.o.mou + ' · 정치 ' + x.o.jeong + '</div>' +
+        (tx ? '<div class="small v35trait">특기 · <b>' + es(tx.n) + '</b> · ' + es(tx.desc) + '</div>' : '') +
         '<div class="small">' + es(x.o.desc || '') + '</div>' +
         '<div class="v35off"><button class="btn sm" onclick="A(\'v35Recruit\',\'' + x.id + '\',\'talk\')">설득</button>' +
         '<button class="btn sm gold" onclick="A(\'v35Recruit\',\'' + x.id + '\',\'gift\')">예물 (120)</button>' +
@@ -851,8 +939,10 @@
       var p = pact(f.id);
       var rel = relationOf(f.id);
       var cities = (fs.cities || []).length;
+      var ut = untilTxt(p);
       return '<div class="v35card"><div class="nm"><b>' + es(f.name) + '</b><span class="st">' + relTag(rel) + '</span></div>' +
         '<div class="small">힘 ' + Math.round(fs.power || 100) + ' · 신뢰 ' + Math.round(p.trust || 40) + ' · 성 ' + cities + '곳</div>' +
+        (ut ? '<div class="small v35until">' + es(ut) + '</div>' : '') +
         '<div class="v35off">' +
         '<button class="btn sm" onclick="A(\'v35Diplo\',\'' + f.id + '\',\'envoy\')">사신 (40)</button>' +
         '<button class="btn sm" onclick="A(\'v35Diplo\',\'' + f.id + '\',\'ally\')">동맹 (150)</button>' +
@@ -876,7 +966,7 @@
     factionList().forEach(function (f) { if (relationOf(f.id) === '전쟁') wars++; });
     var h = '<div class="pad"><div class="v35head"><h2>영지 다스리기</h2>' +
       '<span class="pill ' + (l.length ? 'gold' : 'hot') + '">다스리는 땅 ' + l.length + '곳</span></div>' +
-      '<div class="small">내정·인사·군사·계략·외교로 땅과 세력을 움직인다. 하루가 지나면 판도와 번영이 실제로 바뀐다.</div>' +
+      '<div class="small">내정·인사·군사·계략·외교·판도로 땅과 세력을 움직인다. 하루가 지나면 판도와 번영이 실제로 바뀐다.</div>' +
       '<div class="v35sum"><div><b>' + income + '</b><span>하루 세입</span></div><div><b>' + men + '</b><span>병력</span></div><div><b>' + wars + '</b><span>전쟁 중</span></div></div>';
     h += townRow();
     if (!l.length) {
@@ -893,11 +983,14 @@
     else if (T === '인사') h += bodyInsah();
     else if (T === '군사') h += bodyGunsa(rec);
     else if (T === '계략') h += bodyGyeryak(rec);
+    else if (T === '판도') h += (window.V36 && V36.mapBody) ? V36.mapBody() : bodyOegyo();
     else h += bodyOegyo();
-    /* 내 땅 바꾸기 */
-    h += '<div class="sechead mt10"><span>다른 땅 맡기</span></div>' +
-      '<div class="v35card"><div class="small">' + es(regName(G.place)) + '의 ' + (function () { var cn = (cityHere() || {}).name || '성'; return eul(es(cn)); })() + ' 맡으려면 금화 ' + claimCost() + '이 든다.</div>' +
-      '<button class="btn sm wide mt6" onclick="A(\'v35Claim\')">이 땅을 맡는다</button></div>';
+    /* 내 땅 바꾸기 (v36: 길이 닿은 성 목록이 이 자리를 맡는다) */
+    if (!window.V36) {
+      h += '<div class="sechead mt10"><span>다른 땅 맡기</span></div>' +
+        '<div class="v35card"><div class="small">' + es(regName(G.place)) + '의 ' + (function () { var cn = (cityHere() || {}).name || '성'; return eul(es(cn)); })() + ' 맡으려면 금화 ' + claimCost() + '이 든다.</div>' +
+        '<button class="btn sm wide mt6" onclick="A(\'v35Claim\')">이 땅을 맡는다</button></div>';
+    }
     h += '<div class="sechead mt10"><span>영지 기록</span></div><div class="v35log">' +
       ((S().log || []).slice(0, 8).map(function (x) { return '<div class="row">' + x.day + '일째 · ' + es(x.text) + '</div>'; }).join('') || '<div class="small">아직 없다</div>') +
       '</div>';
@@ -922,10 +1015,103 @@
   };
   V35R.targets = function () { return targets().map(function (x) { return { id: x.id, name: x.city.name, region: x.city.region, def: defOf(x.city), fac: x.facId }; }); };
   V35R.defOf = function (id) { var c = cityOf(id); return c ? defOf(c) : 0; };
+  V35R.defOfCity = function (c) { return c ? defOf(c) : 0; };
   V35R.priceAt = priceAt;
   V35R.prosperityOf = placeProsperity;
   V35R.town = town;
   V35R.mine = mine;
+  V35R.claimCost = claimCost;
+  V35R.cityOf = cityOf;
+  V35R.allCities = allCities;
+  V35R.menOf = menOf;
+  V35R.townPower = townPower;
+  V35R.capOf = capOf;
+  V35R.relationOf = function (fid) { return relationOf(fid); };
+  V35R.pactOf = function (fid) { return pact(fid); };
+  V35R.factions = function () { return factionList(); };
+  V35R.offRec = function (id) { return offRec(id); };
+  V35R.officerTrait = function (id) { var t = traitOf(id); return t ? { n: t.n, desc: t.desc } : null; };
+  V35R.stratChance = stratChance;
+  V35R.foeDefHurt = function (cid, days) {
+    var s = S(); if (!s.foeHurt) s.foeHurt = {};
+    if (!cid) return s.foeHurt;
+    s.foeHurt[cid] = G.day + (days || 4);
+    return s.foeHurt;
+  };
+  V35R.hurtDays = function (cid) {
+    var s = S(); if (!s.foeHurt || !s.foeHurt[cid]) return 0;
+    return Math.max(0, s.foeHurt[cid] - G.day);
+  };
+  /* ── 가까운 땅을 여럿 맡는다 (v36) ───────────────────────────
+     내가 이미 다스리는 고장과 길이 닿은 고장의 성을 값(금화)을 치르고 맡는다. */
+  function nearRegions() {
+    var out = {}, any = 0;
+    mine().forEach(function (x) { var r = x.city && x.city.region; if (r) { out[r] = 1; any = 1; } });
+    if (!any) out[G.place] = 1;
+    var roads = (window.WM && WM.ROADS) || [];
+    var base = Object.keys(out);
+    base.forEach(function (r) {
+      roads.forEach(function (rd) {
+        if (rd[0] === r) out[rd[1]] = 1;
+        if (rd[1] === r) out[rd[0]] = 1;
+      });
+    });
+    return out;
+  }
+  function claimables() {
+    var s = S(), near = nearRegions(), out = [];
+    allCities().forEach(function (c) {
+      if (!c || !near[c.region]) return;
+      if (s.towns[c.id] && s.towns[c.id].own) return;
+      var fid = townFacId(c.id);
+      out.push({
+        id: c.id, name: c.name, region: c.region, regionName: regName(c.region),
+        size: c.size, pop: c.pop, deep: !!c.deep, fac: fid,
+        facName: (fac(fid) || {}).name || '', relation: fid ? relationOf(fid) : '평화',
+        def: defOf(c), cost: claimCost()
+      });
+    });
+    out.sort(function (a, b) { return (b.deep - a.deep) || (b.size - a.size) || String(a.name).localeCompare(String(b.name)); });
+    return out;
+  }
+  V35R.claimables = claimables;
+  /* 빼앗은 성을 내 땅으로 삼는다 (실제 전장에서 이겼을 때) */
+  V35R.capture = function (cid, attId, lostFrac) {
+    var rec = town(cid); if (!rec) return null;
+    var was = !!rec.own;
+    rec.own = 1; rec.wall = cl((rec.wall || 20) + 2, 0, 100);
+    var fid = townFacId(cid);
+    if (fid && facts()[fid]) {
+      facts()[fid].power = cl((facts()[fid].power || 100) - 8, 10, 200);
+      var ix = (facts()[fid].cities || []).indexOf(cid);
+      if (ix >= 0) facts()[fid].cities.splice(ix, 1);
+    }
+    var lost = 0, att = attId ? town(attId) : null;
+    if (att && lostFrac) {
+      lost = Math.round(menOf(att) * lostFrac);
+      att.troops.foot = Math.max(0, (att.troops.foot || 0) - Math.round(lost * .6));
+      att.troops.bow = Math.max(0, (att.troops.bow || 0) - Math.round(lost * .3));
+      att.troops.horse = Math.max(0, (att.troops.horse || 0) - Math.round(lost * .1));
+    }
+    S().ambush = 0;
+    log(eul((cityOf(cid) || {}).name || '성') + ' 함락했다 · 실전에서 성문을 열었다');
+    try { G.stats.conquests = (G.stats.conquests || 0) + 1; } catch (e) { }
+    return { id: cid, name: (cityOf(cid) || {}).name || cid, was: was, lost: lost };
+  };
+  V35R.sortieLoss = function (attId, lostFrac) {
+    var att = attId ? town(attId) : null;
+    var lost = 0;
+    if (att) {
+      lost = Math.round(menOf(att) * (lostFrac || .3));
+      att.troops.foot = Math.max(0, (att.troops.foot || 0) - Math.round(lost * .6));
+      att.troops.bow = Math.max(0, (att.troops.bow || 0) - Math.round(lost * .4));
+      att.order = cl(att.order - 3, 0, 100);
+    }
+    S().ambush = 0;
+    return { lost: lost };
+  };
+  V35R.note = function (t) { log(t); };
+  V35R.logs = function () { return (S() && S().log) || []; };
   window.V35R = V35R;
 
   /* 무역 화면에 '다스리는 땅의 번영' 한 줄 (보이는 값과 실제 값이 같은 셈) */

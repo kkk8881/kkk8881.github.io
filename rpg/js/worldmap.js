@@ -30,8 +30,8 @@
     ['freecity', 'orccamp'], ['freecity', 'plains']];
 
   function K() { return window.TMK; }
-  function px(id) { return POS[id][0] / 100 * WW; }
-  function py(id) { return POS[id][1] / 100 * WH; }
+  function px(id) { var p = POS[id] || [50, 50]; return p[0] / 100 * WW; }
+  function py(id) { var p = POS[id] || [50, 50]; return p[1] / 100 * WH; }
   function openOf(id) { return id === 'village' || (G && G.flags['rg_' + id]); }
   function r1(n) { return Math.round(n * 10) / 10; }
 
@@ -55,6 +55,96 @@
     }[kind] || '#4a5234';
     return night ? k.shade(c, .5) : c;
   }
+
+  /* ── v36: 세력 판도 ────────────────────────────
+     《삼국지》처럼 대륙 지도 위에 각 세력의 땅을 색으로 덮고,
+     내가 다스리는 성은 금빛 깃발과 이름으로 한눈에 보이게 한다. */
+  function hh2(s) { var x = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = (x * 16777619) >>> 0; } return x >>> 0; }
+  function realmInfo() {
+    var out = { regFac: {}, own: {}, my: [], claim: [] };
+    var all = [];
+    try { all = window.makeCities ? makeCities() : []; } catch (e) { all = []; }
+    try {
+      var mine = (window.V35R && V35R.mine) ? V35R.mine() : [];
+      mine.forEach(function (x) {
+        var c = x.city || {}; if (!c.region) return;
+        out.own[c.region] = (out.own[c.region] || 0) + 1;
+        out.my.push({ id: c.id, name: c.name, region: c.region, city: c });
+      });
+    } catch (e) { }
+    var fl = [];
+    try { fl = (window.FACTIONS || []); } catch (e) { }
+    Object.keys(POS).forEach(function (r) {
+      var f = null;
+      try { f = window.factionOf ? factionOf(r) : null; } catch (e) { f = null; }
+      if (!f) {
+        var cnt = {};
+        all.forEach(function (c) { if (c.region !== r) return; var ff = null; try { ff = window.factionOf ? factionOf(c.id) : null; } catch (e) { } if (ff) cnt[ff.id] = (cnt[ff.id] || 0) + 1; });
+        var best = 0, bid = '';
+        Object.keys(cnt).forEach(function (k2) { if (cnt[k2] > best) { best = cnt[k2]; bid = k2; } });
+        if (bid) fl.forEach(function (x) { if (x.id === bid) f = x; });
+      }
+      if (f) out.regFac[r] = f;
+    });
+    return out;
+  }
+  function drawRealm(mini, part) {
+    if (!window.G) return '';
+    var s = '';
+    var info = realmInfo();
+    if (part !== 'city') {
+      /* 세력의 영역: 색으로 덮고 이름을 얹는다 (이름끼리 겹치지 않게 밀어 둔다) */
+      var used = [];
+      var seat = {};
+      (window.FACTIONS || []).forEach(function (f) {
+        (f.cities || []).forEach(function (cid) { if (POS[cid] && !seat[f.id]) seat[f.id] = cid; });
+      });
+      Object.keys(POS).forEach(function (r) {
+        var f = info.regFac[r], mineN = info.own[r] || 0;
+        if (!f && !mineN) return;
+        var x = px(r), y = py(r);
+        var col = mineN ? '#f2e6c6' : (f.color || '#8a8a92');
+        var rx = mineN ? 38 : 31, ry = mineN ? 26 : 22;
+        s += '<ellipse cx="' + r1(x) + '" cy="' + r1(y - 6) + '" rx="' + rx + '" ry="' + ry + '" fill="' + col + '" opacity="' + (mineN ? .22 : .19) + '" stroke="' + col + '" stroke-width="' + (mineN ? 1.5 : 1) + '" stroke-dasharray="' + (mineN ? (mini ? '3 3' : '5 3') : '') + '"/>';
+        if (mineN) s += '<ellipse cx="' + r1(x) + '" cy="' + r1(y - 6) + '" rx="' + (rx + 5) + '" ry="' + (ry + 4) + '" fill="none" stroke="#fff3d0" stroke-width="1" opacity=".65"/>';
+        /* 성 자리 표식 */
+        s += '<circle cx="' + r1(x) + '" cy="' + r1(y - 2) + '" r="3.4" fill="' + col + '" stroke="#1a120c" stroke-width=".9"/>';
+        if (mini) return;
+        if (f && !mineN && seat[f.id] && seat[f.id] !== r) return;
+        var nm = mineN ? '내 땅' : f.name;
+        var tw = nm.length * 9.2 + 10;
+        var ly = y - 30;
+        for (var tr = 0; tr < 5; tr++) {
+          var bad = false;
+          for (var ui = 0; ui < used.length; ui++) if (Math.abs(used[ui].x - x) < (used[ui].w + tw) / 2 + 2 && Math.abs(used[ui].y - ly) < 13) bad = true;
+          if (!bad) break;
+          ly += 13;
+        }
+        used.push({ x: x, y: ly, w: tw });
+        s += '<rect x="' + r1(x - tw / 2) + '" y="' + r1(ly - 10) + '" width="' + r1(tw) + '" height="14" rx="3" fill="rgba(12,9,7,.84)" stroke="' + col + '" stroke-width=".9"/>';
+        s += '<text x="' + r1(x) + '" y="' + r1(ly) + '" text-anchor="middle" font-size="9.6" font-weight="700" fill="' + (mineN ? '#fff6de' : col) + '">' + nm + '</text>';
+      });
+      return s;
+    }
+    /* 내가 다스리는 성: 금빛 깃발과 이름 (다른 이름표 위에 놓는다) */
+    var seenReg = {};
+    info.my.slice(0, 10).forEach(function (m, i) {
+      if (!POS[m.region]) return;
+      var rx = px(m.region), ry = py(m.region);
+      var ri = seenReg[m.region] || 0; seenReg[m.region] = ri + 1;
+      var nm2 = m.name || '';
+      var tw2 = nm2.length * 8.6 + 8;
+      var ax = (ri % 2 ? 30 : -30), ay = 17 + Math.floor(ri / 2) * 16;
+      var x = Math.min(WW - tw2 / 2 - 5, Math.max(tw2 / 2 + 5, rx + ax)), y = ry + ay;
+      if (y > WH - 14) y = ry - 24 - Math.floor(ri / 2) * 15;
+      s += '<rect x="' + r1(x - 1) + '" y="' + r1(y - 10) + '" width="1.5" height="12" fill="#f3dfb4"/>';
+      s += '<path d="M' + r1(x + .5) + ',' + r1(y - 10) + ' l8,2.6 l-8,2.6 z" fill="#f0c766"/>';
+      s += '<rect x="' + r1(x - tw2 / 2) + '" y="' + r1(y + 3) + '" width="' + r1(tw2) + '" height="13" rx="2.5" fill="rgba(24,17,9,.88)" stroke="#fff3d0" stroke-width=".8"/>';
+      s += '<text x="' + r1(x) + '" y="' + r1(y + 12) + '" text-anchor="middle" font-size="8.8" font-weight="700" fill="#fff6de">' + nm2 + '</text>';
+    });
+    return s;
+  }
+  window.wmRealmInfo = realmInfo;
 
   function drawWorld(opt) {
     opt = opt || {};
@@ -123,9 +213,11 @@
       for (var t = 1; t < G.mapTrail.length; t++) d2 += ' L' + r1(px(G.mapTrail[t])) + ',' + r1(py(G.mapTrail[t]));
       s += '<path d="' + d2 + '" fill="none" stroke="#ffb072" stroke-width="2.2" stroke-dasharray="6 5" opacity=".8"/>';
     }
-    // 마을·도시
+    /* v36: 세력 판도와 내 성 (마을 그림 아래) */
+    if (opt.realm) s += drawRealm(mini, 'terr');
+    // 마을·도시 (판도 지도에서는 이름표가 빽빽해지므로 세력 표시로 대신한다)
     var placed = [];
-    Object.keys(POS).forEach(function (id) {
+    if (!opt.realm) Object.keys(POS).forEach(function (id) {
       var r = REG[id]; if (!r) return;
       var x = px(id), y = py(id), open = openOf(id);
       var alpha = open ? 1 : .62;
@@ -175,6 +267,8 @@
       s += '<rect x="' + r1(mx2 - 11) + '" y="' + r1(my2 - 11) + '" width="22" height="14" rx="3" fill="#ffb072"/>';
       s += '<text x="' + r1(mx2) + '" y="' + r1(my2) + '" text-anchor="middle" font-size="9.4" font-weight="700" fill="#1a120c">나</text>';
     }
+    /* v36: 내 성의 깃발·이름은 다른 이름표 위에 마지막으로 얹는다 */
+    if (opt.realm) s += drawRealm(mini, 'city');
     if (!mini && window.wmExtra) { try { s += window.wmExtra(); } catch (e) { } }
     s += '</svg>';
     return s;
@@ -316,7 +410,7 @@
     var btl = UI.view === 'battle' || UI.view === 'seabattle' || UI.view === 'bandbattle';
     /* 목록·가방·상점처럼 글과 숫자가 빽빽한 화면에서는 접어 둔다 */
     var hideOn = ['title', 'path', 'hero', 'bigmap', 'bag', 'shop', 'craft', 'forge', 'kitchen', 'board', 'tmboard',
-      'village', 'townup', 'trade', 'bounty', 'faith', 'menu', 'settings', 'start', 'create', 'story', 'inside', 'mine',
+      'village', 'townup', 'trade', 'bounty', 'faith', 'menu', 'settings', 'start', 'create', 'story', 'inside', 'mine', 'sea', 'seabattle', 'realmrule',
       'jobs', 'advance', 'status'];
     /* 직업·캐릭터처럼 단추가 빽빽한 화면에서는 지도 단추가 가리지 않게 접어 둔다 */
     b.style.display = (G && !btl && UI.view !== 'hunt' && hideOn.indexOf(UI.view) < 0) ? 'flex' : 'none';

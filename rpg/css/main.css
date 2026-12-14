@@ -3070,7 +3070,7 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   padding:5px 6px;text-align:center;line-height:1.3}
 .v35sum b{display:block;font-size:15px;color:#f2dfb4}
 .v35sum span{font-size:9.5px;color:#a99575}
-.v35towns{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;margin-top:6px}
+.v35towns{display:flex;flex-wrap:wrap;gap:5px;padding-bottom:2px;margin-top:6px}
 .v35towns button{flex:0 0 auto}
 .v35g{display:grid;grid-template-columns:52px 1fr 34px;gap:6px;align-items:center;margin-top:5px}
 .v35g span{font-size:11.5px;color:#c9b79a}
@@ -3121,4 +3121,59 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   .v35act{grid-template-columns:repeat(4,1fr)}
   .v35sum{grid-template-columns:repeat(3,minmax(0,1fr));max-width:560px}
   .v35card .nm b{font-size:15px}
+}
+
+/* ── v36: 판도 지도 · 다중 영지 · 벼림 · 동료/적 부상 · 무역로 ───── */
+.v36mapcard{border:1px solid #4a3a26;background:linear-gradient(180deg,#191410,#120e0b);border-radius:8px;padding:10px}
+.v36map{margin:8px 0 6px;border-radius:6px;overflow:hidden;border:1px solid #33281b;background:#0e1a1f}
+.v36map svg{display:block;width:100%;height:auto}
+.v36legend{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.v36legrow{display:flex;align-items:center;gap:7px;font-size:12px;color:#d8cbb0}
+.v36legrow i{width:12px;height:12px;border-radius:2px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.5) inset}
+.v36legrow .nm{flex:1;color:#f0e2c4;font-weight:700}
+.v36legrow .st{color:#a3947c;font-size:11px}
+.v36claims{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.v36claim{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid #4a3a26;background:#1b1510;color:#eadcc0;border-radius:7px;padding:8px 9px;min-height:60px}
+.v36claim b{font-size:13px;color:#f5e6c6}
+.v36claim span{font-size:11px;color:#a89a82}
+.v36claim em{font-style:normal;font-size:11px;color:#d8b45a;font-weight:700}
+.v36claim.foe{border-color:#5a2d22}
+.v36claim.foe em{color:#e08a6a}
+.v36claim:active{transform:translateY(1px)}
+.v36near{margin-top:4px}
+
+/* 벼림 */
+.v36forge{margin-top:8px}
+.v36frow{border-top:1px solid #3a2c1e;padding:8px 0}
+.v36frow:first-of-type{border-top:0}
+.v36frow.eq{background:rgba(201,162,39,.05);margin:0 -4px;padding:8px 4px;border-radius:5px}
+.v36fline{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.v36fline b{color:#f2e3c2;font-size:13px}
+.v36fbar{display:flex;gap:3px;margin:5px 0}
+.v36fbar i{flex:1;height:5px;border-radius:2px;background:#33281c}
+.v36fbar i.on{background:linear-gradient(90deg,#b8892f,#f0c766)}
+.v36fgo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* 동료·적 부상 */
+.v36ally{margin-top:8px}
+.v36arow{border-top:1px solid #3a2c1e;padding:7px 0}
+.v36arow:first-of-type{border-top:0}
+.v36aacts{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.v36hurt{font-style:normal;font-size:9px;color:#e08a6a;margin-left:3px;font-weight:700}
+.v36foe{font-style:normal;font-size:8px;color:#f0a080;background:#3a1712;border:1px solid #6a3226;border-radius:3px;padding:0 2px;margin-left:3px;vertical-align:middle}
+.v36chip.hurt{color:#f0b49a;border-color:#6a3226}
+
+/* 무역 평판·무역로 */
+.v36rep{border:1px solid #3d4a3a;background:#111712;border-radius:7px;padding:9px}
+.v36repbar{height:6px;background:#26302a;border-radius:3px;margin:6px 0 4px;overflow:hidden}
+.v36repbar i{display:block;height:100%;background:linear-gradient(90deg,#4a7a5a,#9ac9a0)}
+.v36routes{display:flex;flex-direction:column;gap:6px}
+.v36route{border:1px solid #3a3a26;background:#171509;border-radius:7px;padding:8px 9px}
+.v36rline{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.v36rline b{color:#f0e2c0;font-size:13px}
+.v36trade{margin-top:8px}
+@media (min-width:1000px){
+  .v36claims{grid-template-columns:repeat(4,1fr)}
+  .v36map{max-width:760px;margin-left:auto;margin-right:auto}
+  .v36legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 }
