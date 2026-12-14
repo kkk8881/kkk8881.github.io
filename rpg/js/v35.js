@@ -24,7 +24,8 @@
     bow: 'img/item/ic-bow.webp',         /* 활 */
     spear: 'img/item/ic-spear.webp',     /* 창 */
     staff: 'img/item/ic-staff.webp',     /* 지팡이 */
-    axe: 'img/item/ic-axe.webp'          /* 도끼 */
+    axe: 'img/item/ic-axe.webp',         /* 도끼 */
+    club: 'img/item/ic-club.webp'        /* 나무 몽둥이 (v39) */
   };
   /* 무기별로 손에 쥐는 자리: h(그림 높이 대비)·x,y(손 자리)·rot(기울기)·ay(쥠 자리)
      같은 붓그림을 크기만 달리해 장검과 검에 함께 쓴다. */
@@ -37,6 +38,14 @@
     '도끼': { p: 'axe', h: .315, x: .886, y: .505, rot: .09, ay: .30, ax: .58 }
   };
   var PROPIMG = {};
+  /* v39가 같은 소품·그림 캐시를 그대로 쓰도록 문을 열어 둔다 */
+  V35expose();
+  function V35expose() {
+    var V = window.V35 = window.V35 || {};
+    V.PROP = PROP; V.WPROP = WPROP;
+    V.propOf = function (src) { return propOf(src); };
+    V.imgOf = function (src) { return imgOf(src); };
+  }
 
   /* 옷 종류 → 붓그림 전신 후보 (직업 옷 표와 같은 규칙) */
   var BODY = {
@@ -76,8 +85,9 @@
     if (PROPIMG[src]) return PROPIMG[src];
     var im = new Image(); PROPIMG[src] = im;
     im.addEventListener('load', function () {
-      /* 소품이 늦게 도착하면 그때 다시 굽는다 (몇 번까지) */
-      if (PROPWAIT++ > 4) return;
+      /* 소품이 늦게 도착하면 그때 다시 굽는다 (소품마다 한 번) */
+      if (im.__v35rebaked) return;
+      im.__v35rebaked = 1;
       BAKED = {};
       setTimeout(function () { try { if (window.render) render(); } catch (e) { } }, 30);
     });
@@ -156,6 +166,42 @@
     g.save(); g.globalCompositeOperation = 'source-atop'; g.drawImage(lay, 0, 0); g.restore();
   }
 
+  /* v39: 손에 든 소품 하나를 그린다 (자리·기울기·뒤집기는 V39가 정해 준다) */
+  function drawProp(g, W, H, pp) {
+    if (!pp || !pp.src) return;
+    var im = propOf(pp.src);
+    if (!im.naturalWidth) return;
+    var dh = H * (pp.h || .3), dw = dh * im.naturalWidth / Math.max(1, im.naturalHeight);
+    var ax = pp.ax == null ? .5 : pp.ax, ay = pp.ay == null ? .7 : pp.ay;
+    var hx = W * (pp.hx == null ? .8 : pp.hx), hy = H * (pp.hy == null ? .52 : pp.hy);
+    /* 그림 밖으로 잘리지 않게 안쪽으로 당긴다 */
+    var left = pp.mirror ? hx - dw * (1 - ax) : hx - dw * ax;
+    if (left < W * .012) hx += (W * .012 - left);
+    else if (left + dw > W * .988) hx -= (left + dw - W * .988);
+    g.save();
+    try {
+      g.shadowColor = 'rgba(8,5,3,.5)';
+      g.shadowBlur = Math.max(2, H * .010);
+      g.shadowOffsetX = Math.max(1, W * .004);
+      g.shadowOffsetY = Math.max(1, H * .003);
+    } catch (e) { }
+    g.translate(hx, hy);
+    if (pp.mirror) g.scale(-1, 1);
+    if (pp.rot) g.rotate(pp.rot);
+    if (pp.steel) {                              /* 강철 방패: 쇠빛으로 물들인이되 테두리 밖은 투명하게 */
+      var t = document.createElement('canvas');
+      t.width = Math.max(2, Math.round(dw)); t.height = Math.max(2, Math.round(dh));
+      var tg = t.getContext('2d');
+      tg.drawImage(im, 0, 0, t.width, t.height);
+      tg.globalCompositeOperation = 'saturation'; tg.fillStyle = '#7c828a'; tg.fillRect(0, 0, t.width, t.height);
+      tg.globalCompositeOperation = 'destination-in'; tg.drawImage(im, 0, 0, t.width, t.height);
+      tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = 'rgba(126,134,146,.30)'; tg.fillRect(0, 0, t.width, t.height);
+      g.drawImage(t, -dw * ax, -dh * ay);
+    } else g.drawImage(im, -dw * ax, -dh * ay, dw, dh);
+    g.restore();
+  }
+  V35.drawProp = drawProp;
+
   /* 붓그림 전신 굽기: 색조 + (있으면) 붓그림 소품 */
   function bake(im, L, ch, base) {
     var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
@@ -178,9 +224,13 @@
     if (ch.cape && L.cape !== '없음' && ch.capeColor) {
       tint(cv, g, W, H, mute(L.capeColor, .26), function (mg, W, H) { mCape(mg, W, H, L.cape === '긴'); }, .34);
     }
-    /* 붓그림 소품: 방패는 왼팔, 검은 오른손 */
+    /* 붓그림 소품: 자리·크기·겹침은 v39가 정하고, v39가 없을 때만 옛 길을 쓴다 */
     var armed = ARMED.test(String(base || ''));
-    if (ch.shield && L.shield !== '없음' && !armed) {
+    var plan = null;
+    try { plan = (window.V39 && V39.propPlan) ? V39.propPlan(base, L, im) : null; } catch (e) { plan = null; }
+    if (plan) {
+      plan.forEach(function (pp) { drawProp(g, W, H, pp); });
+    } else if (ch.shield && L.shield !== '없음' && !armed) {
       var sh = propOf(PROP.shield);
       if (sh.naturalWidth) {
         var dh = H * .262, dw = dh * sh.naturalWidth / Math.max(1, sh.naturalHeight);
@@ -207,7 +257,7 @@
       }
     }
     /* 손에 쥔 무기: 검·장검·활·창·지팡이·도끼 모두 붓그림 소품으로 얹는다 */
-    var wp = ch.weapon && !armed ? WPROP[L.weapon] : null;
+    var wp = (plan == null && ch.weapon && !armed) ? WPROP[L.weapon] : null;
     if (wp) {
       var wi = propOf(PROP[wp.p]);
       if (wi.naturalWidth) {
@@ -235,8 +285,11 @@
       if (!window.G || !G || !base) return base;
       if (G.monster) return base;
       var L = lookNow(), ch = changed(L);
-      if (!ch.any) return base;                    /* 손대지 않았으면 그림 그대로 */
-      var key = base + '|' + sig(L) + '|' + (G.gender || '');
+      /* v39: 꾸미기를 손대지 않았어도 쥔 무기·방패가 있으면 굽는다 */
+      var need = false;
+      try { need = !!(window.V39 && V39.needBake && V39.needBake(base, L, ch)); } catch (e) { need = false; }
+      if (!ch.any && !need) return base;           /* 손대지 않았고 들 것도 없으면 그림 그대로 */
+      var key = base + '|' + sig(L) + '|' + (G.gender || '') + '|' + (window.V39 && V39.sigExtra ? V39.sigExtra() : '');
       if (BAKED[key] !== undefined) return BAKED[key] || base;
       var im = imgOf(base);
       if (!(im.complete && im.naturalWidth)) {
@@ -254,6 +307,8 @@
   }
   window.V35 = window.V35 || {};
   V35.lookVariant = variant;
+  V35.lookBase = lookBase;
+  V35.clearBaked = function () { BAKED = {}; };
 
   /* v34의 도형 굽기(방 패 타원·막대 칼·수염 얼룩·투구 반원)는 끄고 v35가 대신한다 */
   if (window.V34 && V34.dressVariant) {

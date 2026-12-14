@@ -17,6 +17,8 @@
   function V37() { return window.V37 || null; }
   function port(id) { try { return window.portById ? portById(id) : null; } catch (e) { return null; } }
   function kingdomForPort(pid) {
+    /* v39: 항구의 나라를 대륙 판도(세력·영토)에서 먼저 찾는다 */
+    try { if (window.V39 && V39.portKingdomOf) { var x = V39.portKingdomOf(pid); if (x && x.kingdom) return x.kingdom; } } catch (e) { }
     var p = port(pid); if (!p) return null;
     try { if (window.kingdomFor) return kingdomFor(p.region); } catch (e) { }
     var K = window.KINGDOMS || [];

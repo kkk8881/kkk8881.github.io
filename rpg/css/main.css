@@ -3330,3 +3330,54 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 .v38seafleet .v38fship.esc span{color:#cfe0b8}
 .v38seafleet .v38fship.foe img{filter:drop-shadow(0 4px 7px rgba(0,0,0,.6)) saturate(.9)}
 .v38seafleet .v38fship.foe span{color:#e8b9a4}
+
+/* ── v39: 공성 줄 · 손에 든 무기 안내 ───────────────────── */
+.btl2 .v39sgbar{display:flex;align-items:center;gap:5px;margin:0 0 5px}
+.btl2 .v39sgbar .v39sglab{flex:0 0 auto;font-size:9.5px;letter-spacing:2px;color:#8a7350;
+  border:1px solid #3d3020;border-radius:2px;padding:2px 6px;background:#14100d}
+.btl2 .v39sgbar .sgb{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;
+  height:34px;padding:0 6px;border:1px solid #4a3a26;border-radius:3px;
+  background:linear-gradient(180deg,#241a13,#120e0b);color:#e8d2a4;font-family:inherit;cursor:pointer;
+  transition:border-color .15s,transform .08s}
+.btl2 .v39sgbar .sgb:active{transform:translateY(1px)}
+.btl2 .v39sgbar .sgb .tic{display:flex;flex:0 0 auto}
+.btl2 .v39sgbar .sgb .tic svg{width:15px;height:15px;fill:none;stroke:#c9a86a;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+.btl2 .v39sgbar .sgb b{font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btl2 .v39sgbar .sgb.hot{border-color:#7d4a2a;background:linear-gradient(180deg,#3d2214,#1a0f09)}
+.btl2 .v39sgbar .sgb.hot .tic svg{stroke:#f0b070}
+.btl2 .v39sgbar .sgb.hot b{color:#f3d3a2}
+@media (min-width:1000px){
+  .btl2 .v39sgbar{order:8;flex:1 0 100%;margin:0}
+  .btl2 .v39sgbar .sgb{flex:0 0 auto;min-width:120px}
+}
+.btl2 .tacstat .v39arcchip{font-style:normal}
+.btl2 .tacstat .v39arcchip.focus{border-color:#8a4a2a;color:#f0c090}
+
+.v39hand{margin-top:6px;text-align:center;color:#b9a482}
+.v39hand b{color:#ecdcb4}
+
+/* ── 직업 계약 ─────────────────────────────────────────── */
+.v39jcard{border:1px solid rgba(150,120,90,.3);border-radius:5px;background:linear-gradient(180deg,rgba(32,25,18,.92),rgba(16,12,9,.92));
+  padding:9px 10px;margin-bottom:8px}
+.v39jcard.done{opacity:.8;border-color:rgba(120,150,110,.35)}
+.v39jtop{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.v39jtop b{font-size:14px;color:#f0dcae;letter-spacing:.4px}
+.v39jtop i{font-style:normal;font-size:10px;color:#8a7350;border:1px solid #3d3020;border-radius:2px;padding:0 5px}
+.v39jline{margin-top:5px;font-size:11.5px;line-height:1.5;color:#b9a482}
+.v39jstep{margin-top:6px;font-size:12px;color:#e8d2a4}
+.v39jbar{height:5px;border-radius:2px;background:#221a14;border:1px solid #3a2c22;overflow:hidden;margin:5px 0 3px}
+.v39jbar i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#e8c07a)}
+.v39jtech{display:flex;gap:6px;align-items:center;margin-top:7px;font-size:10px;color:#8a7350;flex-wrap:wrap}
+.v39jtech em{font-style:normal;border:1px solid #4a3a26;border-radius:2px;padding:1px 6px;color:#c9b48a;background:#14100d}
+.v39tech{display:flex;gap:7px;margin-top:8px}
+.v39tech .tbtn{flex:1;text-align:left;padding:9px;border:1px solid #4a3a26;border-radius:4px;background:linear-gradient(180deg,#241a13,#120e0b);
+  color:#e8d2a4;font-family:inherit;cursor:pointer}
+.v39tech .tbtn b{display:block;font-size:13px;color:#f0dcae;margin-bottom:3px}
+.v39tech .tbtn span{font-size:10.5px;color:#a99572;line-height:1.4}
+.bcard.v39jinline{border-color:rgba(160,130,90,.5)}
+
+/* ── 자루 각인 ─────────────────────────────────────────── */
+.v39eng{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.v39eng button{flex:1 1 30%;min-width:88px;font-size:10px}
+.v39engmark{font-size:10px;color:#f0c090;border:1px solid rgba(212,140,80,.5);border-radius:2px;padding:0 5px;background:rgba(60,30,12,.7)}
