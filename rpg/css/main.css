@@ -3177,3 +3177,80 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   .v36map{max-width:760px;margin-left:auto;margin-right:auto}
   .v36legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 }
+
+/* ── v37: 공성전 · 벼림 품질 · 호위·밀수 · 딱지 다듬기 ─────────── */
+
+/* 성 출진 창: 성벽·성주·군사관 */
+.v37sg{margin:7px 0 4px;border:1px solid #4a3a26;background:#1a1410;border-radius:7px;padding:8px 9px}
+.v37sgrow{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.v37sgrow span{font-size:11px;color:#a89a82}
+.v37sgrow b{font-size:16px;color:#f0dcae}
+.v37sgrow s{text-decoration:none;font-size:11px;color:#d8b45a}
+.v37sg .small{margin-top:3px}
+
+/* 전장의 성벽 칩 */
+.btl2 .tacstat .v37sgchip{font-style:normal;font-size:10px;font-weight:700;color:#f0dcb4;
+  background:rgba(48,38,24,.92);border:1px solid rgba(206,176,116,.55);border-radius:4px;padding:1px 6px}
+.btl2 .tacstat .v37sgchip.open{color:#bfe0b0;border-color:rgba(140,196,120,.55);background:rgba(26,42,22,.92)}
+.btl2 .tacstat .v37sgchip.arch{color:#f4c2ac;border-color:rgba(206,120,90,.5);background:rgba(52,24,16,.92)}
+
+/* 성문 단추 */
+.hgrid .tile.gate b{font-size:10.5px;line-height:1.15}
+.hgrid .tile.gate.done{opacity:.55}
+
+/* 달아남 표식 (예전에는 스타일이 없어 맨 글씨로 몸 위에 떠 있었다) */
+.btl2 .unit .panicmark{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);
+  z-index:8;font-style:normal;font-size:9px;font-weight:700;line-height:1;white-space:nowrap;
+  color:#ffe0cc;background:rgba(96,26,14,.92);border:1px solid rgba(255,150,110,.6);
+  border-radius:4px;padding:2px 5px;box-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
+.btl2.tac .unit .panicmark{top:calc(100% + 19px)}
+.btl2.multi .unit.foe .panicmark{font-size:8px;padding:1px 4px}
+
+/* 벼림 품질·숙련 */
+.v37smith{border:1px solid #4a3a26;background:linear-gradient(180deg,#1b1510,#14100c);border-radius:7px;padding:8px 9px;margin:6px 0}
+.v37sline{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.v37sline b{font-size:13px;color:#f2e3c2}
+.v37sline span{font-size:11px;color:#c8b48c}
+.v37sbar{height:5px;background:#33281c;border-radius:3px;margin:5px 0 3px;overflow:hidden}
+.v37sbar i{display:block;height:100%;background:linear-gradient(90deg,#8a6a24,#e8c566)}
+.v37odds{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:#a89a82}
+.v37odds em{font-style:normal;color:#d8cbb0}
+.v37odds .q1{color:#c9c0ae}
+.v37odds .q2{color:#9ec9e0}
+.v37odds .q3{color:#f0cf7a}
+
+/* 벼림 개체 한 자루 */
+.v37piece{border:1px solid #3a2c1e;border-radius:6px;padding:7px 8px;margin-top:6px;background:#171310}
+.v37piece.worn{border-color:#6a5a2a;background:#1d180f}
+.v37piece .v37ptop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.v37piece .v37ptop b{font-size:13px;color:#f2e3c2}
+.v37piece .v37ptop span{font-size:11px;color:#a89a82}
+.v37piece .v37pmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:11px;color:#b6a98e}
+.v37piece .q1{color:#c9c0ae}.v37piece .q2{color:#9ec9e0}.v37piece .q3{color:#f0cf7a}
+.v37piece .v37pacts{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.v37cond{display:inline-block;width:44px;height:4px;background:#33281c;border-radius:2px;vertical-align:middle;overflow:hidden}
+.v37cond i{display:block;height:100%}
+
+/* 항구 호위·밀수 */
+.v37esc{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.v37esc button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;
+  border:1px solid #4a3a26;background:#1b1510;color:#eadcc0;border-radius:7px;padding:8px 9px}
+.v37esc button.on{border-color:#8a6a2a;background:#241b10;box-shadow:0 0 0 1px rgba(216,180,90,.25) inset}
+.v37esc button b{font-size:12.5px;color:#f5e6c6}
+.v37esc button span{font-size:11px;color:#a89a82}
+.v37esc button em{font-style:normal;font-size:11px;color:#d8b45a;white-space:nowrap}
+.v37smp{border:1px solid #5a2d22;background:#191110;border-radius:7px;padding:9px;margin-top:8px}
+.v37smp h4{margin:0 0 4px;font-size:13px;color:#e8b49a}
+.v37smp .v37smrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid #35201a}
+.v37smp .v37smrow:first-of-type{border-top:0}
+.v37smp .v37smrow b{font-size:12.5px;color:#f0d6c4}
+.v37smp .v37smrow span{font-size:11px;color:#a89a82}
+.v37smp .warn{color:#e08a6a}
+.v37repE{display:flex;align-items:center;gap:6px;font-size:11px;color:#b6a98e;margin-top:4px}
+
+/* 다음 차례 표식은 이름표와 부딪히지 않게 몸 옆으로 (v37) */
+.btl2.tac .unit .nextmark{top:34%;left:-7px;right:auto;transform:none}
+
+/* '표적' 딱지는 이름표가 오가는 위쪽을 비켜 몸 옆에 (v37: 이름표가 덮지 않게) */
+.btl2.tac .unit .tgtmark{top:36%;left:auto;right:-7px;transform:none;z-index:7}
+.btl2.multi .unit.foe .tgtmark{top:34%;right:-6px}

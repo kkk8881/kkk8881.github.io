@@ -94,77 +94,152 @@
     return out;
   }
   var REALM_BOX = [];
+  /* ── 이름표 자리 잡기 ──────────────────────────────
+     같은 고장에 성이 여럿이면 이름표가 서로 덮였다. 자리를 여러 곳 두고
+     이미 놓인 이름표·세력 이름·성 표식과 부딪히지 않는 자리를 고른다.
+     지도 밖으로 잘리지 않게 좌우도 안으로 밀어 넣는다(drawRealmNames).
+     v37: 성 하나하나의 세력 빛깔을 따로 칠하고 이름표 간격을 정리했다. */
+  function boxHit(a, b) {
+    return !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+  }
+  function clampBox(bx, w) { return Math.min(WW - w / 2 - 4, Math.max(w / 2 + 4, bx)); }
+  function cityName(c) { return String(c && c.name || '').trim(); }
+  var MARK_TRIES = [[0, -17], [0, 19], [25, 0], [-25, 0], [29, -15], [-29, -15], [29, 16], [-29, 16],
+    [0, -31], [0, 33], [44, 0], [-44, 0], [43, -19], [-43, -19], [43, 20], [-43, 20], [0, -45], [0, 47]];
   function drawRealm(mini, part) {
     if (!window.G) return '';
     var s = '';
     var info = realmInfo();
     if (part !== 'city') {
-      /* 세력의 영역: 색으로 덮고 이름을 얹는다 (이름끼리 겹치지 않게 밀어 둔다) */
       REALM_BOX = [];
       var used = [];
+      /* 1) 세력의 영역: 빛깔을 진하게 덮고 테두리를 또렷이 */
       var seat = {};
       (window.FACTIONS || []).forEach(function (f) {
         (f.cities || []).forEach(function (cid) { if (POS[cid] && !seat[f.id]) seat[f.id] = cid; });
       });
+      var myN = (info.my || []).length;
       Object.keys(POS).forEach(function (r) {
         var f = info.regFac[r], mineN = info.own[r] || 0;
         if (!f && !mineN) return;
         var x = px(r), y = py(r);
         var col = mineN ? '#f2e6c6' : (f.color || '#8a8a92');
         var rx = mineN ? 38 : 31, ry = mineN ? 26 : 22;
-        s += '<ellipse cx="' + r1(x) + '" cy="' + r1(y - 6) + '" rx="' + rx + '" ry="' + ry + '" fill="' + col + '" opacity="' + (mineN ? .22 : .19) + '" stroke="' + col + '" stroke-width="' + (mineN ? 1.5 : 1) + '" stroke-dasharray="' + (mineN ? (mini ? '3 3' : '5 3') : '') + '"/>';
+        s += '<ellipse cx="' + r1(x) + '" cy="' + r1(y - 6) + '" rx="' + rx + '" ry="' + ry + '" fill="' + col + '" opacity="' + (mineN ? .26 : .3) + '" stroke="' + col + '" stroke-width="' + (mineN ? 1.8 : 1.3) + '" stroke-dasharray="' + (mineN ? (mini ? '3 3' : '5 3') : '') + '"/>';
         if (mineN) s += '<ellipse cx="' + r1(x) + '" cy="' + r1(y - 6) + '" rx="' + (rx + 5) + '" ry="' + (ry + 4) + '" fill="none" stroke="#fff3d0" stroke-width="1" opacity=".65"/>';
-        /* 성 자리 표식 */
-        s += '<circle cx="' + r1(x) + '" cy="' + r1(y - 2) + '" r="3.4" fill="' + col + '" stroke="#1a120c" stroke-width=".9"/>';
+        else s += '<ellipse cx="' + r1(x) + '" cy="' + r1(y - 6) + '" rx="' + (rx - 4) + '" ry="' + (ry - 4) + '" fill="none" stroke="' + col + '" stroke-width=".6" opacity=".55"/>';
+        /* 성 자리 표식 (영역 고장의 대표 자리) */
+        s += '<circle cx="' + r1(x) + '" cy="' + r1(y - 2) + '" r="3.2" fill="' + col + '" stroke="#1a120c" stroke-width=".9"/>';
         if (mini) return;
-        if (f && !mineN && seat[f.id] && seat[f.id] !== r) return;
-        var nm = mineN ? '내 땅' : f.name;
-        var tw = nm.length * 9.2 + 10;
-        var ly = y - 30;
-        for (var tr = 0; tr < 5; tr++) {
+        /* 세력 이름은 그 세력의 대표 고장에만 (이름표가 빽빽하지 않게) */
+        if (mineN) return;
+        if (!f || (seat[f.id] && seat[f.id] !== r)) return;
+        var nm = f.name;
+        var tw = nm.length * 9.2 + 12;
+        var ly = y - 32, bestY = ly, okY = false;
+        for (var tr = 0; tr < 6; tr++) {
+          var box = { x: clampBox(x, tw) - tw / 2, y: ly - 10, w: tw, h: 14 };
           var bad = false;
-          for (var ui = 0; ui < used.length; ui++) if (Math.abs(used[ui].x - x) < (used[ui].w + tw) / 2 + 2 && Math.abs(used[ui].y - ly) < 13) bad = true;
-          if (!bad) break;
+          for (var ui = 0; ui < used.length; ui++) if (boxHit(box, used[ui])) { bad = true; break; }
+          if (!bad) { bestY = ly; okY = true; break; }
           ly += 13;
         }
-        used.push({ x: x, y: ly, w: tw });
-        s += '<rect x="' + r1(x - tw / 2) + '" y="' + r1(ly - 10) + '" width="' + r1(tw) + '" height="14" rx="3" fill="rgba(12,9,7,.84)" stroke="' + col + '" stroke-width=".9"/>';
-        s += '<text x="' + r1(x) + '" y="' + r1(ly) + '" text-anchor="middle" font-size="9.6" font-weight="700" fill="' + (mineN ? '#fff6de' : col) + '">' + nm + '</text>';
-        REALM_BOX.push({ x: x - tw / 2, y: ly - 10, w: tw, h: 14 });
+        var bx = clampBox(x, tw);
+        used.push({ x: bx - tw / 2, y: bestY - 10, w: tw, h: 14 });
+        s += '<rect x="' + r1(bx - tw / 2) + '" y="' + r1(bestY - 10) + '" width="' + r1(tw) + '" height="14" rx="3" fill="rgba(12,9,7,.86)" stroke="' + col + '" stroke-width="1"/>';
+        s += '<text x="' + r1(bx) + '" y="' + r1(bestY) + '" text-anchor="middle" font-size="9.6" font-weight="700" fill="' + col + '">' + nm + '</text>';
+        REALM_BOX.push({ x: bx - tw / 2, y: bestY - 10, w: tw, h: 14 });
       });
+      /* 내 땅 안내 (지도 위 작은 글귀) */
+      if (myN && !mini) {
+        var cap = '내 땅 ' + myN + '곳 · 금빛 깃발';
+        var cw = cap.length * 8.2 + 10;
+        s += '<rect x="6" y="' + (WH - 18) + '" width="' + r1(cw) + '" height="13" rx="3" fill="rgba(14,11,8,.82)" stroke="rgba(242,230,198,.6)" stroke-width=".8"/>';
+        s += '<text x="' + r1(6 + cw / 2) + '" y="' + (WH - 8) + '" text-anchor="middle" font-size="8.4" font-weight="700" fill="#f7e7c4">' + cap + '</text>';
+      }
       return s;
     }
-    /* 내가 다스리는 성: 금빛 깃발과 이름 (다른 이름표 위에 놓는다) */
-    var seenReg = {};
-    info.my.slice(0, 10).forEach(function (m, i) {
-      if (!POS[m.region] && !m.pos) return;
-      var rx = m.pos ? m.pos[0] : px(m.region), ry = m.pos ? m.pos[1] : py(m.region);
-      s += '<circle cx="' + r1(rx) + '" cy="' + r1(ry) + '" r="17" fill="#f2e6c6" opacity=".16" stroke="#fff3d0" stroke-width=".9" stroke-dasharray="4 3"/>';
-      var ri = seenReg[m.region] || 0; seenReg[m.region] = ri + 1;
-      var nm2 = m.name || '';
-      var tw2 = nm2.length * 8.6 + 8;
-      var cands = [[-26, 20], [26, 20], [-26, 36], [26, 36], [-46, 20], [46, 20], [0, 52], [0, -44]];
-      var x = rx, y = ry + 16;
-      for (var ci = 0; ci < cands.length; ci++) {
-        var cx = Math.min(WW - tw2 / 2 - 5, Math.max(tw2 / 2 + 5, rx + cands[ci][0]));
-        var cy = ry + cands[ci][1];
-        if (cy < 14 || cy > WH - 6) continue;
-        var bb = { x: cx - tw2 / 2, y: cy - 10, w: tw2, h: 14 };
-        var bad2 = false;
-        for (var bi = 0; bi < REALM_BOX.length; bi++) {
-          var o = REALM_BOX[bi];
-          if (!(bb.x + bb.w <= o.x || o.x + o.w <= bb.x || bb.y + bb.h <= o.y || o.y + o.h <= bb.y)) { bad2 = true; break; }
-        }
-        if (bad2) continue;
-        x = cx; y = cy; break;
+    /* 2) 성 하나하나: 제 세력 빛깔로 표식, 이름표는 겹치지 않게 */
+    var facOf = {};
+    (window.FACTIONS || []).forEach(function (f) { (f.cities || []).forEach(function (cid) { facOf[cid] = f; }); });
+    var marks = [];
+    var seen = {};
+    info.my.forEach(function (m) {
+      if (!m.city) return;
+      seen[m.id] = 1;
+      marks.push({ id: m.id, name: cityName(m.city), region: m.region, mine: 1, fac: facOf[m.id] || null, big: 1 });
+    });
+    (window.FACTIONS || []).forEach(function (f) {
+      (f.cities || []).forEach(function (cid) {
+        if (seen[cid]) return;
+        var c = null;
+        try { c = window.makeCities ? makeCities().filter(function (x) { return x.id === cid; })[0] : null; } catch (e) { c = null; }
+        if (!c) return;
+        var r = (POS[cid] ? cid : c.region);
+        if (!POS[r]) return;
+        seen[cid] = 1;
+        marks.push({ id: cid, name: cityName(c), region: r, mine: 0, fac: f, big: POS[cid] ? 1 : 0 });
+      });
+    });
+    /* 고장마다 몰린 성은 둘레로 벌려 놓는다 */
+    var byReg = {};
+    marks.forEach(function (m) { (byReg[m.region] = byReg[m.region] || []).push(m); });
+    Object.keys(byReg).forEach(function (r) {
+      var list = byReg[r], bx = px(r), by = py(r);
+      list.forEach(function (m, i) {
+        if (list.length === 1) { m.x = bx; m.y = by - 2; return; }
+        var ang = -Math.PI / 2 + i * (Math.PI * 2 / list.length) + (list.length % 2 ? .4 : 0);
+        var rad = 10 + list.length * 2.4;
+        m.x = bx + Math.cos(ang) * rad * 1.5;
+        m.y = by - 2 + Math.sin(ang) * rad * .62;
+      });
+    });
+    var placed = REALM_BOX.slice();
+    marks.forEach(function (m) {
+      var col = m.mine ? '#f5e2b4' : (m.fac ? m.fac.color : '#c9c0ae');
+      /* 성 표식 */
+      if (m.mine) {
+        s += '<circle cx="' + r1(m.x) + '" cy="' + r1(m.y) + '" r="6.5" fill="none" stroke="#fff3d0" stroke-width=".9" stroke-dasharray="2 2" opacity=".8"/>';
+        s += '<circle cx="' + r1(m.x) + '" cy="' + r1(m.y) + '" r="3.6" fill="' + col + '" stroke="#1a120c" stroke-width=".9"/>';
+        s += '<path d="M' + r1(m.x) + ',' + r1(m.y - 3.4) + ' l0,-7 l6,1.8 l-6,1.8 z" fill="#f0c766" stroke="#3a2b12" stroke-width=".5"/>';
+      } else {
+        s += '<circle cx="' + r1(m.x) + '" cy="' + r1(m.y) + '" r="4.4" fill="' + col + '" stroke="#150f0a" stroke-width="1"/>';
+        s += '<circle cx="' + r1(m.x) + '" cy="' + r1(m.y) + '" r="1.5" fill="#150f0a" opacity=".55"/>';
       }
-      if (Math.abs(x - rx) > 6 || Math.abs(y - ry) > 12) s += '<path d="M' + r1(rx) + ',' + r1(ry - 2) + ' L' + r1(x) + ',' + r1(y - 1) + '" stroke="#e0b65c" stroke-width=".7" opacity=".55" stroke-dasharray="2 2"/>';
-      var box2 = { x: Math.max(0, x - tw2 / 2), y: y - 10, w: tw2, h: 14 };
-      REALM_BOX.push(box2);
-      s += '<rect x="' + r1(x - 1) + '" y="' + r1(y - 10) + '" width="1.5" height="12" fill="#f3dfb4"/>';
-      s += '<path d="M' + r1(x + .5) + ',' + r1(y - 10) + ' l8,2.6 l-8,2.6 z" fill="#f0c766"/>';
-      s += '<rect x="' + r1(x - tw2 / 2) + '" y="' + r1(y + 3) + '" width="' + r1(tw2) + '" height="13" rx="2.5" fill="rgba(24,17,9,.88)" stroke="#fff3d0" stroke-width=".8"/>';
-      s += '<text x="' + r1(x) + '" y="' + r1(y + 12) + '" text-anchor="middle" font-size="8.8" font-weight="700" fill="#fff6de">' + nm2 + '</text>';
+      /* 이름표: 내 성과 고장을 대표하는 성만 (나머지는 빛깔 점으로만) */
+      if (!m.mine && !m.big) return;
+      var nm = m.name;
+      var tw = Math.max(24, nm.length * 8.4 + 8);
+      var pick = null;
+      for (var t = 0; t < MARK_TRIES.length; t++) {
+        var cx = clampBox(m.x + MARK_TRIES[t][0], tw);
+        var cy = m.y + MARK_TRIES[t][1];
+        if (cy < 12 || cy > WH - 5) continue;
+        var bb = { x: cx - tw / 2, y: cy - 9, w: tw, h: 12 };
+        var bad2 = false;
+        for (var bi = 0; bi < placed.length; bi++) if (boxHit(bb, placed[bi])) { bad2 = true; break; }
+        if (bad2) continue;
+        pick = { x: cx, y: cy }; break;
+      }
+      if (!pick) {
+        /* 다 막히면 가장 덜 겹치는 자리 */
+        var best = null, bestOver = 1e9;
+        for (var t2 = 0; t2 < MARK_TRIES.length; t2++) {
+          var cx2 = clampBox(m.x + MARK_TRIES[t2][0], tw), cy2 = m.y + MARK_TRIES[t2][1];
+          if (cy2 < 12 || cy2 > WH - 5) continue;
+          var bb2 = { x: cx2 - tw / 2, y: cy2 - 9, w: tw, h: 12 }, over = 0;
+          for (var bj = 0; bj < placed.length; bj++) if (boxHit(bb2, placed[bj])) over += 1;
+          if (over < bestOver) { bestOver = over; best = { x: cx2, y: cy2 }; }
+        }
+        pick = best || { x: clampBox(m.x, tw), y: m.y - 17 };
+      }
+      placed.push({ x: pick.x - tw / 2, y: pick.y - 9, w: tw, h: 12 });
+      if (Math.abs(pick.x - m.x) > 8 || Math.abs(pick.y - m.y) > 12) {
+        s += '<path d="M' + r1(m.x) + ',' + r1(m.y) + ' L' + r1(pick.x) + ',' + r1(pick.y - 2) + '" stroke="' + col + '" stroke-width=".5" opacity=".45" stroke-dasharray="1.5 1.5"/>';
+      }
+      s += '<rect x="' + r1(pick.x - tw / 2) + '" y="' + r1(pick.y - 9) + '" width="' + r1(tw) + '" height="12" rx="2.5" fill="' +
+        (m.mine ? 'rgba(30,22,10,.9)' : 'rgba(14,11,8,.84)') + '" stroke="' + col + '" stroke-width="' + (m.mine ? '.9' : '.7') + '" opacity="' + (m.mine ? 1 : .95) + '"/>';
+      s += '<text x="' + r1(pick.x) + '" y="' + r1(pick.y) + '" text-anchor="middle" font-size="8.6" font-weight="' + (m.mine ? '700' : '600') + '" fill="' + (m.mine ? '#fff6de' : col) + '">' + nm + '</text>';
     });
     return s;
   }

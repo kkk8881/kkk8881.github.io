@@ -306,6 +306,12 @@
       var q = e.getBoundingClientRect();
       if (q.width && getComputedStyle(e).display !== 'none') obstacles.push({ x: q.left, y: q.top, w: q.width, h: q.height });
     });
+    /* v37: 몸에 붙은 작은 딱지(표적·다음 수·기진맥진·달아남·꼬리표)도 이름표가 덮지 않게 한다.
+       예전에는 '표적' 딱지가 이름표 밑에 반쯤 깔렸다. */
+    Array.prototype.forEach.call(sc.querySelectorAll('.btl2 .unit .tgtmark, .btl2 .unit .utag, .btl2 .unit .tacmark, .btl2 .unit .stagchip, .btl2 .unit .panicmark'), function (e) {
+      var q = e.getBoundingClientRect();
+      if (q.width && q.height && getComputedStyle(e).display !== 'none' && getComputedStyle(e).opacity !== '0') obstacles.push({ x: q.left, y: q.top, w: q.width, h: q.height });
+    });
     var fld = sc.querySelector('.btl2 .btlfieldin');
     var fb = fld ? fld.getBoundingClientRect() : null;
     var stt = sc.querySelector('.btl2 .tacstat');
@@ -323,8 +329,15 @@
       if (u) {
         var ur = u.getBoundingClientRect();
         if (ur.width) {
+          /* v37: 제 몸 위에 붙은 딱지(표적 등)까지 재고 그 위에 이름표를 얹는다 */
+          var uTop = ur.top;
+          var tg = u.querySelector('.tgtmark, .utag');
+          if (tg) {
+            var tr = tg.getBoundingClientRect();
+            if (tr.width && tr.height && getComputedStyle(tg).display !== 'none') uTop = Math.min(uTop, tr.top);
+          }
           bx = Math.round((ur.left + ur.width / 2) - (base.x + base.w / 2));
-          by = Math.round((ur.top - 3 - base.h) - base.y);
+          by = Math.round((uTop - 3 - base.h) - base.y);
         }
       }
       /* 전투 시작 직후 유닛이 아직 걸어오는 중이면 잰 값이 어긋난다 → 그럴 땐 제자리(발밑) 기준으로 */
@@ -368,6 +381,21 @@
       if (best) {
         o.p.style.setProperty('--nmx', best[0] + 'px');
         o.p.style.setProperty('--nmy', best[1] + 'px');
+        /* v37: 고른 뒤 한 번 더 전장 안으로 밀어 넣는다 (글자가 늘거나 줄어
+           폭이 바뀌면 오른쪽 끝에서 잘리던 일이 있었다) */
+        var fr2 = rectOf(o.p);
+        if (fb && fb.width && fr2.w) {
+          var dx2 = 0, dy2 = 0;
+          if (fr2.x + fr2.w > fb.right - 2) dx2 = -Math.ceil(fr2.x + fr2.w - (fb.right - 2));
+          else if (fr2.x < fb.left + 2) dx2 = Math.ceil(fb.left + 2 - fr2.x);
+          if (fr2.y + fr2.h > lowEdge - 2) dy2 = -Math.ceil(fr2.y + fr2.h - (lowEdge - 2));
+          else if (fr2.y < fb.top + 2) dy2 = Math.ceil(fb.top + 2 - fr2.y);
+          if (dx2 || dy2) {
+            o.p.style.setProperty('--nmx', (best[0] + dx2) + 'px');
+            o.p.style.setProperty('--nmy', (best[1] + dy2) + 'px');
+            bestRect = rectOf(o.p);
+          }
+        }
       }
       placed.push(bestRect || rectOf(o.p));
     });
