@@ -220,7 +220,7 @@
     if (kind === 'hide') return 'rgba(86,62,42,.98)';
     if (kind === 'leaf') return 'rgba(52,68,38,.98)';
     if (kind === 'obsidian') return 'rgba(42,40,46,.98)';
-    if (kind === 'bone') return 'rgba(72,66,54,.98)';
+    if (kind === 'bone') return 'rgba(44,40,34,.98)';
     if (kind === 'ship') return 'rgba(84,60,38,.98)';
     return 'rgba(98,92,84,.98)';
   }
@@ -235,6 +235,7 @@
     sc.g1 = groundTex(terr, o.darkGround);
     sc.g2 = groundTex(terr2, o.darkGround);
     sc.texName = TEXALIAS[terr] || terr;
+    sc.darkGround = !!o.darkGround;
     sc.base = DAYBASE[sc.texName] || '#6a5c46';
     preload(o.preload || []);
 

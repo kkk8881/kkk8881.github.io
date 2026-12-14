@@ -8,7 +8,8 @@
 (function () {
   'use strict';
 
-  var W = 7, H = 5;
+  /* v40: 전장을 넓혔다 — 11×7 격자(전에는 7×5) */
+  var W = 11, H = 7;
   var FIGTREE = 'img/iso/tree-oak.png', FIGPINE = 'img/iso/tree-pine.png', FIGROCK = 'img/iso/rock.png', FIGBUSH = 'img/iso/bush.png';
 
   var TER = {
@@ -46,22 +47,23 @@
 
   /* ── 격자 만들기 ─────────────────────────────── */
   function fresh(B) {
-    var tac = { w: W, h: H, ter: [], hero: { x: 1, y: 2, face: 1 }, allies: [], foes: [], mv: 0, moved0: 0, seen: {} };
+    var tac = { w: W, h: H, ter: [], hero: { x: 1, y: 3, face: 1 }, allies: [], foes: [], mv: 0, moved0: 0, seen: {} };
     for (var y = 0; y < H; y++) { tac.ter[y] = []; for (var x = 0; x < W; x++) tac.ter[y][x] = 'plain'; }
     /* 처음 서는 자리: 나는 왼쪽, 적은 오른쪽.
        v32: 적은 다섯째 열까지만 선다. 맨 오른쪽 한 줄(W-1)은 비워 두어
        첫 수부터 적의 등 뒤로 돌아갈 칸이 늘 있게 한다. */
     var used = {};
-    used['1,2'] = 1;
-    var allySpots = [[0, 1], [0, 2], [0, 3], [1, 0], [1, 4], [0, 0], [0, 4]];
+    used['1,3'] = 1;
+    var allySpots = [[0, 2], [0, 3], [0, 4], [1, 1], [1, 5], [0, 1], [0, 5], [1, 0], [1, 6]];
     (B.allies || []).forEach(function (a, i) {
       var s = allySpots[i % allySpots.length];
-      var c = pickFree(tac, used, [s, [1, 1], [1, 3], [0, 2]]);
+      var c = pickFree(tac, used, [s, [1, 2], [1, 4], [0, 3]]);
       tac.allies.push({ x: c.x, y: c.y, face: 1 }); used[key(c.x, c.y)] = 1;
     });
-    var foeSpots = [[4, 2], [4, 0], [4, 4], [5, 1], [5, 3], [5, 2], [5, 0], [5, 4], [4, 1], [4, 3]];
+    /* v40: 넓아진 전장의 오른쪽 절반에 적을 세운다 (맨 오른쪽 한 줄은 비워 둔다) */
+    var foeSpots = [[8, 3], [8, 1], [8, 5], [9, 2], [9, 4], [9, 3], [9, 1], [9, 5], [8, 2], [8, 4], [9, 0], [9, 6], [8, 0], [8, 6]];
     (B.foes || [B.foe]).forEach(function (f, i) {
-      var c = pickFree(tac, used, [foeSpots[i % foeSpots.length], [5, 2], [5, 1], [5, 3], [4, 2], [4, 1], [4, 3]]);
+      var c = pickFree(tac, used, [foeSpots[i % foeSpots.length], [9, 3], [9, 2], [9, 4], [8, 3], [8, 2], [8, 4], [9, 1], [9, 5]]);
       tac.foes.push({ x: c.x, y: c.y, face: -1 }); used[key(c.x, c.y)] = 1;
     });
     /* 지형: 시작 자리와 그 둘레는 비워 둔다 */
@@ -72,7 +74,8 @@
       near[k] = 1; [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2]].forEach(function (d) { near[(x + d[0]) + ',' + (y + d[1])] = 1; });
     });
     list.forEach(function (pr) {
-      for (var n = 0; n < pr[1]; n++) {
+      /* v40: 칸이 늘어난 만큼 지형도 넉넉히 (예전 5×7에 맞춘 수를 1.9배로) */
+      for (var n = 0; n < Math.round(pr[1] * 1.9); n++) {
         var spot = null;
         for (var t = 0; t < 40; t++) {
           var x2 = Math.floor(Math.random() * W), y2 = Math.floor(Math.random() * H);
@@ -235,13 +238,15 @@
   /* ── 화면 위 자리 계산 ─────────────────────────── */
   function pt(fx, fy, fw, fh, st) {
     var t = Math.max(0, Math.min(1, fy / H));
-    var span = fw * (0.243 + 0.185 * t);
+    /* v40: 11×7 넓은 전장 — 위아래로 더 넓게 펴고(0.402→0.615),
+       멀어질수록 좁아지는 정도를 줄여 칸이 답답하지 않게 한다 */
+    var span = fw * (0.405 + 0.072 * t);
     var u = (fx - (W - 1) / 2 - 0.5) / ((W - 1) / 2);
     var x = fw / 2 + u * span;
-    var y = fh * (1 - (0.028 + 0.402 * Math.pow(1 - t, 1.16)));
+    var y = fh * (1 - (0.030 + 0.615 * Math.pow(1 - t, 1.08)));
     /* 사람마다 조금씩 서 있는 자리를 달리해 겹쳐 보이지 않게 한다 */
     if (st) { x += st.dx * span * 0.06; y += st.dy * (fh * 0.04); }
-    return { x: x, y: y, t: t, s: 0.50 + 0.24 * t };
+    return { x: x, y: y, t: t, s: 0.46 + 0.22 * t };
   }
   function stance(i) { return { dx: ((i % 3) - 1) * 0.9, dy: (i % 2 ? -0.6 : 0.4) }; }
   /* 옆으로 넓은 짐승은 조금 작게 세워 겹침을 줄인다 */

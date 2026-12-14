@@ -230,6 +230,8 @@
     try { plan = (window.V39 && V39.propPlan) ? V39.propPlan(base, L, im) : null; } catch (e) { plan = null; }
     if (plan) {
       plan.forEach(function (pp) { drawProp(g, W, H, pp); });
+      /* v40: 자루를 손으로 쥔 것처럼 — 소품 위에 그 손(주먹·손가락)을 다시 덮는다 */
+      try { if (window.V40 && V40.coverHands) V40.coverHands(g, W, H, im, plan); } catch (e) { }
     } else if (ch.shield && L.shield !== '없음' && !armed) {
       var sh = propOf(PROP.shield);
       if (sh.naturalWidth) {

@@ -47,6 +47,7 @@
       pal: P0, kind: P0.kind, facs: [], sol: [], gate: { x: cx, y: 3.6 },
       style: style, gateArt: gateArt, T: ST,
       groundTex: (ST && ST.ground) || null, groundTex2: (ST && ST.ground2) || null, theme: theme,
+      /* v40: 마물·오크 부락은 땅도 부락의 어두운 결로 깐다 */ darkGround: (style === 'monster' || style === 'orc') ? 1 : 0,
       backdrop: style === 'monster' ? 'rgba(18,14,11,.28)' : (style === 'elf' ? 'rgba(24,32,20,.16)' : null)
     };
     var reg = (window.REG && REG[place]) || {};
@@ -516,7 +517,7 @@
       mode: 'town', region: place, w: d.W, h: d.H,
       start: d.start, items: d.items, actors: d.actors, water: d.water,
       pave: d.pave, marks: d.marks, night: night, dusk: light === 'dusk',
-      groundTex: d.groundTex, groundTex2: d.groundTex2, backdrop: d.backdrop,
+      groundTex: d.groundTex, groundTex2: d.groundTex2, backdrop: d.backdrop, darkGround: d.darkGround,
       light: light, weather: G.weather, clock: 1, speed: 4.0, labels: true,
       party: { members: partyMembers() },
       onItem: function (it) { arriveAt(it); },

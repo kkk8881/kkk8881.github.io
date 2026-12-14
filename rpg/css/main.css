@@ -3385,3 +3385,80 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 /* 항구가 어느 땅인지 (밀수 줄·준비 창) */
 .v38smrow .v39terr,.v38kd .v39terr{display:block;text-decoration:none;font-size:10px;color:#8a7350;
   margin-top:2px;line-height:1.35;letter-spacing:.2px}
+
+/* ── v40: 자동 전투 줄 · 전투 결과 창 ───────────────────────── */
+
+/* 전장 위 자동 전투 줄 */
+.btl2 .v40autobar{display:flex;padding:2px 7px 1px;}
+.btl2 .v40autobar .v40auto{
+  width:100%;display:flex;align-items:center;gap:6px;
+  border:1px solid #4a3a26;border-radius:8px;background:linear-gradient(180deg,#241a12,#17110c);
+  padding:4px 8px;font:inherit;color:#e8d6bd;text-align:left;
+}
+.btl2 .v40autobar .v40auto i{font-style:normal;font-size:10px;color:#c9a05e}
+.btl2 .v40autobar .v40auto b{font-size:12px;font-weight:700;color:#f0dcc0}
+.btl2 .v40autobar .v40auto s{text-decoration:none;font-size:9.5px;color:#9a8768;margin-left:auto;white-space:nowrap}
+.btl2 .v40autobar .v40auto.on{
+  border-color:#c58a3c;background:linear-gradient(180deg,#3a2410,#241708);
+  box-shadow:0 0 10px rgba(230,122,60,.28) inset,0 0 0 1px rgba(240,176,96,.18)
+}
+.btl2 .v40autobar .v40auto.on b{color:#ffdca8}
+.btl2 .v40autobar .v40auto.on i{color:#ff9a4a}
+@media (max-width:430px){
+  .btl2 .v40autobar .v40auto{padding:3px 7px}
+  .btl2 .v40autobar .v40auto b{font-size:11.5px}
+  .btl2 .v40autobar .v40auto s{font-size:9px}
+}
+
+/* 결과만 보기 창 */
+.v40rb{font-size:19px;font-weight:800;letter-spacing:.02em;margin:2px 0 4px}
+.v40rb.win{color:#f0c470}
+.v40rb.lose{color:#d98070}
+.v40rrow{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:#c8b69c;padding:2px 0;border-bottom:1px dashed #33281c}
+.v40rrow b{color:#f3e2c4;font-weight:700;text-align:right}
+.v40setcard .grid2{margin-top:4px}
+
+/* 계약의 갈림길 */
+.v40paths{display:flex;flex-direction:column;gap:7px;margin:8px 0 2px}
+.v40path{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;
+  border:1px solid #4a3a26;border-radius:10px;background:linear-gradient(180deg,#241a12,#17110c);
+  padding:8px 10px;font:inherit;color:#e8d6bd}
+.v40path b{font-size:14px;color:#f2dfc0}
+.v40path i{font-style:normal;font-size:10.5px;color:#c9a05e}
+.v40path s{text-decoration:none;font-size:11.5px;color:#b9a68c}
+.v40path u{text-decoration:none;font-size:11px;color:#e0c79c}
+.v40path em{font-style:normal;font-size:10.5px;color:#9a8768}
+.v40path.good{border-color:#4a5a3a;background:linear-gradient(180deg,#1d2417,#12160e)}
+.v40path.good b{color:#cfe0b6}
+.v40path.prag{border-color:#6a4226;background:linear-gradient(180deg,#2a1a10,#181009)}
+.v40path.prag b{color:#f0c9a0}
+.v40branch{display:inline-block;margin:3px 0 2px;font-size:10px;padding:1px 7px;border-radius:2px;
+  border:1px solid #4a5a3a;color:#cfe0b6;background:rgba(30,40,22,.6)}
+.v40branch.prag{border-color:#6a4226;color:#f0c9a0;background:rgba(42,26,12,.7)}
+.v40eng{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.v40engmark.low{color:#a89a86}
+.v40engmark.mid{color:#d8c08a}
+.v40engmark.high{color:#f3d79a;text-shadow:0 0 6px rgba(240,190,110,.5)}
+
+/* 갑판 규칙 줄 */
+.btl2 .v40dkbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:2px 7px 1px}
+.btl2 .v40dkbar .v40dklab{font-size:9.5px;color:#8a7a60;letter-spacing:.06em}
+.btl2 .v40dkbar .v40dkb{display:flex;align-items:center;gap:5px;border:1px solid #6a4a24;border-radius:8px;
+  background:linear-gradient(180deg,#2a1c10,#180f08);padding:3px 8px;font:inherit;color:#f0dcc0}
+.btl2 .v40dkbar .v40dkb i{font-style:normal;color:#e0913c}
+.btl2 .v40dkbar .v40dkb b{font-size:11.5px}
+.btl2 .v40dkbar .v40dkb s{text-decoration:none;font-size:9.5px;color:#9a8768}
+.btl2 .v40dkbar .v40dkchip{font-size:9.5px;padding:1px 6px;border-radius:2px;border:1px solid #3a5a6a;
+  color:#bcd8e6;background:rgba(14,28,36,.7)}
+.btl2 .v40dkbar .v40dkchip.duel{border-color:#7a3a2a;color:#f0c0a8;background:rgba(40,16,10,.75)}
+.btl2 .v40dkbar .v40dkchip.boom{border-color:#6a4a24;color:#f0d0a0;background:rgba(40,26,10,.7)}
+
+/* 마물·오크 부락: 작은 지도와 화면 빛을 부락의 어두운 결에 맞춘다 */
+.isowrap.v40darktown .isomini{filter:brightness(.72) saturate(.72) hue-rotate(-8deg)}
+.isowrap.v40darktown .isostage{position:relative}
+.isowrap.v40darktown .isostage:after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:4;
+  background:radial-gradient(120% 92% at 50% 42%,rgba(12,8,6,.10),rgba(12,8,6,.40) 78%,rgba(10,7,5,.55));
+  mix-blend-mode:multiply;
+}
+.isowrap.v40darktown .isplate,.isowrap.v40darktown .isohelp,.isowrap.v40darktown .isoengage{z-index:9}
