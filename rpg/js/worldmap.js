@@ -69,7 +69,12 @@
       mine.forEach(function (x) {
         var c = x.city || {}; if (!c.region) return;
         out.own[c.region] = (out.own[c.region] || 0) + 1;
-        out.my.push({ id: c.id, name: c.name, region: c.region, city: c });
+        var pos2 = null;
+        try {
+          var bp = (!POS[c.region] && window.BIGMAP && BIGMAP.byId) ? BIGMAP.byId[c.region] : null;
+          if (bp && window.BIGMAP.BW) pos2 = [bp.x / BIGMAP.BW * WW, bp.y / BIGMAP.BH * WH];
+        } catch (e) { pos2 = null; }
+        out.my.push({ id: c.id, name: c.name, region: c.region, city: c, pos: pos2 });
       });
     } catch (e) { }
     var fl = [];
@@ -88,12 +93,14 @@
     });
     return out;
   }
+  var REALM_BOX = [];
   function drawRealm(mini, part) {
     if (!window.G) return '';
     var s = '';
     var info = realmInfo();
     if (part !== 'city') {
       /* 세력의 영역: 색으로 덮고 이름을 얹는다 (이름끼리 겹치지 않게 밀어 둔다) */
+      REALM_BOX = [];
       var used = [];
       var seat = {};
       (window.FACTIONS || []).forEach(function (f) {
@@ -123,20 +130,37 @@
         used.push({ x: x, y: ly, w: tw });
         s += '<rect x="' + r1(x - tw / 2) + '" y="' + r1(ly - 10) + '" width="' + r1(tw) + '" height="14" rx="3" fill="rgba(12,9,7,.84)" stroke="' + col + '" stroke-width=".9"/>';
         s += '<text x="' + r1(x) + '" y="' + r1(ly) + '" text-anchor="middle" font-size="9.6" font-weight="700" fill="' + (mineN ? '#fff6de' : col) + '">' + nm + '</text>';
+        REALM_BOX.push({ x: x - tw / 2, y: ly - 10, w: tw, h: 14 });
       });
       return s;
     }
     /* 내가 다스리는 성: 금빛 깃발과 이름 (다른 이름표 위에 놓는다) */
     var seenReg = {};
     info.my.slice(0, 10).forEach(function (m, i) {
-      if (!POS[m.region]) return;
-      var rx = px(m.region), ry = py(m.region);
+      if (!POS[m.region] && !m.pos) return;
+      var rx = m.pos ? m.pos[0] : px(m.region), ry = m.pos ? m.pos[1] : py(m.region);
+      s += '<circle cx="' + r1(rx) + '" cy="' + r1(ry) + '" r="17" fill="#f2e6c6" opacity=".16" stroke="#fff3d0" stroke-width=".9" stroke-dasharray="4 3"/>';
       var ri = seenReg[m.region] || 0; seenReg[m.region] = ri + 1;
       var nm2 = m.name || '';
       var tw2 = nm2.length * 8.6 + 8;
-      var ax = (ri % 2 ? 30 : -30), ay = 17 + Math.floor(ri / 2) * 16;
-      var x = Math.min(WW - tw2 / 2 - 5, Math.max(tw2 / 2 + 5, rx + ax)), y = ry + ay;
-      if (y > WH - 14) y = ry - 24 - Math.floor(ri / 2) * 15;
+      var cands = [[-26, 20], [26, 20], [-26, 36], [26, 36], [-46, 20], [46, 20], [0, 52], [0, -44]];
+      var x = rx, y = ry + 16;
+      for (var ci = 0; ci < cands.length; ci++) {
+        var cx = Math.min(WW - tw2 / 2 - 5, Math.max(tw2 / 2 + 5, rx + cands[ci][0]));
+        var cy = ry + cands[ci][1];
+        if (cy < 14 || cy > WH - 6) continue;
+        var bb = { x: cx - tw2 / 2, y: cy - 10, w: tw2, h: 14 };
+        var bad2 = false;
+        for (var bi = 0; bi < REALM_BOX.length; bi++) {
+          var o = REALM_BOX[bi];
+          if (!(bb.x + bb.w <= o.x || o.x + o.w <= bb.x || bb.y + bb.h <= o.y || o.y + o.h <= bb.y)) { bad2 = true; break; }
+        }
+        if (bad2) continue;
+        x = cx; y = cy; break;
+      }
+      if (Math.abs(x - rx) > 6 || Math.abs(y - ry) > 12) s += '<path d="M' + r1(rx) + ',' + r1(ry - 2) + ' L' + r1(x) + ',' + r1(y - 1) + '" stroke="#e0b65c" stroke-width=".7" opacity=".55" stroke-dasharray="2 2"/>';
+      var box2 = { x: Math.max(0, x - tw2 / 2), y: y - 10, w: tw2, h: 14 };
+      REALM_BOX.push(box2);
       s += '<rect x="' + r1(x - 1) + '" y="' + r1(y - 10) + '" width="1.5" height="12" fill="#f3dfb4"/>';
       s += '<path d="M' + r1(x + .5) + ',' + r1(y - 10) + ' l8,2.6 l-8,2.6 z" fill="#f0c766"/>';
       s += '<rect x="' + r1(x - tw2 / 2) + '" y="' + r1(y + 3) + '" width="' + r1(tw2) + '" height="13" rx="2.5" fill="rgba(24,17,9,.88)" stroke="#fff3d0" stroke-width=".8"/>';
@@ -252,8 +276,12 @@
       var ftw = 78;
       s += '<g opacity=".95"><rect x="' + r1(fx2 - ftw / 2) + '" y="' + r1(fy2 - 9) + '" width="' + ftw + '" height="15" rx="4" fill="#16332f" stroke="#7fc9b4" stroke-width="1"/>' +
         '<text x="' + r1(fx2) + '" y="' + r1(fy2 + 2) + '" text-anchor="middle" font-size="9.6" font-weight="700" fill="#b8e8d6">자유 도시 연방</text></g>';
+      if (opt.realm) {
+        try { REALM_BOX.push({ x: fx2 - ftw / 2, y: fy2 - 9, w: ftw, h: 15 }); } catch (e) { }
+      }
       if (POS.monstertown) {
         var mx3 = px('monstertown'), my3 = py('monstertown') - 30;
+        if (opt.realm) { try { REALM_BOX.push({ x: mx3 - 32, y: my3 - 9, w: 64, h: 15 }); } catch (e) { } }
         s += '<g opacity=".9"><rect x="' + r1(mx3 - 32) + '" y="' + r1(my3 - 9) + '" width="64" height="15" rx="4" fill="#2a1512" stroke="#c07a62" stroke-width="1"/>' +
           '<text x="' + r1(mx3) + '" y="' + r1(my3 + 2) + '" text-anchor="middle" font-size="9.4" font-weight="700" fill="#e6b4a0">마물의 땅</text></g>';
       }

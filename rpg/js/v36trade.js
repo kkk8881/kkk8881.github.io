@@ -221,12 +221,13 @@
             var rs = routes(4);
             var h = '<div class="v36rep"><div class="row between"><b>무역 평판 ' + rep() + '</b><span class="small">' + pctTxt() + '</span></div>' +
               '<div class="v36repbar"><i style="width:' + rep() + '%"></i></div>' +
-              '<div class="small">남기는 장사는 평판을 올리고, 해적질과 습격은 내린다. 평판은 육지 장사에도 이어진다.</div></div>';
+              '<div class="small">남기는 장사는 평판을 올리고, 해적질과 습격은 내린다. 평판은 육지 장사에도 이어진다.</div>' +
+              '<div class="small">무역로는 가 본 항구와 소문으로 아는 항구의 값으로 센다.</div></div>';
             if (rs.length) {
               h += '<div class="sechead mt8"><span>무역로 · 지금 값</span></div><div class="v36routes">' + rs.map(function (x) {
                 var q = Math.max(1, Math.min(10, cargoCap() - cargoUsed(), Math.floor((G.gold || 0) / x.buy)));
                 return '<div class="v36route"><div class="v36rline"><b>' + es(x.fromName) + ' → ' + es(x.toName) + '</b><span class="small">' + es(x.goodName) + '</span></div>' +
-                  '<div class="small">사기 ' + x.buy + ' · 팔기 ' + x.sell + ' · 하나에 ' + (x.profit >= 0 ? '+' : '') + x.profit + '금화 · 위험 ' + Math.round(x.risk * 100) + '%</div>' +
+                  '<div class="small">사는 값 ' + x.buy + ' · 파는 값 ' + x.sell + ' · 하나에 ' + (x.profit >= 0 ? '+' : '') + x.profit + '금화 · 위험 ' + Math.round(x.risk * 100) + '%</div>' +
                   '<button class="btn sm ' + (q > 0 ? 'gold' : 'ghost') + ' mt6" onclick="A(\'v36Route\',\'' + x.from + '|' + x.to + '|' + x.good + '\')">' + (q > 0 ? q + '개 싣고 항해한다' : '금화·짐칸 모자람') + '</button></div>';
               }).join('') + '</div>';
             } else {

@@ -42,6 +42,7 @@
     return '<span class="v35tag off">평화</span>';
   }
   V36.mapBody = function () {
+    try { if (window.threeInit) threeInit(); } catch (e) { }
     var R = V35R(); if (!R) return '<div class="small">영지 정보를 읽지 못했다</div>';
     var mine = R.mine() || [];
     var info = (window.wmRealmInfo && window.G) ? window.wmRealmInfo() : { own: {}, my: [] };
