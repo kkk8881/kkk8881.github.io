@@ -1360,7 +1360,7 @@
       var sc = L.shield === '강철' ? '#a7aeb6' : '#7a5a34';
       g.save();
       g.fillStyle = sc; g.globalAlpha = .95;
-      g.beginPath(); g.ellipse(W * .19, H * .44, W * .095, H * .075, 0, 0, 6.2832); g.fill();
+      g.beginPath(); g.ellipse(W * .19, H * .45, W * .085, H * .066, 0, 0, 6.2832); g.fill();
       g.strokeStyle = 'rgba(24,18,12,.85)'; g.lineWidth = Math.max(1, W * .012); g.stroke();
       /* 테두리와 가운데 쇠못 */
       g.strokeStyle = 'rgba(230,225,210,.5)'; g.lineWidth = Math.max(1, W * .007);
@@ -1374,7 +1374,7 @@
       g.save();
       g.strokeStyle = '#cdd3da'; g.fillStyle = '#cdd3da';
       g.lineWidth = Math.max(1.5, W * .018); g.lineCap = 'round';
-      var hx = W * .80, hy = H * .50;
+      var hx = W * .745, hy = H * .50;
       if (L.weapon === '활') {
         /* 활: 오른손 앞으로 내민 활과 시위 */
         var bx0 = W * .78, by0 = H * .42, rr = H * .17;
@@ -1401,16 +1401,20 @@
         g.beginPath(); g.moveTo(hx, H * .14); g.lineTo(hx + W * .075, H * .10); g.lineTo(hx + W * .075, H * .21); g.lineTo(hx, H * .19); g.closePath(); g.fill();
       } else {
         /* 검·장검 */
-        var bl = L.weapon === '장검' ? .06 : .10;
-        g.lineWidth = Math.max(2, W * .032);          /* 칼날 */
-        g.strokeStyle = '#d7dce2';
-        g.beginPath(); g.moveTo(hx, H * bl); g.lineTo(hx, H * .465); g.stroke();
-        g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, W * .010);
-        g.beginPath(); g.moveTo(hx - W * .008, H * bl); g.lineTo(hx - W * .008, H * .46); g.stroke();
-        g.strokeStyle = '#8a6a3a';                    /* 손잡이와 받침 */
-        g.lineWidth = Math.max(2, W * .022);
-        g.beginPath(); g.moveTo(hx - W * .055, H * .47); g.lineTo(hx + W * .055, H * .47); g.stroke();
-        g.beginPath(); g.moveTo(hx, H * .47); g.lineTo(hx, H * .53); g.stroke();
+        var bl = L.weapon === '장검' ? .13 : .17, bw = W * .016;
+        /* 칼날: 끝이 뾰족한 판 */
+        g.beginPath();
+        g.moveTo(hx, H * bl);
+        g.lineTo(hx + bw, H * (bl + .05));
+        g.lineTo(hx + bw, H * .465);
+        g.lineTo(hx - bw, H * .465);
+        g.lineTo(hx - bw, H * (bl + .05));
+        g.closePath(); g.fillStyle = '#c8cfd8'; g.fill();
+        g.strokeStyle = 'rgba(40,36,30,.65)'; g.lineWidth = Math.max(1, W * .005); g.stroke();
+        /* 받침·손잡이 */
+        g.fillStyle = '#8a6a3a';
+        g.fillRect(hx - W * .05, H * .465, W * .10, H * .012);
+        g.fillRect(hx - W * .012, H * .477, W * .024, H * .05);
       }
       g.restore();
     }
