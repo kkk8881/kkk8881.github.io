@@ -146,8 +146,12 @@
     if (!p) return '';
     var it = window.ITEMS && ITEMS[p.b];
     var nm = baseName(it);
-    var s = (QP[p.q] || '') + nm;
+    var pre = QP[p.q] || '';
+    /* 일반 품질은 v36의 이름 그대로: 벼린 만큼만 '벼려진 … +n' */
+    if (!pre && (p.lv || 0) > 0) pre = '벼려진 ';
+    var s = pre + nm;
     if (p.lv > 0) s += ' +' + p.lv;
+    if (p.nick) s += ' 「' + p.nick + '」';
     return s;
   };
 

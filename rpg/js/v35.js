@@ -16,10 +16,25 @@
   var BAKED = {};                       /* base|sig → data URL */
   var SRCIMG = {};                      /* 경로 → Image */
 
-  /* 붓그림 소품: 실제로 그려진 물건만 쓴다 */
+  /* 붓그림 소품: 실제로 그려진 물건만 쓴다
+     v38: 활·창·지팡이·도끼 붓그림을 새로 그려 넣어, 어떤 무기를 들어도 그림에 나타난다. */
   var PROP = {
     shield: 'img/item/ic-armor.webp',    /* 나무 원방패 */
-    sword: 'img/item/ic-weapon.webp'     /* 검 */
+    sword: 'img/item/ic-weapon.webp',    /* 검 */
+    bow: 'img/item/ic-bow.webp',         /* 활 */
+    spear: 'img/item/ic-spear.webp',     /* 창 */
+    staff: 'img/item/ic-staff.webp',     /* 지팡이 */
+    axe: 'img/item/ic-axe.webp'          /* 도끼 */
+  };
+  /* 무기별로 손에 쥐는 자리: h(그림 높이 대비)·x,y(손 자리)·rot(기울기)·ay(쥠 자리)
+     같은 붓그림을 크기만 달리해 장검과 검에 함께 쓴다. */
+  var WPROP = {
+    '검': { p: 'sword', h: .335, x: .884, y: .512, rot: .075, ay: .80, ax: .50 },
+    '장검': { p: 'sword', h: .385, x: .884, y: .512, rot: .075, ay: .80, ax: .50 },
+    '활': { p: 'bow', h: .445, x: .886, y: .512, rot: -.055, ay: .50, ax: .36 },
+    '창': { p: 'spear', h: .55, x: .878, y: .512, rot: .05, ay: .62, ax: .50 },
+    '지팡이': { p: 'staff', h: .475, x: .884, y: .512, rot: -.035, ay: .55, ax: .47 },
+    '도끼': { p: 'axe', h: .315, x: .886, y: .505, rot: .09, ay: .30, ax: .58 }
   };
   var PROPIMG = {};
 
@@ -191,10 +206,14 @@
         g.restore();
       }
     }
-    if (ch.weapon && (L.weapon === '검' || L.weapon === '장검') && !armed) {
-      var sw = propOf(PROP.sword);
-      if (sw.naturalWidth) {
-        var dh2 = H * (L.weapon === '장검' ? .385 : .335), dw2 = dh2 * sw.naturalWidth / Math.max(1, sw.naturalHeight);
+    /* 손에 쥔 무기: 검·장검·활·창·지팡이·도끼 모두 붓그림 소품으로 얹는다 */
+    var wp = ch.weapon && !armed ? WPROP[L.weapon] : null;
+    if (wp) {
+      var wi = propOf(PROP[wp.p]);
+      if (wi.naturalWidth) {
+        var dh2 = H * wp.h, dw2 = dh2 * wi.naturalWidth / Math.max(1, wi.naturalHeight);
+        /* 그림 밖으로 잘리지 않게 손 자리를 안쪽으로 당긴다 */
+        var cx2 = Math.min(W - dw2 / 2 - Math.max(1, W * .012), Math.max(dw2 / 2 + Math.max(1, W * .012), W * wp.x));
         g.save();
         try {
           g.shadowColor = 'rgba(8,5,3,.5)';
@@ -202,9 +221,9 @@
           g.shadowOffsetX = Math.max(1, W * .004);
           g.shadowOffsetY = Math.max(1, H * .003);
         } catch (e) { }
-        g.translate(W * .792, H * .525);
-        g.rotate(.075);
-        g.drawImage(sw, -dw2 / 2, -dh2 * .70, dw2, dh2);
+        g.translate(cx2, H * wp.y);
+        g.rotate(wp.rot || 0);
+        g.drawImage(wi, -dw2 * (wp.ax == null ? .5 : wp.ax), -dh2 * (wp.ay == null ? .7 : wp.ay), dw2, dh2);
         g.restore();
       }
     }
@@ -305,7 +324,7 @@
             if (host) {
               var d = document.createElement('div');
               d.className = 'small v35looknote';
-              d.innerHTML = '붓그림 위에 <b>빛깔만</b> 얹는다 · 방패·검은 붓그림 소품 그대로';
+              d.innerHTML = '붓그림 위에 <b>빛깔만</b> 얹는다 · 방패·검·활·창·지팡이·도끼는 붓그림 소품 그대로';
               host.appendChild(d);
             }
           }
@@ -362,11 +381,12 @@
   };
   /* 소품이 그림에 실제로 얹혔는지: 두 그림의 다른 픽셀 위치 분포 */
   V35.propFacts = function () {
-    var out = { shield: PROP.shield, sword: PROP.sword };
-    out.shieldReady = !!(propOf(PROP.shield).naturalWidth);
-    out.swordReady = !!(propOf(PROP.sword).naturalWidth);
+    var out = { shield: PROP.shield, sword: PROP.sword, bow: PROP.bow, spear: PROP.spear, staff: PROP.staff, axe: PROP.axe };
+    Object.keys(PROP).forEach(function (k) { out[k + 'Ready'] = !!propOf(PROP[k]).naturalWidth; });
     return out;
   };
+  /* 꾸미기 미리보기: 지금 고른 무기의 붓그림 소품 경로 (확인용) */
+  V35.weaponProp = function (w) { var t = WPROP[w]; return t ? PROP[t.p] : ''; };
 
   /* ══ 2. 전장 위 걷기: motion30 몸짓을 프레임으로 구워 잇는다 ════════
      v34까지 전장 유닛은 그림 한 장을 미끄러뜨려 옮겼다. 여기서는 칸을 옮기는
