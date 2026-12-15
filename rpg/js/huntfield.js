@@ -51,11 +51,13 @@
   function scene() {
     var region = G.place, r = REG[region] || { name: '들' };
     var m = (window.huntMapOf ? huntMapOf(region) : null) || { spots: [], props: [] };
-    var W = 62, H = 62;
+    var W = 112, H = 112;   /* v42: 들판을 가로·세로 1.8배 넓혔다 (면적은 세 배 이상) */
     var items = [], actors = [];
     (m.spots || []).forEach(function (p, i) {
       var x = cl(p.x / 360 * W, 4, W - 4), y = cl((330 - p.y) / 330 * H, 5, H - 5);
       if (p.k === 'mob' || p.k === 'hunt' || p.k === 'wild') {
+        /* v42: 방금 쓰러뜨린 자리는 재등장 대기(리젠) 중이면 비워 둔다 */
+        try { if (window.V42 && V42.spotCooling && V42.spotCooling(region, p.k + '|' + p.id + '|' + i)) return; } catch (e) { }
         var art = artOf(p.id);
         var tp = temperOf(p.id, p.k);
         /* 사나운 개체: 같은 무리라도 저마다 성질이 달라 먼저 덤비는 이가 있다 */
@@ -84,7 +86,7 @@
       { src: 'img/btl/raider.png', n: '강도', h: 1.75, line: '……지나가라. 오늘은 운이 좋군.' },
       { src: 'img/btl/villager-f.png', n: '여행자', h: 1.7, line: '먼 길을 걸어왔소. 불 한 줌만 나눌 수 있겠소?' }
     ];
-    var nn = 2 + (R() < 0.6 ? 1 : 0);
+    var nn = 3 + (R() < 0.5 ? 1 : 0);
     for (var i = 0; i < nn; i++) {
       var np = npcPool[Math.floor(R() * npcPool.length)];
       var nx = 14 + R() * (W - 28), ny = 12 + R() * (H - 24);
@@ -104,7 +106,8 @@
        모두 짚어서 벨 수 있고, 벤 자리는 그루터기가 남는다. */
     var trees = TREE[region] || TREE.plains;
     var isForest = /forest|swamp|village|domain|park/.test(region);
-    var tn = isForest ? 168 : (region === 'plains' ? 34 : 48);
+    /* v42: 넓어진 들판에 나무·덤불·바위도 널리 널리 */
+    var tn = isForest ? 300 : (region === 'plains' ? 60 : 86);
     var roadX = function (y) { return W * 0.5 + Math.sin(y / H * 3.14) * W * 0.1; };
     var placed = [];
     function farFrom(x, y, list, gap) {
@@ -140,12 +143,12 @@
       });
     }
     /* 덤불·바위·이끼: 숲 바닥을 채운다 */
-    for (var b = 0; b < (isForest ? 132 : 34); b++) {
+    for (var b = 0; b < (isForest ? 240 : 62); b++) {
       var bx2 = 2 + R() * (W - 4), by2 = 2 + R() * (H - 4);
       if (Math.abs(bx2 - roadX(by2)) < 2.6) continue;
       actors.push({ kind: 'bush', src: 'img/iso/bush.png', x: bx2, y: by2, h: 0.7 + R() * 0.7, dir: 1, a: 0.92 });
     }
-    for (var rk2 = 0; rk2 < (isForest ? 14 : 8); rk2++) {
+    for (var rk2 = 0; rk2 < (isForest ? 26 : 14); rk2++) {
       actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: 3 + R() * (W - 6), y: 3 + R() * (H - 6), h: 0.5 + R() * 0.9, dir: 1, a: .95 });
     }
     /* ── 채집물: 약초·열매·버섯을 곳곳에 ───────────── */
@@ -164,9 +167,9 @@
       }
     }
     var gset = (r.gathers || {});
-    gameSpot('herb', isForest ? 9 : 6, 0.65);
-    if (gset.food || /forest|plains|village|domain/.test(region)) gameSpot('food', isForest ? 6 : 4, 0.7);
-    if (/forest|swamp/.test(region) || R() < .5) gameSpot('mushroom', isForest ? 5 : 2, 0.5);
+    gameSpot('herb', isForest ? 17 : 11, 0.65);
+    if (gset.food || /forest|plains|village|domain/.test(region)) gameSpot('food', isForest ? 11 : 8, 0.7);
+    if (/forest|swamp/.test(region) || R() < .5) gameSpot('mushroom', isForest ? 9 : 4, 0.5);
     if (gset.ore || gset.stone) items.push({ key: 'ore|g0', kind: 'ore', id: '', x: W * 0.20, y: H * 0.62, src: PROP.ore.src, h: PROP.ore.h, stand: 1.2, label: PROP.ore.n, sub: PROP.ore.act, tone: '#e9d9b4', miniCol: 'rgba(190,200,180,.9)' });
     if (gset.wood) items.push({ key: 'wood|g0', kind: 'wood', id: '', x: W * 0.78, y: H * 0.34, src: PROP.wood.src, h: PROP.wood.h, stand: 1.2, label: PROP.wood.n, sub: PROP.wood.act, tone: '#e9d9b4', miniCol: 'rgba(190,210,170,.85)' });
     var water = null;
@@ -424,23 +427,36 @@
           toast(nameOf(it.id) + josaI(nameOf(it.id)) + ' 기척을 느끼고 달려든다');
           try { if (window.sfxCry) sfxCry((window.MON && MON[it.id] && MON[it.id].art) || it.id); } catch (e) { }
         }
-        if (it.hunt && d > 14) { it.hunt = 0; it.alert = 0; }
-        if (it.hunt && d > 0.9) {
+        if (it.hunt && d > 14) { it.hunt = 0; it.alert = 0; it.warned = 0; }
+        /* v42: 겹치기 직전의 자연스러운 교전 거리에서 멈춰 선다.
+           가까워지면 느낌표로 짐작하고, 잠깐 도약한 뒤에 전투로 넘어간다. */
+        var ENGAGE = 1.9;
+        if (it.hunt && d > ENGAGE) {
           var sp = (it.spd || 1.8) * dt;
-          var stepA = Math.min(d - 0.8, sp);
+          var stepA = Math.min(d - ENGAGE, sp);
           it.x += dx / d * stepA;
           it.y += dy / d * stepA;
           it.moving = 1;
           if (window.GAIT) GAIT.gait(it, stepA);
           if (Math.abs(dx - dy) > 0.1) it.dir = (dx - dy) < 0 ? -1 : 1;
-          if (d < 1.55 && !busyModal && !engaging && !it.fighting) {
-            it.fighting = 1; it.alert = 0;
-            startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt', ambush: 1 });
-            return;
+          /* 멀지 않으면 한 번 짐작하게 — 느낌표 연출 */
+          if (d < 4.6 && !it.warned) {
+            it.warned = 1; it.alert = 1; it.alertAt = Date.now();
+            try { ISO.burst(it.x, it.y - 1, '#ffd98a', 7, .45); } catch (e) { }
+            toast(nameOf(it.id) + '가(이) 노려본다!');
           }
-        } else if (it.hunt && d <= 1.0 && !busyModal && !engaging && !it.fighting) {
+        } else if (it.hunt && d <= ENGAGE && !busyModal && !engaging && !it.fighting) {
+          /* 도약의 한 박: 느낌표를 띄우고 잠깐 멈춘 뒤 전투 */
           it.fighting = 1; it.alert = 0;
-          startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt', ambush: 1 });
+          try { ISO.burst(it.x, it.y - 1, '#ffcf8a', 10, .5); } catch (e) { }
+          var foeName = nameOf(it.id);
+          var spotKey = it.key, spotHome = it.home;
+          setTimeout(function () {
+            try {
+              if (window.V42 && V42.noteSpot) V42.noteSpot(spotKey, spotHome);
+              startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt', ambush: 1, spotKey: spotKey });
+            } catch (e) { }
+          }, 430);
           return;
         }
       } else if (it.ai === 'timid') {
@@ -1069,6 +1085,7 @@
     SCN.ty = cl(it.y + dy / d * st, 1, SCN.H - 1);
   };
   function talk(it) {
+    try { window.__v42talked = 1; } catch (e) { }
     if (window.npcOpen) {
       var line = (it.npc && it.npc.line) || '길은 조용하오. 조심해서 가시오.';
       var role = /경비|순찰|징집/.test(it.label || '') ? 'guard' : /행상|약재|노점/.test(it.label || '') ? 'merchant' : /도적|강도|산적/.test(it.label || '') ? 'raider' : 'traveller';

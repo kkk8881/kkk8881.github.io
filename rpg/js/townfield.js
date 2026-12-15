@@ -656,6 +656,7 @@
     if (it.kind === 'plot' || it.kind === 'plan') { ACT.myTownPlan(); return; }
     if (it.kind === 'found') { ACT.foundTown(); return; }
     if (it.kind === 'npc') {
+      try { window.__v42talked = 1; } catch (e) { }
       var L0 = build(G.place);
       var style = L0.style || 'human';
       var LINES = {

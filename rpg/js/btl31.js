@@ -822,21 +822,25 @@
         return;
       }
       var rng = foeRange(f), d = dist2(fo, B.tac.hero);
-      if (d <= rng) return;
+      if (d <= rng && rng <= 1) return;          /* 이미 붙어 있으면 그 자리에서 친다 */
       var res = bfs(B, fo.x, fo.y, foeStep(f));
+      /* v42: 적도 안다 — 옆·등 뒤로 돌고, 엄폐물에 몸을 붙이고,
+         쏘는 자리는 거리를 벌린다. 갈 수 있는 칸마다 점수를 매긴다.
+         지금 자리 점수보다 뚜렷이 나은 곳이 없으면 그대로 선다. */
+      var curScore = foeCellScore(B, f, fo.x, fo.y, d, rng);
       var cand = [];
       Object.keys(res.dist).forEach(function (k) {
         var p = k.split(','), x = +p[0], y = +p[1];
         var dd = Math.abs(x - B.tac.hero.x) + Math.abs(y - B.tac.hero.y);
         if (dd === 0) return;
-        cand.push({ k: k, x: x, y: y, dd: dd, d: res.dist[k] });
+        var sc2 = foeCellScore(B, f, x, y, dd, rng);
+        cand.push({ k: k, x: x, y: y, dd: dd, d: res.dist[k], sc: sc2 });
       });
       cand.sort(function (a, b2) {
-        var ain = (a.dd <= rng && a.dd >= (rng > 1 ? 2 : 1)) ? 0 : 1;
-        var bin = (b2.dd <= rng && b2.dd >= (rng > 1 ? 2 : 1)) ? 0 : 1;
-        if (ain !== bin) return ain - bin;
-        return a.dd - b2.dd || a.d - b2.d;
+        if (a.sc !== b2.sc) return b2.sc - a.sc;   /* 점수가 높은 자리 first */
+        return a.d - b2.d || a.dd - b2.dd;
       });
+      if (!cand.length || cand[0].sc <= curScore + 6) return;
       var pickC = null;
       for (var c = 0; c < cand.length; c++) { if (!taken[cand[c].k]) { pickC = cand[c]; break; } }
       if (!pickC) return;
@@ -845,6 +849,63 @@
       if (path && path.length) out.push({ i: i, fo: fo, path: path });
     });
     return out;
+  }
+  /* v42: 적 한 마리가 칸 (x,y)에 서면 얼마나 좋은 자리인가
+     · 칼 적: 내 옆 · 특히 등 뒤(내가 등을 보이는 쪽)를 노린다
+     · 쏘는 적: 사거리 안에서도 거리를 벌리고, 바위·나무에 몸을 붙인다
+     · 모두: 모닥불 곁을 피하고, 흩어져 선다 */
+  function foeCellScore(B, f, x, y, dd, rng) {
+    var h = B.tac.hero, s = 0;
+    var shooter = rng > 1;
+    if (shooter) {
+      if (dd >= 2 && dd <= rng) s += 90 + (rng - dd) * 4;      /* 사거리 안 · 될수록 멀리 */
+      else if (dd === 1) s += 34;                              /* 붙으면 몸으로라도 */
+      else s += Math.max(0, 46 - (dd - rng) * 12);             /* 닿는 가장 가까운 곳 */
+      /* 사이에 바위·나무가 끼면 조준이 어긋난다(내가 쏠 때) → 피한다 */
+      try {
+        var blk = 0, x0 = x, y0 = y, hx = h.x, hy = h.y;
+        var dxs = Math.abs(hx - x0), dys = Math.abs(hy - y0), sx = x0 < hx ? 1 : -1, sy = y0 < hy ? 1 : -1, err = dxs - dys, guard = 0;
+        while ((x0 !== hx || y0 !== hy) && guard++ < 20) {
+          var e2 = 2 * err;
+          if (e2 > -dys) { err -= dys; x0 += sx; }
+          if (e2 < dxs) { err += dxs; y0 += sy; }
+          if (x0 === hx && y0 === hy) break;
+          var tt = terAt(B, x0, y0);
+          if (tt && tt.block && tt.cover) blk++;
+        }
+        s -= blk * 26;
+      } catch (e) { }
+    } else {
+      if (dd === 1) {
+        s += 100;
+        /* 내 등 뒤(내가 보지 않는 쪽)가 제일 좋고, 옆이 그다음 */
+        var dxr = x - h.x;
+        if (dxr !== 0 && dxr * (h.face || 1) < 0) s += 42;       /* 등 뒤 */
+        else if (dxr === 0) s += 16;                             /* 옆 */
+        else s += 4;                                             /* 정면 */
+        /* 이미 동료(다른 적)가 붙어 있으면 협공 자리 */
+        var pincer = 0;
+        (B.foes || []).forEach(function (o, j) {
+          var oo = B.tac.foes[j];
+          if (!o || o.hp <= 0 || !oo || (oo.x === x && oo.y === y)) return;
+          if (dist2(oo, h) === 1) pincer = 1;
+        });
+        if (pincer) s += 10;
+      } else {
+        s += Math.max(0, 42 - dd * 7);                           /* 붙으러 간다 */
+      }
+    }
+    /* 엄폐물: 바위·나무 곁이면 덜 맞는다 (칼 적이 살짝, 쏘는 적은 크게) */
+    if (coverAt(B, { x: x, y: y })) s += shooter ? 30 : 10;
+    /* 모닥불 곁은 불티에 덮인다 */
+    if (nearFire(B, { x: x, y: y })) s -= 22;
+    /* 흩어져 선다: 다른 적의 자리에 딱 붙지 않는다 */
+    (B.foes || []).forEach(function (o, j) {
+      var oo = B.tac.foes[j];
+      if (!o || o.hp <= 0 || !oo) return;
+      if (dist2(oo, { x: x, y: y }) === 1) s -= 8;
+    });
+    return s;
   }
   function markFar(B) {
     (B.foes || []).forEach(function (f) {
@@ -1038,6 +1099,7 @@
     dist: function (a, b) { return dist2(a, b); },
     heroRange: function () { return heroRange(UI.battle); },
     pos: function () { var B = UI.battle; return B && B.tac ? { hero: B.tac.hero, allies: B.tac.allies, foes: B.tac.foes } : null; },
+    enemyPlans: function () { var B = UI.battle; return B && B.tac && !B.done ? enemyPlans(B) : []; },
     move: function (x, y) { ACT.tacMove(x, y); },
     reset: function () { if (UI.battle) UI.battle.tac = null; }
   };

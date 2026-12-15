@@ -399,6 +399,44 @@
       }
       placed.push(bestRect || rectOf(o.p));
     });
+    /* v42: 여럿이 뭉친 좁은 전장에서는 골랐던 자리끼리도 남은 겹침이 있다.
+       다 놓은 뒤 겹친 쌍을 찾아 위로 서로 밀어 내고(세 번까지),
+       전장 밖으로 밀려 나가지 않게 다시 안으로 넣는다. */
+    try {
+      if (fb && fb.width) {
+        for (var pass = 0; pass < 3; pass++) {
+          var rects = items.map(function (o) { return rectOf(o.p); });
+          var movedAny = false;
+          for (var a = 0; a < items.length; a++) for (var b = a + 1; b < items.length; b++) {
+            if (!hit(rects[a], rects[b])) continue;
+            var pb = items[b].p;
+            var cby = parseFloat(pb.style.getPropertyValue('--nmy')) || 0;
+            var ovH = Math.min(rects[a].y + rects[a].h, rects[b].y + rects[b].h) - Math.max(rects[a].y, rects[b].y);
+            cby -= (ovH + 3);
+            pb.style.setProperty('--nmy', cby + 'px');
+            rects[b] = rectOf(pb);
+            movedAny = true;
+          }
+          for (var c = 0; c < items.length; c++) {
+            var pc = items[c].p, rc = rects[c];
+            var ny = parseFloat(pc.style.getPropertyValue('--nmy')) || 0;
+            var nx = parseFloat(pc.style.getPropertyValue('--nmx')) || 0;
+            var fx2 = 0, fy2 = 0;
+            if (rc.x + rc.w > fb.right - 2) fx2 = -Math.ceil(rc.x + rc.w - (fb.right - 2));
+            else if (rc.x < fb.left + 2) fx2 = Math.ceil(fb.left + 2 - rc.x);
+            if (rc.y + rc.h > lowEdge - 2) fy2 = -Math.ceil(rc.y + rc.h - (lowEdge - 2));
+            else if (rc.y < fb.top + 2) fy2 = Math.ceil(fb.top + 2 - rc.y);
+            if (fx2 || fy2) {
+              pc.style.setProperty('--nmx', (nx + fx2) + 'px');
+              pc.style.setProperty('--nmy', (ny + fy2) + 'px');
+              rects[c] = rectOf(pc);
+              movedAny = true;
+            }
+          }
+          if (!movedAny) break;
+        }
+      }
+    } catch (e) { }
   }
   TAC.bars = function () {
     return Array.prototype.map.call(document.querySelectorAll('.btl2 .bunits .unit .ubars'), function (e) {

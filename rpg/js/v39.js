@@ -356,7 +356,7 @@
     return {
       weapon: w.weapon, shield: w.shield, explicit: w.explicit, equipped: equippedKind(),
       src: String(u).slice(0, 24), baked: String(u).indexOf('data:') === 0,
-      hands: { weapon: plan.filter(function (p) { return /sword|bow|spear|staff|axe|club/.test(p.src); }).map(function (p) { return [Math.round(p.hx * 1000) / 1000, Math.round(p.hy * 1000) / 1000]; }),
+      hands: { weapon: plan.filter(function (p) { return /sword|bow|spear|staff|axe|club|ic-weapon|ic-bow|ic-spear|ic-staff|ic-axe|ic-club/.test(p.src); }).map(function (p) { return [Math.round(p.hx * 1000) / 1000, Math.round(p.hy * 1000) / 1000]; }),
         shield: plan.filter(function (p) { return /armor/.test(p.src); }).map(function (p) { return [Math.round(p.hx * 1000) / 1000, Math.round(p.hy * 1000) / 1000]; }) },
       propCount: plan.length, plan: plan.map(function (p) { return p.src.split('/').pop(); })
     };

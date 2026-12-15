@@ -343,17 +343,33 @@
     huntMapOf = function (region) {
       var m = _map(region);
       if (!m || !m.spots) return m;
+      /* v42: 하루에 벌어 들인 떠돌이 자리를 다시 깔고, 서로 충분히 떨어뜨려
+         놓는다 (겹쳐 서거나 무리지어 길을 막는 일이 없게) */
+      m.spots = m.spots.filter(function (p) { return !p.__more; });
       var list = MORE[region] || MORE.plains;
       var R = rngOf(hh('more|' + region + '|' + (G ? G.day : 1)));
       var n = 6 + Math.floor(R() * 5);
+      var placed42 = m.spots.map(function (p) { return [p.x, p.y]; });
+      function farEnough(px, py) {
+        for (var q = 0; q < placed42.length; q++) if (Math.hypot(placed42[q][0] - px, placed42[q][1] - py) < 38) return false;
+        return true;
+      }
       for (var i = 0; i < n; i++) {
         var e = list[Math.floor(R() * list.length)];
         var id = e[0];
         if (!window.MON || !MON[id]) continue;
-        m.spots.push({ k: e[2], id: id, x: 40 + R() * 280, y: 40 + R() * 250 });
+        var px = 40 + R() * 280, py = 40 + R() * 250, tries = 0;
+        while (tries++ < 20 && !farEnough(px, py)) { px = 40 + R() * 280; py = 40 + R() * 250; }
+        placed42.push([px, py]);
+        m.spots.push({ k: e[2], id: id, x: px, y: py, __more: 1 });
       }
-      /* 사람도 몇 자리 더 */
-      for (var j = 0; j < 2; j++) m.spots.push({ k: 'npc', id: '', x: 60 + R() * 240, y: 60 + R() * 220 });
+      /* 사람도 몇 자리 더 (떠돌이 자리와 떨어져) */
+      for (var j = 0; j < 2; j++) {
+        var nx2 = 60 + R() * 240, ny2 = 60 + R() * 220, tr2 = 0;
+        while (tr2++ < 20 && !farEnough(nx2, ny2)) { nx2 = 60 + R() * 240; ny2 = 60 + R() * 220; }
+        placed42.push([nx2, ny2]);
+        m.spots.push({ k: 'npc', id: '', x: nx2, y: ny2, __more: 1 });
+      }
       return m;
     };
   }

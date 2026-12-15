@@ -42,7 +42,7 @@
     orccamp: {
       style: 'orc', name: '피울림 야영지', kind: '오크 부락', scale: '부락',
       nation: 'orcfed', lv: 7, fare: 'wary', guardName: '오크 경비병', guardSrc: 'img/iso/orc-guard.png',
-      ground: 'steppe', ground2: 'dirt', paveKinds: ['dirt'], walls: 'none', gate: 'bone_gate',
+      ground: 'steppe', ground2: 'dirt', paveKinds: ['dirt', 'bone'], walls: 'none', gate: 'bone_gate',
       fountain: 'orc_bonfire',
       chief: '족장 우르카',
       desc: '가죽 천막과 뼈 장식, 한가운데 큰 모닥불이 타는 오크·수인들의 부락. 힘을 보이면 존중받는다.',
@@ -51,7 +51,7 @@
     monstertown: {
       style: 'monster', name: '뼈울림 굴', kind: '마물 부락', scale: '부락',
       nation: 'geomun', lv: 6, fare: 'monster', guardName: '부락 파수꾼', guardSrc: 'img/iso/orc-guard.png',
-      ground: 'ash', ground2: 'dirt', paveKinds: ['dirt', 'bone'], walls: 'none', gate: 'bone_gate',
+      ground: 'ash', ground2: 'dirt', paveKinds: ['bone', 'bone'], walls: 'none', gate: 'bone_gate',
       fountain: 'monster_pit',
       chief: '족장 크라그',
       desc: '큰 뼈로 천막을 세우고 해골을 쌓아 문을 만든 마물들의 부락. 고블린·오크·오거·언데드가 저마다 자리를 잡고 산다.',

@@ -54,13 +54,75 @@
   function pickTarget(B) {
     var h = heroSpot(B), list = liveFoes(B);
     if (!h || !list.length) return null;
+    /* v42: 아무데나 가장 가까운 적이 아니라 · 이번 수에 닿는 적 · 약한 적 ·
+       사기가 무너진(달아나는) 적 순으로 노린다 */
+    var R = 1;
+    try { R = window.TAC && TAC.heroRange ? TAC.heroRange() : 1; } catch (e) { R = 1; }
+    list.forEach(function (o) {
+      var d = Math.abs(o.fo.x - h.x) + Math.abs(o.fo.y - h.y);
+      o.sc = 0;
+      if (d <= Math.max(1, R)) o.sc += 60;                       /* 이번 수에 칠 수 있는 적 */
+      o.sc -= (o.f.hp / Math.max(1, o.f.maxHp)) * 24;            /* 약한 것부터 */
+      if (o.f.panic) o.sc += 18;                                 /* 달아나기 전에 마무리 */
+      if ((o.f.hp || 0) <= 0) o.sc -= 999;
+      o.d = d;
+    });
     list.sort(function (a, b) {
-      var da = Math.abs(a.fo.x - h.x) + Math.abs(a.fo.y - h.y);
-      var db = Math.abs(b.fo.x - h.x) + Math.abs(b.fo.y - h.y);
-      if (da !== db) return da - db;
-      return (a.f.hp || 0) - (b.f.hp || 0);
+      if (a.sc !== b.sc) return b.sc - a.sc;
+      return a.d - b.d || (a.f.hp || 0) - (b.f.hp || 0);
     });
     return list[0];
+  }
+  /* v42: 자동 전투가 스스로 하는 판단 — 물약·비술·옆·뒤 잡기까지 */
+  V40.autoStats = V40.autoStats || { potions: 0, cures: 0, spells: 0, flanks: 0, attacks: 0, moves: 0 };
+  function bagEdibles() {
+    var out = [];
+    try {
+      bagList(function (it) { return it.heal || it.mana || it.cure; }).forEach(function (x) { out.push(x); });
+    } catch (e) { }
+    return out;
+  }
+  function autoHeal(B) {
+    var mx = hpMax(), hp = G.hp;
+    var st = B && B.status;
+    var bad = st && (st.poison || st.burn);
+    if (hp > mx * 0.45 && !bad) return false;
+    var list = bagEdibles();
+    if (!list.length) return false;
+    var miss = mx - hp;
+    var it = null;
+    /* 모자란 만큼을 채우는 것 중 가장 작은 약 — 큰 약은 아낀다 */
+    list.sort(function (a, b) { return (a.it.heal || 0) - (b.it.heal || 0); });
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i].it;
+      if (bad && x.cure) { it = list[i]; break; }
+      if (!it && x.heal && x.heal >= miss * 0.6) it = list[i];
+      if (!it && !bad && x.heal) it = list[i];
+    }
+    if (!it && bad) {
+      for (var j = 0; j < list.length; j++) if (list[j].it.cure) { it = list[j]; break; }
+    }
+    if (!it) return false;
+    try { pushLog('손이 떨린다 · ' + it.it.name + '을(를) 꺼낸다', 'sys'); } catch (e) { }
+    if (it.it.cure && !(it.it.heal > 0)) V40.autoStats.cures++; else V40.autoStats.potions++;
+    try { ACT.bUseItem(it.id); } catch (e) { }
+    return true;
+  }
+  function autoSpell(B) {
+    if (!window.castSpell || !window.knownSpells) return false;
+    var list = knownSpells().filter(function (s) {
+      return s.kind === 'attack' && G.mp >= s.mp + 6;            /* 마력은 조금 남겨 둔다 */
+    });
+    if (!list.length) return false;
+    var t = B.target != null ? (B.foes || [])[B.target] : null;
+    var strong = t && t.maxHp >= 55;
+    var many = liveFoes(B).length > 1;
+    /* 여유가 될 때, 적이 강하거나 여럿일 때 마법을 쓴다 */
+    if (!(strong || many || G.mp >= mpMax() * 0.7)) return false;
+    list.sort(function (a, b) { return (b.power || 0) - (a.power || 0); });
+    V40.autoStats.spells++;
+    try { ACT.castInBattle(list[0].id); } catch (e) { }
+    return true;
   }
   /* 한 수: 표적을 고르고, 닿으면 치고, 닿지 않으면 가까이 간다 */
   function tr(x) { try { (V40.trace = V40.trace || []).push(x); if (V40.trace.length > 40) V40.trace.shift(); } catch (e) { } }
@@ -102,14 +164,33 @@
     var R = 1;
     try { R = window.TAC && TAC.heroRange ? TAC.heroRange() : 1; } catch (e) { R = 1; }
     tr('act d=' + d + ' R=' + R + ' mv=' + (B.tac.mv || 0));
+    /* 몸이 흔들리면 먼저 약을 고른다 */
+    if (autoHeal(B)) { retry(950); return; }
     if (d <= Math.max(1, R)) {
+      /* 쥐었으면 좋은 자리: 닿는다면 마법 여유를 먼저 본다 */
+      if (autoSpell(B)) { retry(950); return; }
+      var fl = null;
+      try { fl = window.TAC && TAC.flank ? TAC.flank() : null; } catch (e) { fl = null; }
+      var alreadyBack = fl && fl.back, alreadySide = fl && fl.side;
+      /* 옆·등 뒤가 비었고 이번 수에 걸을 수 있으면 비술보다 자리를 본다 */
+      if (!alreadyBack && !alreadySide && (B.tac.mv || 0) < 1) {
+        var better = autoFlankSpot(B, t);
+        if (better) {
+          V40.autoStats.flanks++;
+          try { ACT.tacMove(better.x, better.y); } catch (e) { tr('flErr ' + e); }
+          retry(700);
+          return;
+        }
+      }
+      V40.autoStats.attacks++;
       try { ACT.bAttack(); } catch (e) { tr('atkErr ' + e); }
       retry(900);
       return;
     }
-    /* 닿지 않는다: 갈 수 있는 칸 가운데 적에게 가장 가까운 곳으로 */
+    /* 닿지 않는다: 갈 수 있는 칸 가운데 가장 좋은 자리로 —
+       가까움 + 엄폐물 + 불 곁 피하기까지 본다 */
     if ((B.tac.mv || 0) >= 1) { retry(900); return; }
-    var best = null, bestD = 999, reach = null;
+    var best = null, bestScore = -1e9, reach = null;
     try { reach = window.TAC && TAC.reach ? TAC.reach() : null; } catch (e) { reach = null; }
     if (reach) {
       Object.keys(reach).forEach(function (k) {
@@ -117,16 +198,45 @@
         var p = k.split(','), x = +p[0], y = +p[1];
         if (x === h.x && y === h.y) return;
         var dd = Math.abs(x - t.fo.x) + Math.abs(y - t.fo.y);
-        if (dd < bestD) { bestD = dd; best = { x: x, y: y }; }
+        var s = -dd * 10;
+        try {
+          if (window.TAC && TAC.ter) {
+            var t1 = TAC.ter(x, y);
+            if (t1 && t1.cover) s += 5;                            /* 몸을 가릴 곁 */
+            if (t1 && t1.burn) s -= 40;                            /* 모닥불 곁은 피한다 */
+          }
+        } catch (e) { }
+        if (s > bestScore) { bestScore = s; best = { x: x, y: y }; }
       });
     }
     tr('move best=' + (best ? best.x + ',' + best.y : '-'));
     if (best) {
+      V40.autoStats.moves++;
       try { ACT.tacMove(best.x, best.y); } catch (e) { tr('mv2Err ' + e); }
       retry(700);
       return;
     }
     retry(700);
+  }
+  /* 옆 · 되면 등 뒤로 붙을 칸 (걸어 갈 수 있는 곳 가운데) */
+  function autoFlankSpot(B, t) {
+    var fo = t.fo, h = B.tac.hero;
+    var spots = [
+      { x: fo.x - (fo.face || -1), y: fo.y },                    /* 등 뒤 */
+      { x: fo.x, y: fo.y + 1 }, { x: fo.x, y: fo.y - 1 }         /* 옆 둘 */
+    ];
+    var reach = null;
+    try { reach = window.TAC && TAC.reach ? TAC.reach() : null; } catch (e) { reach = null; }
+    if (!reach) return null;
+    for (var i = 0; i < spots.length; i++) {
+      var s = spots[i];
+      var k = s.x + ',' + s.y;
+      if (s.x < 0 || s.y < 0 || s.x > 10 || s.y > 6) continue;
+      if (!reach[k]) continue;
+      try { if (window.TAC && TAC.pass && !TAC.pass(s.x, s.y)) continue; } catch (e) { }
+      return s;
+    }
+    return null;
   }
   V40.toggleAuto = function () {
     var B = BT();
@@ -193,7 +303,8 @@
     return {
       on: !!V40.auto, bar: !!document.querySelector('.v40autobar'),
       label: (function () { var e = document.querySelector('.v40autobar .v40auto'); return e ? e.textContent : ''; })(),
-      round: B ? B.round : 0, alive: B ? (B.foes || []).filter(function (f) { return f.hp > 0; }).length : 0
+      round: B ? B.round : 0, alive: B ? (B.foes || []).filter(function (f) { return f.hp > 0; }).length : 0,
+      stats: V40.autoStats
     };
   };
 

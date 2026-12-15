@@ -714,8 +714,9 @@
             }
           }
           g.globalAlpha = 1;
-          /* 볕이 드는 밝은 결 */
-          g.fillStyle = 'rgba(255,236,196,.10)';
+          /* 볕이 드는 밝은 결 — 사람 마을의 결이다. 부락(어두운 땅)은
+             걷어내고 검은 재로 눌러 준다 (v42) */
+          g.fillStyle = sc.darkGround ? 'rgba(10,8,6,.26)' : 'rgba(255,236,196,.10)';
           g.fillRect(pv.x, pv.y, pv.w, pv.h);
         }
         /* 가장자리를 잔디에 부드럽게 폅는길: 이웃한 돌길에 붙은 변은 그냥 둔다 */
@@ -1514,8 +1515,9 @@
             }
           }
           g.globalAlpha = 1;
-          /* 볕이 드는 밝은 결 */
-          g.fillStyle = 'rgba(255,236,196,.10)';
+          /* 볕이 드는 밝은 결 — 사람 마을의 결이다. 부락(어두운 땅)은
+             걷어내고 검은 재로 눌러 준다 (v42) */
+          g.fillStyle = sc.darkGround ? 'rgba(10,8,6,.26)' : 'rgba(255,236,196,.10)';
           g.fillRect(pv.x, pv.y, pv.w, pv.h);
         }
         /* 가장자리를 잔디에 부드럽게 폅는길: 이웃한 돌길에 붙은 변은 그냥 둔다 */
@@ -2445,7 +2447,14 @@
     /* 돌길·마당 */
     if (sc.pave) for (var pi = 0; pi < sc.pave.length; pi++) {
       var pv = sc.pave[pi];
-      fillRect(pv.x, pv.y, pv.w, pv.h, pv.kind === 'dirt' ? 'rgba(150,124,92,.8)' : pv.kind === 'plank' ? 'rgba(140,104,68,.8)' : 'rgba(142,136,124,.86)');
+      /* v42: 부락의 뼈·검은 돌 마당은 작은 지도에서도 어둡게 */
+      fillRect(pv.x, pv.y, pv.w, pv.h,
+        pv.kind === 'dirt' ? (sc.darkGround ? 'rgba(74,60,44,.85)' : 'rgba(150,124,92,.8)') :
+        pv.kind === 'plank' ? 'rgba(140,104,68,.8)' :
+        pv.kind === 'bone' ? (sc.darkGround ? 'rgba(56,48,38,.92)' : 'rgba(120,106,86,.86)') :
+        pv.kind === 'obsidian' ? 'rgba(52,50,58,.92)' :
+        pv.kind === 'stone' ? 'rgba(110,106,98,.86)' :
+        (sc.darkGround ? 'rgba(50,44,38,.9)' : 'rgba(142,136,124,.86)'));
     }
     /* 광산: 캐지 않은 바위 칸 */
     if (sc.mine && sc.rocks) {
