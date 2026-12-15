@@ -211,7 +211,7 @@
     var hint = tension >= 72 ? '줄이 팽팽하다 · 지금은 늦춰야 한다' :
       (dist >= 62 ? '줄이 풀렸다 · 당겨야 한다' : sta <= (ft.staMax || 60) * .3 ? '물고기가 지쳐 있다 · 당길 때' : '아직 여유가 있다 · 버티며 보자');
     if (sta <= 28) hint = '물고기가 지쳐 있다 · 당길 때';
-    var html = '<h3>' + es(fs.n) + '과(와) 줄다리기</h3>' +
+    var html = '<h3>' + es((window.josa ? josa(fs.n, '와') : fs.n + '과(와)') ) + ' 줄다리기</h3>' +
       '<p class="lead">' + (fs.legend ? '전설의 대어다. 줄이 아닌 팔이 먼저 지친다.' : '물속에서 무겁게 버틴다.') + '</p>' +
       '<div class="v41gline"><span class="small">장력</span>' + V41.bar(tension, tension > 70 ? 'danger' : '') + '</div>' +
       '<div class="v41gline"><span class="small">물고기 기력</span>' + V41.bar(sta, 'blue') + '</div>' +

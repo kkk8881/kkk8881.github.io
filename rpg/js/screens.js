@@ -391,7 +391,7 @@ ACT.equip = function (id) {
   var it = ITEMS[id]; if (!it || !it.gear) return;
   var slot = it.kind === '무기' ? 'weapon' : it.kind === '방어구' ? 'armor' : 'charm';
   G.equip[slot] = id;
-  toast(it.name + '을(́를) 장착했다'); render();
+  toast((window.josa ? josa(it.name, '을') : it.name) + ' 장착했다'); render();
 };
 ACT.useTool = function (id) {
   var it = ITEMS[id]; if (!it || !it.tool) return;

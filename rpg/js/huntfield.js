@@ -443,7 +443,7 @@
           if (d < 4.6 && !it.warned) {
             it.warned = 1; it.alert = 1; it.alertAt = Date.now();
             try { ISO.burst(it.x, it.y - 1, '#ffd98a', 7, .45); } catch (e) { }
-            toast(nameOf(it.id) + '가(이) 노려본다!');
+            toast((window.josa ? josa(nameOf(it.id), '이') : nameOf(it.id) + '가(이)') + ' 노려본다!');
           }
         } else if (it.hunt && d <= ENGAGE && !busyModal && !engaging && !it.fighting) {
           /* 도약의 한 박: 느낌표를 띄우고 잠깐 멈춘 뒤 전투 */

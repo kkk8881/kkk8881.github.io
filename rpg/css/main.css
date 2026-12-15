@@ -3690,3 +3690,41 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 #v42guidebar i{font-style:normal;color:#c9a05e;flex:0 0 auto}
 #v42guidebar b{font-weight:700;color:#f7e6c4;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #v42guidebar s{text-decoration:none;color:#a89579;flex:0 0 auto}
+
+/* ── v43: 불가의 동료 · 전장 진형 줄 · 명작 제작 · 들판 갈래 ───── */
+
+/* 야영지의 불가 */
+.v43campsec{margin-top:4px}
+.v43camp{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.v43ccard{border:1px solid #4a3a26;border-radius:12px;background:linear-gradient(180deg,#241b13,#150f0b);padding:9px 10px}
+.v43ccard b{font-size:14px;color:#f2dfc0}
+.v43cbar{position:relative;height:16px;margin-top:6px;border-radius:8px;background:#1a1410;border:1px solid #3a2e20;overflow:hidden}
+.v43cbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8a5a20,#d0a24a);border-radius:8px 0 0 8px}
+.v43cbar s{position:relative;display:block;text-decoration:none;font-size:11px;line-height:16px;color:#e8d6b6;padding:0 8px;text-shadow:0 1px 2px #000}
+.v43campnone{padding:10px 11px}
+.v43clashcard{margin-top:8px;border:1px solid #6a4326;border-radius:12px;background:linear-gradient(180deg,#2c1a12,#180f0a);padding:10px 11px}
+.v43clashcard b{color:#f0cfa4}
+.v43clashbtns{display:flex;flex-direction:column;gap:0}
+.v43swapgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+
+/* 전장의 진형 줄 */
+.v43formbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:4px 0 2px;min-height:0}
+.v43flab{font-size:11px;color:#c9a05e;flex:0 0 auto}
+.v43fb{flex:0 0 auto;align-self:center;height:26px;line-height:1;border:1px solid #4a3a26;border-radius:9px;background:#1d1610;color:#e6d3b2;font:inherit;font-size:11.5px;padding:0 8px;cursor:pointer;white-space:nowrap}
+#screen .v43formbar .v43fb{min-height:0 !important;height:26px !important;width:auto !important;line-height:24px;flex:0 0 auto}
+.v43fb.on{background:linear-gradient(180deg,#5a3f1c,#39280f);border-color:#8a6a34;color:#ffe9c4}
+.v43fb.swapbtn{border-style:dashed;color:#c9b48e;padding:0 7px;font-size:11px}
+.v43fno{font-size:11px;color:#a89579;flex:1 0 100%}
+
+/* 명작 제작 */
+.v43wcard .row{gap:8px}
+.v43wcard .pill.ok{background:#3a2a12;color:#f0d9ae}
+
+/* 들판: 우두머리 자리의 표식은 붉게 (작은 지도 색은 코드에서) */
+.isostage .isomini{image-rendering:auto}
+
+/* 부딪힘의 고를 길: 이름과 값어치를 한 단추에 */
+#modal .v43pick{display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:center;padding:7px 10px;
+  border:1px solid #4a3a26;border-radius:10px;background:linear-gradient(180deg,#241b13,#171009)}
+#modal .v43pick b{font-weight:700;color:#f2e2c4;font-size:13px}
+#modal .v43pick s{text-decoration:none;font-size:11px;color:#b79f7d}
