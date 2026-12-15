@@ -681,7 +681,8 @@
         if (G.hp <= 0 || b.done) break;
         var tt = V44.intentOf(f, b) || { kind: 'player' };
         var raw2 = f.atk * (mv.m || 1.15) * (b.enraged ? 1.2 : 1) * (0.85 + Math.random() * .25) - pDef() * .4;
-        hurtOne(Math.max(1, Math.round(raw2)), tt, (h ? '부하의 뒤이은 일격' : '우두머리의 연계'));
+        hurtOne(Math.max(1, Math.round(raw2)), tt, (h ? '부하의 뒤이은 일격' : '우두머리의 연계'),
+          (window.V47 && V47.enemyPen) ? V47.enemyPen(f, { t: 'v44combo' }) : 0);
       }
       try { render(); } catch (e) { }
       return true;

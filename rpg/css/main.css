@@ -3935,3 +3935,33 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 #modal .v46drow.lack > b{color:#f0b498}
 #modal .v46deff{margin-top:6px; font-size:11px; color:#cdbda9; line-height:1.5}
 #modal .v46dlack{margin-top:4px; font-size:11px; color:#f0b498}
+
+/* ── v47: 안내 한 줄 · 접기 단추 · 나갈 재료 · 병력 상한 여유 ───────── */
+
+/* ══ 1. 순환 띠 안의 한 줄 — 길라잡이를 마친 뒤에는 목표가 된다 ══ */
+.v45loop .v47goal{background:#1a130d;border-color:#43301f;border-style:solid}
+.v45loop .v47goal b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.v45loop .v47goal i{color:#c9a05e}
+
+/* ══ 2. 펼친 목록을 다시 접는 단추 ══════════════════════════════ */
+.v47foldbox{padding:2px 0 4px}
+.v47fold{font-size:11.5px;color:#bda98a;border-style:dashed;background:rgba(26,19,13,.55)}
+.v47fold:active{background:#2a2015}
+
+/* ══ 3. 확인 창 — 가방에서 나갈 것 ══════════════════════════════ */
+#modal .v47take{margin:7px 0 2px;padding:6px 8px 5px;border:1px dashed #43331f;border-radius:9px;background:#170f09}
+#modal .v47th{font-size:10px;color:#c9a05e;letter-spacing:.02em;margin-bottom:3px}
+#modal .v47trow{display:grid;grid-template-columns:48px 1fr auto;align-items:baseline;gap:6px;
+  padding:2px 0;font-size:11px;line-height:1.45;word-break:keep-all}
+#modal .v47trow b{font-size:11px;color:#efd7ac;font-weight:700}
+#modal .v47trow span{color:#cdbda9;min-width:0}
+#modal .v47trow s{text-decoration:none;font-size:10px;color:#8e7d66;white-space:nowrap}
+#modal .v47trow.lack span{color:#f0b498}
+#modal .v47trow.lack s{color:#f0b498}
+#modal .v47tnote{margin-top:3px;font-size:10px;color:#8e7d66;line-height:1.45;word-break:keep-all}
+#modal .v47cap{margin-top:5px;font-size:11px;color:#e2cfa6;line-height:1.5;word-break:keep-all}
+
+/* 영지 창의 병력 줄에 붙는 상한 여유 */
+.v46rmain em.v47cap{margin-top:2px;font-style:normal;font-size:10px;color:#c9a86a;line-height:1.45}
+.v46row.ready .v46rmain em.v47cap{color:#d8c08a}

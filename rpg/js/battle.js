@@ -287,6 +287,18 @@ function turnEnd() {
   if (!aliveFoes().length) { winBattle(); return; }
   enemyTurn();
 }
+/* 방어구가 받아 내는 몫 — 관통(penK)은 방어구를 지나쳐 살에 닿는다.
+   v47: 우두머리 강타뿐 아니라 정예·일반의 강공과 마법에도 같은 셈이 붙고,
+   갑옷에 붙은 결이 그 지나치는 몫을 덜어 낸다. */
+function armorTake(d, penK) {
+  var B = UI.battle;
+  if (B.armorMax === undefined) { B.armorMax = Math.max(6, Math.round(pDef() * 2 + 4)); B.armor = B.armorMax; }
+  var byp = penK ? Math.round(d * penK) : 0;
+  var rest = Math.max(0, d - byp);
+  var ab = Math.max(0, Math.min(B.armor, rest));
+  B.armor -= ab;
+  return { ab: ab, byp: byp };
+}
 function enemyTurn() {
   var B = UI.battle; if (!B || B.done) return;
   /* 전장 자리 싸움: 적이 먼저 걸어오는 것을 보여 준 뒤에 친다 */
@@ -321,15 +333,19 @@ function enemyTurn() {
       var raw = f.atk * mult * (B.enraged ? 1.3 : 1) * (0.9 + Math.random() * .2);
       var dmg = Math.max(1, Math.round(raw - pDef() * 0.55));
       var target = pickTarget();
+      B.evaded = 0;
       if (window.TAC && TAC.foeHit) { try { dmg = TAC.foeHit(f, mv, dmg, target); } catch (e) { } }
       if (target.kind === 'player') {
         if (B.guard) { dmg = Math.round(dmg * .45); }
         if (B.shield > 0) dmg = Math.round(dmg * .6);
-        if (B.armorMax === undefined) { B.armorMax = Math.max(6, Math.round(pDef() * 2 + 4)); B.armor = B.armorMax; }
-        var ab = Math.min(B.armor, dmg); B.armor -= ab; dmg -= ab;
-        if (ab > 0) pushLog((window.V33 && V33.armorLine) ? V33.armorLine('', ab, B.armor) : '방어구가 ' + ab + '만큼 막아냈다.', 'sys');
+        var penK = (window.V47 && V47.enemyPen) ? V47.enemyPen(f, mv) : 0;
+        var take = armorTake(dmg, penK);
+        dmg = Math.max(0, dmg - take.ab);
+        if (take.byp >= 2 && take.ab > 0) pushLog('강한 일격이 방어구를 ' + take.byp + '만큼 지나쳐 들어간다.', 'sys');
+        if (take.ab > 0) pushLog((window.V33 && V33.armorLine) ? V33.armorLine('', take.ab, B.armor) : '방어구가 ' + take.ab + '만큼 막아냈다.', 'sys');
         G.hp = Math.max(0, G.hp - dmg);
         if (dmg > 0) pushLog(f.name + '의 ' + mv.n + '! ' + dmg + ' 피해를 입었다.', 'foe');
+        else if (B.evaded) pushLog(f.name + '의 ' + mv.n + '! 가볍게 비켜 세웠다.', 'sys');
         else pushLog(f.name + '의 ' + mv.n + '! 방어구가 막아냈다.', 'sys');
         if (mv.t === 'poison') B.status.poison = 3;
         if (mv.t === 'burn') B.status.burn = 3;
@@ -370,8 +386,10 @@ function damagePlayerOrAlly(d) {
 function endRound() {
   var B = UI.battle; if (!B || B.done) return;
   B.guard = 0;
-  if (B.status.poison > 0) { B.status.poison--; var d = Math.max(3, Math.round(hpMax() * .05)); G.hp = Math.max(1, G.hp - d); pushLog('독이 퍼진다. ' + d + ' 피해.', 'sys'); }
-  if (B.status.burn > 0) { B.status.burn--; var d2 = Math.max(3, Math.round(hpMax() * .06)); G.hp = Math.max(1, G.hp - d2); pushLog('불티가 탄다. ' + d2 + ' 피해.', 'sys'); }
+  /* 버티는 결(독·화상 저항)이 있으면 그만큼 덜 아프다 */
+  var dotK = (window.V47 && V47.dotK) ? V47.dotK() : 1;
+  if (B.status.poison > 0) { B.status.poison--; var d = Math.max(1, Math.round(Math.max(3, Math.round(hpMax() * .05)) * dotK)); G.hp = Math.max(1, G.hp - d); pushLog('독이 퍼진다. ' + d + ' 피해.', 'sys'); }
+  if (B.status.burn > 0) { B.status.burn--; var d2 = Math.max(1, Math.round(Math.max(3, Math.round(hpMax() * .06)) * dotK)); G.hp = Math.max(1, G.hp - d2); pushLog('불티가 탄다. ' + d2 + ' 피해.', 'sys'); }
   (B.foes || []).forEach(function (f) {
     if (f.hp <= 0) return;
     if (f.status.poison > 0) { f.status.poison--; var fd = Math.max(2, Math.round(f.maxHp * .04)); f.hp = Math.max(0, f.hp - fd); pushLog(josa(f.name, '이') + ' 독에 시달린다. ' + fd, 'sys'); }
