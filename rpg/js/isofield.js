@@ -2816,12 +2816,16 @@
     m.restore();
   }
 
-  /* 바탕의 서명 — 이것이 달라지면 곁지도 바탕을 다시 굽는다 */
+  /* 바탕의 서명 — 이것이 달라지면 곁지도 바탕을 다시 굽는다.
+     v50: 표식의 자리·종류뿐 아니라 빛깔(col)과 감춤(hide)까지 넣는다 —
+     같은 자리에서 표식의 색만 바뀌어도(전투 표식이 끝나 회색이 되는 등)
+     바탕을 곧바로 다시 구워 새 색이 그 자리에서 보인다. */
   function miniSig(sc, W, H) {
     var mk = '', i;
     for (i = 0; i < (sc.marks || []).length && i < 24; i++) {
       var k = sc.marks[i];
-      mk += (k.t || '') + (Math.round(k.x * 10) / 10) + ',' + (Math.round(k.y * 10) / 10) + ';';
+      mk += (k.t || '') + (Math.round(k.x * 10) / 10) + ',' + (Math.round(k.y * 10) / 10) +
+        '@' + (k.col || '') + (k.hide ? 'h' : '') + ';';
     }
     var bl = 0;
     for (i = 0; i < (sc.actors || []).length; i++) if (sc.actors[i].build) bl++;

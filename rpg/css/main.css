@@ -4038,3 +4038,11 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   padding:3px 8px;border:1px solid #4a3a24;border-radius:999px;background:rgba(30,22,14,.7)}
 #modal .v48oalt.v49capped{opacity:.72}
 #modal .v48oalt.v49capped:active{background:none}
+
+/* ── v50: 한 줄로 모은 상한 안내 · 군량의 곡선 ───────────────────── */
+
+/* 병력 상한과 훈련(100)이 함께 찼을 때 — 병력 줄의 한 줄 */
+.v46rmain > s.v50both{color:#e6c882}
+
+/* 두 길을 여는 머리글 — 지금 쓸 수 있는 것만 말한다 */
+.v48oh span.v50only{color:#c9b183}

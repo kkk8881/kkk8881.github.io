@@ -122,7 +122,10 @@
       return '훈련도 ' + t.rec.train + ' · 전력 ' + pw;
     }
     if (id === 'food') {
-      addFood(t, 20);
+      /* v50: 한 번에 차는 양은 보유 병력과 농업 단계에 따라 조금씩 커진다 */
+      var add = 20;
+      try { if (window.V50 && V50.foodGain) add = V50.foodGain(t); } catch (e) { }
+      addFood(t, add);
       return '군량 ' + V48.food(t) + ' · 모병 때 곡식 대신 먼저 나간다';
     }
     return '';
