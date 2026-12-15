@@ -688,6 +688,40 @@
     return false;
   };
 
+  /* ══ 6.5 달아난 적도 '이긴 싸움'으로 센다 ═══════════════════
+     겁에 질려 전장 밖으로 달아난 적은 hp 0·escaped 로 남아 보상에서 빠졌다.
+     그래서 둘 다 달아나면 「적 0명 · 경험 0 · 금화 0」이 찍혀 이긴 판이 헛일이 됐다.
+     달아난 적은 경험·금화 40%로 세고(전리품은 없다), 기록에 몇이 달아났는지 남긴다. */
+  try {
+    if (window.winBattle && !winBattle.__v44fled) {
+      var _wb = window.winBattle;
+      window.winBattle = function () {
+        var b = B(), fled = 0;
+        try {
+          if (b && b.foes) b.foes.forEach(function (f) {
+            if (!f || !f.escaped) return;
+            fled++;
+            f.exp = Math.round((f.exp || 0) * .4);
+            f.gold = Math.round((f.gold || 0) * .4);
+            f.drops = [];
+            f.escaped = 0; f.hp = 0; f.down = 1; f.fled = 1;
+          });
+        } catch (e) { }
+        var r = _wb.apply(this, arguments);
+        try {
+          if (fled && b) {
+            var B2 = UI.battle;
+            var l = document.getElementById('blog');
+            if (B2 && B2.log) B2.log.push({ t: '달아난 적 ' + fled + '마리 · 경험과 금화는 그만큼 적다', c: 'sys' });
+            if (l && B2) l.innerHTML = B2.log.map(function (x) { return '<p class="' + x.c + '">' + x.t + '</p>'; }).join('');
+          }
+        } catch (e) { }
+        return r;
+      };
+      winBattle.__v44fled = 1;
+    }
+  } catch (e) { }
+
   /* ══ 7. 화면에 이번 판의 결을 적어 둔다 ═════════════════════ */
   try {
     if (window.TAC && TAC.afterLayout && !TAC.afterLayout.__v44tags) {

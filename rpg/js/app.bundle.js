@@ -9701,7 +9701,10 @@ return true;}
 if(t==='v44combo'){var minions=living(b).filter(function(x){return x!==f;});var hits=1+Math.min(2,minions.length);log(J(nm,'이')+' 부하와 눈을 맞추고 한꺼번에 덮쳤다!','foe');for(var h=0;h<hits;h++){if(G.hp<=0||b.done)break;var tt=V44.intentOf(f,b)||{kind:'player'};var raw2=f.atk*(mv.m||1.15)*(b.enraged?1.2:1)*(0.85+Math.random()*.25)-pDef()*.4;hurtOne(Math.max(1,Math.round(raw2)),tt,(h?'부하의 뒤이은 일격':'우두머리의 연계'));}
 try{render();}catch(e){}
 return true;}
-return false;};try{if(window.TAC&&TAC.afterLayout&&!TAC.afterLayout.__v44tags){var _al=TAC.afterLayout;TAC.afterLayout=function(sc,b){try{V44.allyTags(sc,b);}catch(e){}
+return false;};try{if(window.winBattle&&!winBattle.__v44fled){var _wb=window.winBattle;window.winBattle=function(){var b=B(),fled=0;try{if(b&&b.foes)b.foes.forEach(function(f){if(!f||!f.escaped)return;fled++;f.exp=Math.round((f.exp||0)*.4);f.gold=Math.round((f.gold||0)*.4);f.drops=[];f.escaped=0;f.hp=0;f.down=1;f.fled=1;});}catch(e){}
+var r=_wb.apply(this,arguments);try{if(fled&&b){var B2=UI.battle;var l=document.getElementById('blog');if(B2&&B2.log)B2.log.push({t:'달아난 적 '+fled+'마리 · 경험과 금화는 그만큼 적다',c:'sys'});if(l&&B2)l.innerHTML=B2.log.map(function(x){return'<p class="'+x.c+'">'+x.t+'</p>';}).join('');}}catch(e){}
+return r;};winBattle.__v44fled=1;}}catch(e){}
+try{if(window.TAC&&TAC.afterLayout&&!TAC.afterLayout.__v44tags){var _al=TAC.afterLayout;TAC.afterLayout=function(sc,b){try{V44.allyTags(sc,b);}catch(e){}
 var r=_al.apply(this,arguments);try{V44.formChips(sc,b);}catch(e){}
 try{V44.refreshIntent(b);}catch(e){}
 return r;};TAC.afterLayout.__v44tags=1;}}catch(e){}
