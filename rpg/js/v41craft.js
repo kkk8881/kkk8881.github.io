@@ -52,11 +52,11 @@
     var hint = v.cell < 0 ? '맥을 고른다' : '고른 맥 · ' + v.cells[v.cell].hint;
     return '<div class="small">' + es(hint) + '</div>' +
       '<div class="v41vein">' + v.cells.map(function (c, i) {
-        var mark = ['·', '··', '···'][c.thick || 0];
+        var mark = ['▁', '▄', '█'][c.thick || 0];
         return '<button class="v41cell' + (v.cell === i ? ' on' : '') + (c.dug ? ' dug' : '') + '" onclick="A(\'v41MinePick\',' + i + ')">' +
           '<b>' + (i + 1) + ' <i class="thk">' + mark + '</i></b><s>' + (c.dug ? '캐 냈다' : es(c.hint)) + '</s></button>';
       }).join('') + '</div>' +
-      '<div class="small">점 셋은 맥이 두껍다는 표다 · 두꺼운 맥이 돌도 보석도 많이 낸다</div>' +
+      '<div class="small">막대가 길수록 맥이 두껍다 · 두꺼운 맥이 돌도 보석도 많이 낸다</div>' +
       (v.cell >= 0 ? '<div class="v41strikes"><div class="small">남은 타격 ' + (3 - v.strikes) + '번 · 지금까지 ' + v.q + '점</div>' +
         '<div class="grid3 mt4"><button class="btn" onclick="A(\'v41PickStrike\',\'light\')">가볍게</button>' +
         '<button class="btn" onclick="A(\'v41PickStrike\',\'even\')">고르게</button>' +
