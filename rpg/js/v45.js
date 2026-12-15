@@ -56,7 +56,12 @@
     /* 다음 한 걸음 — 지금 손에 있는 것으로 할 수 있는 일 하나만 말한다 */
     var next = { t: '', btn: '', fn: '' };
     var gold = (G && G.gold) || 0;
-    if (mats.total >= 4) {
+    var rk = V45.riskOf();
+    if (rk && rk.k >= 2) {
+      /* 서 있는 땅이 나보다 너무 높다 — 순환을 권하기 전에 몸부터 */
+      next.t = '여기 짐승은 ' + rk.lv + '단계 · 나는 ' + rk.mine + '단계 → 마을로 돌아가 몸을 키운다';
+      next.btn = '마을로'; next.fn = "A('travel','village')";
+    } else if (mats.total >= 4) {
       var heap = mats.forge >= mats.cook && mats.forge >= mats.trade ? 'forge' : mats.cook >= mats.trade ? 'cook' : 'trade';
       var got = goodsText(mats.list, 3);
       if (heap === 'forge') { next.t = got + ' → 대장간에서 벼리면 장비가 된다'; next.btn = '대장간으로'; next.fn = "A('v41Open','smith')"; }
