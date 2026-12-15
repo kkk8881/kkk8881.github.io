@@ -639,7 +639,8 @@
       log(J(nm, '이') + ' 앞발을 크게 들어 내리찍었다!', 'foe');
       var raw = f.atk * (mv.m || 1.9) * (b.enraged ? 1.2 : 1) * (0.9 + Math.random() * .2) - pDef() * .45;
       var dmg = Math.max(1, Math.round(raw));
-      hurtOne(dmg, target, '우두머리의 강타', .45);
+      /* 강타 같은 큰 몸짓은 방어구를 뚫고 들어간다 — 갑옷의 결(막는 결 등)이 그 뚫림을 덜어 낸다 */
+      hurtOne(dmg, target, '우두머리의 강타', (window.V46 && V46.pierceK) ? V46.pierceK(.45) : .45);
       try { if (window.V44 && V44.shake) V44.shake('big'); } catch (e) { }
       if (target.kind === 'ally' && target.a.hp > 0 && window.V33) V33.moraleAlly(target.a, -7);
       try { if (window.sfx) sfx('block', { gain: 1 }); } catch (e) { }

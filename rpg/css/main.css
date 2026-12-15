@@ -3863,3 +3863,76 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 
 /* 처음 삼십 분 — 접힌 화면은 조금 더 조용하게 */
 #screen [data-v45cut]{display:none !important}
+
+/* ── v46: 단추 겹침 · 영지 재료 투입 · 두 띠 합치기 · 결과 창 간격 ── */
+
+/* ══ 1. 무대가 없는 화면의 달리기·야영 단추 — 흐름 안에 세운다 ══
+   떠 있던 단추가 「마을의 하루」 카드의 주점·치유를 가리던 자리. */
+.runfab.docked{
+  position:static; left:auto; right:auto; bottom:auto; z-index:auto;
+  display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end;
+  gap:6px; margin:6px 0 2px; padding:0;
+}
+.runfab.docked button{min-width:0; padding:6px 12px; font-size:12px; border-radius:9px}
+.runfab.docked button i{display:inline; margin-left:5px; font-size:10px}
+
+/* ══ 2. 싸움 결과 창 — 붙어 보이던 이름과 숫자 사이를 띄운다 ══ */
+.btl2 .bressheet .bloot{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 7px; line-height:1.6}
+.btl2 .bressheet .bloot > span{flex:0 0 auto; color:#a99572; letter-spacing:.02em}
+.btl2 .bressheet .bloot > b{flex:1 1 auto; min-width:0; color:#e6cb96; font-weight:600; word-break:keep-all; overflow-wrap:anywhere}
+.btl2 .bressheet .bloot > b::after{content:''}
+.btl2 .bressheet .brows > div{
+  display:flex; flex-direction:column; justify-content:space-between; gap:3px;
+  line-height:1.35; min-height:46px; padding:6px 5px; word-break:keep-all;
+}
+.btl2 .bressheet .brows > div > span{display:block; font-size:10px; line-height:1.3}
+.btl2 .bressheet .brows > div > b{display:block; font-size:14px; line-height:1.25}
+
+/* ══ 3. 길라잡이 띠를 순환의 띠 안으로 (두 줄 → 한 카드) ══════ */
+.v45loop .v45guide{
+  display:flex; align-items:baseline; gap:6px; width:100%; box-sizing:border-box;
+  margin:0 0 6px; padding:3px 8px; border:1px dashed #4a3a24; border-radius:8px;
+  background:#1a130d; color:#d8c5a4; font-size:10.5px; line-height:1.5; text-align:left;
+  font-family:inherit; cursor:pointer;
+}
+.v45loop .v45guide i{font-style:normal; color:#c9a05e; flex:0 0 auto}
+.v45loop .v45guide b{font-weight:600; color:#f7e6c4; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.v45loop .v45guide s{text-decoration:none; color:#a89579; flex:0 0 auto; font-size:10px}
+#v42guidebar[data-v46merged]{display:none !important}
+
+/* ══ 4. 가방의 재료를 영지에 넣는 창 ═══════════════════════════ */
+.v46put{
+  margin:10px 0 2px; padding:9px 10px 8px; border:1px solid #43301f; border-radius:12px;
+  background:linear-gradient(180deg,#1d160f,#150f09); box-shadow:inset 0 1px 0 rgba(255,220,160,.04);
+}
+.v46ph{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+.v46ph b{font-size:13px; color:#f0d9ae; letter-spacing:-.01em}
+.v46ph span{font-size:10.5px; color:#bda98a; flex:0 0 auto}
+.v46note{font-size:10.5px; color:#9b8a72; line-height:1.55; margin-top:4px}
+.v46rows{margin-top:7px; display:flex; flex-direction:column; gap:6px}
+.v46row{
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px;
+  padding:7px 8px; border:1px solid #35281b; border-radius:10px; background:rgba(20,15,10,.6);
+}
+.v46row.ready{border-color:#6d5327; background:linear-gradient(180deg,rgba(58,42,20,.55),rgba(26,19,13,.7))}
+.v46rmain{min-width:0}
+.v46rmain b{display:block; font-size:12px; color:#efd7ac; font-weight:700}
+.v46rmain b i{font-style:normal; font-size:10px; font-weight:600; color:#a89579; margin-left:4px;
+  border:1px solid #43331f; border-radius:7px; padding:0 5px}
+.v46rmain s{display:block; text-decoration:none; font-size:10.5px; color:#c2ad8c; line-height:1.5; margin-top:2px; word-break:keep-all}
+.v46rmain em{display:block; font-style:normal; font-size:10px; color:#8e7d66; line-height:1.45; margin-top:2px}
+.v46row.ready .v46rmain em{color:#a8c79a}
+.v46row .btn{padding:5px 10px; font-size:11px; white-space:nowrap}
+.v46last{margin-top:7px; padding-top:6px; border-top:1px solid #2a2117; font-size:10px; color:#8e7d66}
+
+/* 한 시설만 펼친 확인 창 */
+#modal .v46dlist{margin:8px 0 2px; display:flex; flex-direction:column; gap:4px}
+#modal .v46drow{display:grid; grid-template-columns:1fr 34px 1fr; align-items:baseline; gap:6px;
+  padding:4px 1px; border-bottom:1px solid rgba(120,90,60,.22); font-size:11.5px}
+#modal .v46drow > span{color:#bda98a}
+#modal .v46drow > b{text-align:right; color:#f0d9ae; font-size:12px}
+#modal .v46drow > i{font-style:normal; text-align:right; font-size:10.5px; color:#8e7d66}
+#modal .v46drow.ok > i{color:#a8c79a}
+#modal .v46drow.lack > b{color:#f0b498}
+#modal .v46deff{margin-top:6px; font-size:11px; color:#cdbda9; line-height:1.5}
+#modal .v46dlack{margin-top:4px; font-size:11px; color:#f0b498}

@@ -37,8 +37,20 @@
     var el = old;
     var stage = document.getElementById('isoStage');
     if (!el) { el = document.createElement('div'); el.id = 'runfab'; el.className = 'runfab'; }
-    if (stage) { if (el.parentNode !== stage) { el.className = 'runfab instage'; stage.appendChild(el); } }
-    else if (el.parentNode !== document.body) { el.className = 'runfab'; document.body.appendChild(el); }
+    if (stage) {
+      if (el.parentNode !== stage) { el.className = 'runfab instage'; stage.appendChild(el); }
+    } else {
+      /* 입체 무대가 없는 카드 화면(마을·지역 등)에서는 화면 흐름 안에 세운다 —
+         떠 있으면 「마을의 하루」 카드의 주점·치유 단추를 가린다 */
+      el.className = 'runfab docked';
+      var sc = document.getElementById('screen');
+      var anchor = null;
+      try { anchor = sc ? (sc.querySelector('[data-fabdock]') || sc.querySelector('.card')) : null; } catch (e) { }
+      if (anchor && anchor.parentNode) {
+        if (el.previousSibling !== anchor) anchor.parentNode.insertBefore(el, anchor.nextSibling);
+      } else if (sc && el.parentNode !== sc) { sc.appendChild(el); }
+      else if (!sc && el.parentNode !== document.body) { document.body.appendChild(el); }
+    }
     var on = window.RUN.on, v = window.vigorOf ? vigorOf() : { energy: 100 };
     el.innerHTML = '<button class="' + (on ? 'on' : '') + '" onclick="ACT.runToggle()">' +
       (on ? '달리는 중' : '달리기') + '<i>기력 ' + Math.round(v.energy) + '</i></button>' +

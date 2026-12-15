@@ -97,8 +97,10 @@ function cityDaily() {
   }
   // 피로
   // 사건
-  if (chance(.35)) cityEvent();
-  if (c.mood < 20 && chance(.5)) { cityEvent('revolt'); }
+  /* v46: 처음 삼십 분(첫걸음)에는 영지의 사건이 저절로 열리지 않는다 */
+  var quiet = !!(window.V46 && V46.eventQuiet && V46.eventQuiet());
+  if (!quiet && chance(.35)) cityEvent();
+  if (!quiet && c.mood < 20 && chance(.5)) { cityEvent('revolt'); }
   // 점령지 수입
   for (var id in c.owned) if (c.owned[id]) { var ci = CITIES[id]; if (ci) { gold(ci.income.gold); for (var r in ci.income) if (r !== 'gold') c.res[r] = (c.res[r] || 0) + Math.round(ci.income[r] / 2); } }
   c.lastDay = day;

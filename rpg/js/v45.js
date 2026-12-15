@@ -373,7 +373,7 @@
   };
 
   /* ══ 9. 화면이 다 선 뒤 한 번 손본다 ════════════════════════ */
-  var RIBBON_VIEWS = ['village', 'region', 'livingpath', 'quest', 'city', 'tent'];
+  var RIBBON_VIEWS = ['village', 'region', 'livingpath', 'quest', 'city', 'tent', 'realmrule', 'estate'];
   V45.after = function () {
     var sc = document.getElementById('screen');
     if (!sc || !G || !G.name) return;
