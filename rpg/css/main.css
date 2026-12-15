@@ -3462,3 +3462,204 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   mix-blend-mode:multiply;
 }
 .isowrap.v40darktown .isplate,.isowrap.v40darktown .isohelp,.isowrap.v40darktown .isoengage{z-index:9}
+
+/* ── v41: 생활의 길 — 농부·어부·요리사·광부·대장장이·상인 ──────
+   360px에서도 한 줄에 두 칸이 서고, 계기판·맷돌·줄다리기 손잡이가
+   손가락에 닿는 크기를 지킨다. */
+
+/* 머리 */
+.v41head{display:flex;align-items:flex-start;gap:8px;margin:6px 0 4px;flex-wrap:wrap}
+.v41head .v41rank{flex:1 1 180px;min-width:150px}
+.v41rank .row b{font-size:13px;color:#f0dcc0}
+.v41bar{height:7px;border-radius:4px;background:#241a14;border:1px solid #3a2c1e;overflow:hidden;margin-top:4px}
+.v41bar i{display:block;height:100%;background:linear-gradient(90deg,#8a5a28,#e0b062)}
+.v41bar.sm{height:5px;margin-top:3px}
+.v41hands{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;color:#a89579}
+.v41hands b{font-weight:600;color:#c9b48a;margin-right:2px}
+.v41hands s{text-decoration:none;margin-left:3px;color:#e0c79c}
+.v41hands i{width:9px;height:9px;border-radius:50%;border:1px solid #5c4433;background:#1a130e;display:inline-block}
+.v41hands i.on{background:radial-gradient(circle at 35% 30%,#f0c070,#a8702c);border-color:#c58a3c;box-shadow:0 0 4px rgba(230,170,90,.5)}
+.v41now{margin:2px 0 6px;line-height:1.5}
+
+/* 탭 */
+.v41tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;margin:4px 0 8px;scrollbar-width:none}
+.v41tabs::-webkit-scrollbar{display:none}
+.v41tab{flex:0 0 auto;border:1px solid #433327;border-radius:999px;background:#1b1410;color:#bda98c;
+  font:inherit;font-size:11.5px;padding:6px 12px;min-height:32px}
+.v41tab.on{border-color:#a8802e;background:linear-gradient(180deg,#3a2a12,#241a0c);color:#f5e0b8;font-weight:700}
+.v41body{margin-top:2px}
+
+/* 생활의 길 화면 */
+.v41top{background:linear-gradient(180deg,#241b13,#161009);border-color:#4a3a26}
+.v41repline{font-size:12px;color:#b9a68c}
+.v41repline b{font-size:15px;color:#f0c470;margin-left:3px}
+.v41prices{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:7px;font-size:11px;color:#9d8b70}
+.v41prices b{color:#e8cf9e;font-weight:600}
+.v41warn{margin:8px 0;padding:9px 11px;border-radius:10px;border:1px solid #7a3a2a;
+  background:linear-gradient(180deg,#2c150f,#1a0d08);color:#f0c0a8;font-size:12.5px;font-weight:600}
+.v41jobs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.v41jobcard{display:flex;align-items:center;gap:8px;text-align:left;width:100%;min-width:0;max-width:100%;overflow:hidden;
+  border:1px solid #46372a;border-radius:12px;background:linear-gradient(180deg,#211a14,#150f0b);
+  padding:9px 10px;font:inherit;color:#e8d6bd}
+.v41jobcard .mk{font-size:20px;width:24px;text-align:center;color:#c9a05e;flex:0 0 auto}
+.v41jobcard .tx{flex:1;min-width:0;max-width:100%;overflow:hidden;display:flex;flex-direction:column;gap:2px}
+.v41jobcard .tx b{font-size:13px;color:#f2dfc0}
+.v41jobcard .tx s{text-decoration:none;font-size:10.5px;color:#9a8768;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v41jobcard .go{font-size:10px;color:#8a7658;flex:0 0 auto}
+.v41jobcard.farmer{border-color:#4a5a32}
+.v41jobcard.fisher{border-color:#2f4a56}
+.v41jobcard.cook{border-color:#6a3f26}
+.v41jobcard.miner{border-color:#4a4038}
+.v41jobcard.smith{border-color:#5a4430}
+.v41jobcard.merchant{border-color:#5a4436}
+.v41log{font-size:11.5px;color:#a89579;line-height:1.6}
+.v41log i{font-style:normal;color:#8a6f4a;margin-right:5px}
+.v41hubcard{border-color:#6a4a24;background:linear-gradient(180deg,#2a1e12,#171009)}
+
+/* 공통 결과 줄 */
+.v41rrow{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:#c8b69c;padding:3px 0;border-bottom:1px dashed #33281c}
+.v41rrow b{color:#f3e2c4;font-weight:700;text-align:right}
+.v41smallog{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(20,15,11,.7);border:1px solid #33281c;
+  font-size:11px;color:#a89579;line-height:1.5;max-height:96px;overflow-y:auto}
+.v41note{margin:6px 0 2px;font-size:12px;color:#f0c470}
+.v41hint{margin:6px 0;padding:6px 9px;border-radius:8px;border:1px solid #5a4a2a;background:rgba(40,30,16,.7);
+  font-size:12px;color:#f0d8a8;line-height:1.5}
+
+/* 계기판 */
+.v41gline{display:flex;align-items:center;gap:8px;margin:5px 0}
+.v41gline .small{flex:0 0 74px}
+.v41gauge{position:relative;flex:1;height:15px;border-radius:8px;background:#221913;border:1px solid #3a2c1e;overflow:hidden}
+.v41gauge i{display:block;height:100%;background:linear-gradient(90deg,#8a5a28,#e0b062);transition:width .25s}
+.v41gauge s{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:10.5px;color:#fff;text-decoration:none;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
+.v41gauge.danger i{background:linear-gradient(90deg,#8e2f28,#e07860)}
+.v41gauge.blue i{background:linear-gradient(90deg,#2b4f7d,#78b4d8)}
+.v41gauge.dim i{background:linear-gradient(90deg,#4a4038,#8a7a68)}
+
+/* 농부 */
+.v41plots{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.v41plot{border:1px solid #46372a;border-radius:10px;padding:8px;
+  background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.20) 0 2px,transparent 2px 9px),linear-gradient(180deg,#241b13,#140f0b)}
+.v41plot.empty{border-style:dashed;border-color:#3a2f24}
+.v41plot.ready{border-color:#a8802e;box-shadow:0 0 10px rgba(220,170,90,.18) inset;
+  background-image:repeating-linear-gradient(90deg,rgba(150,100,30,.22) 0 3px,transparent 3px 10px),linear-gradient(180deg,#3a2a12,#241708)}
+.v41plot .row b{font-size:12px;color:#f0dcc0}
+.v41chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.v41chips span{font-size:9.5px;padding:1px 5px;border-radius:3px;border:1px solid #3f5240;color:#a9c9a0;background:rgba(20,32,20,.6)}
+.v41chips span.low{border-color:#6a3a2a;color:#e0a088;background:rgba(38,16,10,.6)}
+.v41seeds,.v41breedgrid,.v41baits,.v41spots,.v41wrecks,.v41layers{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.v41seed,.v41bait,.v41spot,.v41wreck,.v41layer,.v41comm,.v41plan,.v41conv,.v41contract,.v41raidcard{
+  border:1px solid #46372a;border-radius:10px;background:linear-gradient(180deg,#1f1811,#140f0b);padding:8px}
+.v41seed.off,.v41bait.off,.v41spot.off,.v41wreck.off,.v41layer.off,.v41comm.off,.v41plan.off,.v41conv.off,.v41contract.off{opacity:.55;border-style:dashed}
+.v41seed .row b,.v41bait .row b,.v41spot .row b{font-size:12.5px;color:#f0dcc0}
+.v41breedgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.v41breed{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid #46372a;border-radius:9px;
+  background:#1b1410;padding:7px 8px;font:inherit;color:#e8d6bd}
+.v41breed.on{border-color:#c58a3c;background:linear-gradient(180deg,#3a2410,#241708)}
+.v41breed.off{opacity:.5}
+.v41breed b{font-size:12px}
+.v41breed s{text-decoration:none;font-size:10px;color:#9a8768}
+.v41hints{font-size:11.5px;color:#a89579;line-height:1.7}
+.v41hints .done{color:#a9c9a0}
+.v41raid{border:1px solid #7a3a2a;border-radius:10px;background:linear-gradient(180deg,#2a150f,#180c07);padding:9px}
+.v41raid .row b{color:#f0c0a8}
+.v41tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px}
+.v41tools .btn{min-height:46px;font-size:11.5px;padding:4px 3px}
+.v41defrow{display:flex;flex-wrap:wrap;gap:4px}
+.v41mkt{border-color:#4a3a26}
+.v41contract .row b,.v41comm .row b{font-size:12.5px;color:#f0dcc0}
+
+/* 어부 */
+.v41sea{display:flex;flex-wrap:wrap;gap:4px 10px;padding:6px 8px;border-radius:8px;border:1px solid #2f4a56;
+  background:linear-gradient(180deg,#14212a,#0e161b);font-size:11px;color:#9fb6c4;margin-bottom:6px}
+.v41sea b{color:#cfe4ee;font-weight:600}
+.v41spot .row b{color:#d8ecf4}
+.v41legends{display:flex;flex-direction:column;gap:6px}
+.v41legend{border:1px solid #5a4a6a;border-radius:9px;background:linear-gradient(180deg,#1d1826,#12101a);padding:7px 8px}
+.v41legend.done{border-color:#a8802e}
+.v41legend b{font-size:12.5px;color:#e4d4f0}
+.v41codex{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px}
+.v41cx{display:flex;flex-direction:column;border:1px solid #3a3f46;border-radius:8px;background:#14181c;padding:6px 7px}
+.v41cx.off{opacity:.5}
+.v41cx b{font-size:11.5px;color:#cfe0ea}
+.v41cx s{text-decoration:none;font-size:9.5px;color:#8a9aa6}
+.v41cx u{text-decoration:none;font-size:10px;color:#d8b878}
+
+/* 요리사 */
+.v41pickrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:7px}
+.v41pick{min-height:38px;display:flex;align-items:center;justify-content:center;text-align:center;
+  border:1px solid #6a3f26;border-radius:9px;background:linear-gradient(180deg,#2a1a10,#180f09);font-size:11.5px;color:#f0d8b8;padding:3px}
+.v41pick.off{border-style:dashed;border-color:#3a2f24;color:#7a6a56;background:#161110}
+.v41ings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.v41ing{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid #43372a;border-radius:9px;
+  background:#1a1410;padding:6px 7px;font:inherit;color:#d8c8b0;text-align:left;min-height:52px}
+.v41ing.on{border-color:#c58a3c;background:linear-gradient(180deg,#3a2410,#221607)}
+.v41ing b{font-size:11.5px;color:#f0dcc0}
+.v41ing s{text-decoration:none;font-size:9.5px;color:#c9a05e}
+.v41ing i{font-style:normal;font-size:9px;color:#8a7a60}
+.v41recipes{display:flex;flex-direction:column;gap:6px}
+.v41recipe{border:1px solid #46372a;border-radius:9px;background:#1b1410;padding:7px 8px}
+.v41recipe.off{opacity:.72;border-style:dashed}
+.v41recipe .row b{font-size:12.5px;color:#f0dcc0}
+.v41judges{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.v41judge{border:1px solid #4a3a26;border-radius:9px;background:#1b1410;padding:7px}
+.v41judge b{font-size:11.5px;color:#e8d0a8}
+.v41menu{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.v41dish{display:flex;flex-direction:column;gap:1px;text-align:left;border:1px solid #6a3f26;border-radius:9px;
+  background:linear-gradient(180deg,#231710,#150e09);padding:7px 9px;font:inherit;color:#e8d6bd}
+.v41dish b{font-size:12.5px;color:#f2dfc0}
+.v41dish s{text-decoration:none;font-size:10px;color:#a89070}
+.v41dish u{text-decoration:none;font-size:10.5px;color:#f0c470}
+
+/* 광부 */
+.v41layer .row b{color:#e0d8cc}
+.v41vein{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:6px 0}
+.v41cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;
+  border:1px solid #40382e;border-radius:9px;background:linear-gradient(180deg,#1e1a15,#131010);font:inherit;color:#c8bca8;padding:4px}
+.v41cell b{font-size:13px;color:#a89270}
+.v41cell b .thk{font-style:normal;font-size:10px;color:#e0b062;letter-spacing:-1px}
+.v41cell s{text-decoration:none;font-size:9px;color:#8a7a66;text-align:center;line-height:1.2}
+.v41cell.on{border-color:#c58a3c;background:linear-gradient(180deg,#33240f,#1d1408)}
+.v41cell.on s{color:#f0d8a8}
+.v41cell.dug{opacity:.4;border-style:dashed}
+.v41strikes{margin-top:2px}
+
+/* 대장장이 */
+.v41made{display:flex;flex-direction:column;gap:5px}
+.v41rcard{border:1px solid #5a4430;border-radius:9px;background:#1b1410;padding:7px 8px;display:flex;flex-direction:column;gap:2px}
+.v41rcard b{font-size:12px;color:#f0dcc0}
+.v41rcard s{text-decoration:none;font-size:10px;color:#a89070}
+
+/* 상인 */
+.v41goods{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.v41good{border:1px solid #5a4436;border-radius:10px;background:linear-gradient(180deg,#201810,#140f0a);padding:8px}
+.v41good.hot{border-color:#a8802e;box-shadow:0 0 10px rgba(220,170,90,.15) inset}
+.v41good .row b{font-size:12.5px;color:#f0dcc0}
+
+@media (max-width:430px){
+  .v41jobs{grid-template-columns:1fr 1fr;gap:6px}
+  .v41jobcard{padding:8px 8px;gap:6px}
+  .v41jobcard .mk{font-size:18px;width:20px}
+  .v41jobcard .tx b{font-size:12px}
+  .v41jobcard .go{display:none}
+  .v41plots{gap:6px}
+  .v41ings{grid-template-columns:1fr 1fr 1fr}
+  .v41ing{padding:5px 6px;min-height:48px}
+  .v41ing b{font-size:11px}
+  .v41codex{grid-template-columns:1fr 1fr}
+  .v41tools{grid-template-columns:1fr 1fr 1fr}
+  .v41tabs{gap:3px}
+  .v41tab{padding:5px 10px;font-size:11px}
+}
+@media (max-width:370px){
+  .v41jobs{grid-template-columns:1fr}
+  .v41ings{grid-template-columns:1fr 1fr}
+  .v41plots{gap:5px}
+  .v41breedgrid{gap:5px}
+}
+
+.v41guide{margin:8px 0;padding:8px 11px;border-radius:10px;border:1px solid #3f4a36;
+  background:linear-gradient(180deg,#182014,#10150d);font-size:11.5px;color:#b9c9a8;line-height:1.6}
+.v41guide b{display:block;font-size:12px;color:#d8e4c0;margin-bottom:2px}
+
+.v41jobcard .tx b .mine{font-style:normal;font-size:9px;color:#0f0b07;background:#d8b062;border-radius:3px;padding:0 4px;margin-left:3px;vertical-align:1px}
