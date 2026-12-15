@@ -9990,7 +9990,9 @@ function Jp(n,k){var s=String(n==null?'':n),w=J(n,k);return w.indexOf(s)===0?w.s
 var V47=window.V47=window.V47||{};V47.quiet=0;V47.VER=47;function objectiveText(){try{return(window.objective&&objective())||'';}catch(e){return'';}}
 function guideStep(){try{var g=G&&G.v42guide;if(!g||g.done)return null;var D42=window.V42D||{},steps=(D42.GUIDE_STEPS||[]).map(function(s){return s.text;});var a=(D42.GUIDE_ACT||{})[(G.job&&G.job.main)||'wanderer']||(D42.GUIDE_ACT||{}).wanderer;if(a)steps[3]=a.text;var t=steps[g.step]||'';if(!t)return null;return{t:t,n:(g.step|0)+1};}catch(e){return null;}}
 function hotTag(){var list=document.querySelectorAll('#hud .hudtags .tag.hot');for(var i=0;i<list.length;i++)if(/지금 할 일/.test(list[i].textContent||''))return list[i];return null;}
-function oneGuide(){if(!(D().GUIDE||{}).single)return;var sc=document.getElementById('screen');if(!sc||!window.G||!G.name)return;var loop=sc.querySelector('.v45loop');var hot=hotTag();if(!loop)return;if(hot){hot.style.display='none';hot.setAttribute('data-v47hot','1');}
+function barShown(){var bar=document.getElementById('v42guidebar');if(!bar)return false;var r=bar.getBoundingClientRect();return getComputedStyle(bar).display!=='none'&&r.height>0;}
+function oneGuide(){if(!(D().GUIDE||{}).single)return;var sc=document.getElementById('screen');if(!sc||!window.G||!G.name)return;var loop=sc.querySelector('.v45loop');var hot=hotTag();if(!loop){if(hot&&barShown())hot.style.display='none';return;}
+if(hot){hot.style.display='none';hot.setAttribute('data-v47hot','1');}
 var row=loop.querySelector('.v45guide');if(row){row.classList.remove('v47goal');return;}
 var st=guideStep();if(st){var step=document.createElement('button');step.type='button';step.className='v45guide';step.onclick=function(){try{ACT.v42GuideOpen();}catch(e){}};step.innerHTML='<i>지금 할 일</i><b>'+es(st.t)+'</b><s>'+st.n+'/4</s>';loop.insertBefore(step,loop.firstChild);return;}
 if(!(D().GUIDE||{}).goalAfterGuide)return;var goal=document.createElement('div');goal.className='v45guide v47goal';goal.innerHTML='<i>지금 할 일</i><b>'+es(objectiveText()||'기록을 펼쳐 본다')+'</b>';loop.insertBefore(goal,loop.firstChild);}

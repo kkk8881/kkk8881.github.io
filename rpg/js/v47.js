@@ -45,14 +45,26 @@
     for (var i = 0; i < list.length; i++) if (/지금 할 일/.test(list[i].textContent || '')) return list[i];
     return null;
   }
-  /* 순환의 띠가 서 있는 화면: 띠 안의 한 줄이 유일한 안내 */
+  /* 순환의 띠가 서 있는 화면: 띠 안의 한 줄이 유일한 안내
+     띠가 없는 화면: 길라잡이 띄가 서면 머리글의 목표 알약을 접는다 —
+     둘 다 「지금 할 일」이라 이름이 같아 한 화면에 둘이 서면 헷갈린다. */
+  function barShown() {
+    var bar = document.getElementById('v42guidebar');
+    if (!bar) return false;
+    var r = bar.getBoundingClientRect();
+    return getComputedStyle(bar).display !== 'none' && r.height > 0;
+  }
   function oneGuide() {
     if (!(D().GUIDE || {}).single) return;
     var sc = document.getElementById('screen');
     if (!sc || !window.G || !G.name) return;
     var loop = sc.querySelector('.v45loop');
     var hot = hotTag();
-    if (!loop) return;                      /* 띠가 없는 화면은 머리글 안내가 그대로 선다 */
+    if (!loop) {
+      /* 띠가 없는 화면 — 길라잡이 띄가 서면 그 하나만 남긴다 */
+      if (hot && barShown()) hot.style.display = 'none';
+      return;
+    }
     if (hot) { hot.style.display = 'none'; hot.setAttribute('data-v47hot', '1'); }
     var row = loop.querySelector('.v45guide');
     if (row) {
