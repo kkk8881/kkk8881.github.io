@@ -3728,3 +3728,60 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   border:1px solid #4a3a26;border-radius:10px;background:linear-gradient(180deg,#241b13,#171009)}
 #modal .v43pick b{font-weight:700;color:#f2e2c4;font-size:13px}
 #modal .v43pick s{text-decoration:none;font-size:11px;color:#b79f7d}
+
+/* ── v44: 전장의 결 · 야영의 성품 · 벼림의 손맛 ───────────────── */
+
+/* 전장 아래 한 줄: 진형의 이득과 적의 눈 */
+.btl2 .tacstat .v44fchips{display:contents}
+.btl2 .tacstat i.v44fchip{border-color:rgba(150,120,74,.5);background:rgba(28,20,12,.82);color:#e6cfa6}
+.btl2 .tacstat i.v44fchip.aim{color:#ffd0c0;border-color:rgba(224,96,66,.62);background:rgba(72,18,10,.86)}
+.btl2 .tacstat i.v44fchip.boss{color:#f4cfae;border-color:rgba(216,140,72,.6);background:rgba(70,32,10,.88)}
+
+/* 야영 카드의 성품·고향 */
+.v44who{display:flex;gap:5px;margin-top:3px;flex-wrap:wrap}
+.v44who i{font-style:normal;font-size:10.5px;line-height:1.5;padding:0 6px;border-radius:8px;
+  border:1px solid #4a3a26;background:#1d1610;color:#d9bd92}
+.v44who i:first-child{color:#f0d9ae;border-color:#6a5330}
+
+/* 이야기 창의 성품·고향 줄과 말버릇 */
+.v44tline{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 2px}
+.v44tline i{font-style:normal;font-size:11px;line-height:1.6;padding:0 7px;border-radius:8px;
+  border:1px solid #5a4527;background:#241a11;color:#f0d9ae}
+.v44tline s{flex:1 0 100%;text-decoration:none;font-size:11px;color:#a89579;margin-top:2px}
+#modal p.v44open{color:#e8d5b4}
+#modal p.v44close{color:#cdbda9}
+#modal p.v44home{color:#b79f7d}
+.v44trows{margin-top:6px}
+
+/* 부딪힘 창의 두 사람 */
+.v44clashline{margin:6px 0;padding:7px 9px;border:1px solid #4a3524;border-radius:10px;background:rgba(30,22,15,.7)}
+.v44cwho{display:flex;align-items:baseline;gap:6px;margin-top:4px}
+.v44cwho b{color:#f2dfc0;font-size:13px}
+.v44cwho i{font-style:normal;font-size:10.5px;color:#b79f7d}
+#modal .v44after{margin:6px 0 2px;color:#d8c3a0}
+
+/* 벼림 창: 화로 온도 */
+.v44forgebox{border:1px solid #43301f;border-radius:12px;background:linear-gradient(180deg,#1d1610,#140f0b);padding:9px 10px;margin:6px 0}
+.v44frow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:#c9b48e;margin:2px 0}
+.v44frow b{color:#f0d9ae;font-weight:700}
+.v44frow b.ok{color:#a8d69a}
+.v44frow b.off{color:#e2a48e}
+.v44temp{margin:6px 0 2px}
+.v44tbar{position:relative;height:14px;border-radius:7px;border:1px solid #4a3a26;overflow:hidden;
+  background:linear-gradient(90deg,#2a1f16,#3a2a1c 40%,#6a3a1e 70%,#8c2f18)}
+.v44tbar .v44band{position:absolute;top:0;bottom:0;background:rgba(150,206,132,.24);border-left:1px solid rgba(168,222,150,.5);border-right:1px solid rgba(168,222,150,.5)}
+.v44tbar .v44tn{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;background:#ffd8a0;box-shadow:0 0 6px #ffb066}
+.v44tscale{display:flex;justify-content:space-between;font-size:9.5px;color:#9c8b7c;margin-top:2px}
+.v44rhy{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:7px 0 2px;font-size:11px;color:#c9b48e}
+.v44rhy span{color:#9c8b7c}
+.v44rhy u{text-decoration:none;color:#6b5a48}
+.v44rhy i.v44beat{font-style:normal;font-size:11px;padding:1px 7px;border-radius:7px;border:1px dashed #4a3a26;color:#b79f7d}
+.v44rhy i.v44beat.ok{border-style:solid;border-color:#7a6238;background:#2a2114;color:#ffe0b0}
+.v44rhy s{text-decoration:none;flex:1 0 100%;font-size:10px;color:#8d7c6b}
+.v44qrow{display:flex;gap:5px;margin-top:7px}
+.v44q{flex:1 1 0;height:28px;border:1px solid #4a3a26;border-radius:9px;background:#1d1610;color:#c9b48e;font:inherit;font-size:11px;cursor:pointer}
+.v44q.on{background:linear-gradient(180deg,#5a3f1c,#39280f);border-color:#8a6a34;color:#ffe9c4}
+#modal .v44spec{margin:8px 0 2px;padding:8px 10px;border:1px solid #7a5c26;border-radius:10px;
+  background:linear-gradient(180deg,#2d2310,#1b1409)}
+#modal .v44spec b{display:block;color:#ffdfa4;font-size:13px}
+#modal .v44spec s{display:block;text-decoration:none;font-size:11.5px;color:#c9b48e;margin-top:2px}

@@ -266,6 +266,11 @@
     cv.width = Math.round(fw * dpr); cv.height = Math.round(fh * dpr);
     cv.style.width = fw + 'px'; cv.style.height = fh + 'px';
     var c = cv.getContext('2d');
+    /* v44: 전장 칸 그림은 그릴 때의 칸 크기로 놓인다. 그 뒤에 단추 줄이 붙어 전장이 줄거나
+       늘면 그림만 옛 크기로 남아 사람 발과 격자가 어긋난다(빈 칸 상자가 떠 보이던 원인).
+       그릴 때마다 지금 크기를 적어 두고, 어긋나면 다시 그린다. */
+    cv.__fw = fw; cv.__fh = fh;
+    if (window.TAC) TAC.__painted = { fw: fw, fh: fh };
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, fw, fh);
 
@@ -321,8 +326,20 @@
           c.restore();
           c.strokeStyle = 'rgba(190,234,255,.66)'; c.lineWidth = 1.3; c.stroke();
         }
+        /* v44: 내가 선 칸 — 예전에는 크림색 테두리만 둘러 칸 안이 비어 보였고(검은 네모),
+           칸 크기가 어긋나면 빈 상자처럼 떠 보였다. 이제 따뜻한 빛을 깔고 결을 옅게 그린다. */
         if (x === hero.x && y === hero.y) {
-          c.strokeStyle = 'rgba(255,246,222,.8)'; c.lineWidth = 1.8; c.stroke();
+          c.save(); c.clip();
+          var hcx = (q[0].x + q[2].x) / 2, hcy = (q[0].y + q[2].y) / 2;
+          var rg = c.createRadialGradient(hcx, hcy, 2, hcx, hcy, Math.max(18, fw * .085));
+          rg.addColorStop(0, 'rgba(255,214,150,.30)'); rg.addColorStop(1, 'rgba(255,178,88,0)');
+          c.fillStyle = rg; c.fill();
+          c.strokeStyle = 'rgba(255,204,138,.22)'; c.lineWidth = 1;
+          for (var hx2 = -fh; hx2 < fw + fh; hx2 += 9) {
+            c.beginPath(); c.moveTo(hx2, fh); c.lineTo(hx2 + fh, 0); c.stroke();
+          }
+          c.restore();
+          c.strokeStyle = 'rgba(255,204,138,.58)'; c.lineWidth = 1.4; c.stroke();
         }
       }
     }
@@ -1095,6 +1112,18 @@
     cover: function () { var B = UI.battle; return B && B.tac ? coverAt(B, B.tac.hero) : 0; },
     terrain: function () { var B = UI.battle; return B && B.tac ? B.tac.ter : null; },
     ter: function (x, y) { return terAt(UI.battle, x, y); },
+    /* v44: 전장 칸 그림만 다시 그린다 (크기가 바뀌었을 때) */
+    repaint: function () {
+      var B = UI.battle, sc = document.getElementById('screen');
+      if (!B || !B.tac || B.done || !sc) return false;
+      try { paint(B, sc); return true; } catch (e) { return false; }
+    },
+    painted: function () {
+      var cv = document.querySelector('.btl2 canvas.btlgrid');
+      if (!cv) return null;
+      var box = cv.parentNode;
+      return { fw: cv.__fw || 0, fh: cv.__fh || 0, bw: box ? box.clientWidth : 0, bh: box ? box.clientHeight : 0 };
+    },
     pass: function (x, y) { var B = UI.battle; return B && B.tac ? passable(B, x, y) : false; },
     dist: function (a, b) { return dist2(a, b); },
     heroRange: function () { return heroRange(UI.battle); },

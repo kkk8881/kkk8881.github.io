@@ -298,10 +298,15 @@ function enemyTurn() {
     if (B.done || G.hp <= 0) return;
     B.target = B.foes ? B.foes.indexOf(f) : 0;
     if (f.panic) { pushLog('『' + f.name + '』' + jp(f.name, '은') + ' 겁에 질려 뒤로 물러선다.', 'foe'); return; }
-    if (f._noReach) { f._noReach = 0; pushLog('『' + f.name + '』' + jp(f.name, '이') + ' 거리를 좁히며 숨을 고른다.', 'sys'); return; }
+    if (f._noReach) { f._noReach = 0;
+      /* v44: 우두머리는 닿지 않아도 포효·부하 소환으로 제 몫을 한다 */
+      if (window.V44 && V44.foeSpecial && V44.foeSpecial(f, f.next || (f.next = chooseMove(f)), 1)) return;
+      pushLog('『' + f.name + '』' + jp(f.name, '이') + ' 거리를 좁히며 숨을 고른다.', 'sys'); return; }
     if (f.status && f.status.freeze > 0) { f.status.freeze = 0; pushLog(josa(f.name, '은') + ' 얼어붙어 움직이지 못한다.', 'sys'); return; }
     var mv = f.next || (f.next = chooseMove(f));
     var mult = mv.m || 1;
+    /* v44: 우두머리 전용 기술(포효·강타·부하 소환·연계)은 v44 가 제 손으로 친다 */
+    if (window.V44 && V44.foeSpecial && V44.foeSpecial(f, mv)) return;
     if (mv.t === 'def') { f.defending = 1; pushLog(josa(f.name, '이') + ' 몸을 웅크려 방어한다.', 'foe'); return; }
     if (mv.t === 'heal') { var h = Math.round(f.maxHp * .12); f.hp = Math.min(f.maxHp, f.hp + h); pushLog(josa(f.name, '이') + ' 상처를 회복한다. +' + h, 'foe'); return; }
     if (mv.t === 'summon') { pushLog(josa(f.name, '이') + ' 부하를 부른다.', 'foe'); damagePlayerOrAlly(Math.round(f.atk * .6)); return; }
