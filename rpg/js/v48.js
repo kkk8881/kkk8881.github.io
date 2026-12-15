@@ -147,7 +147,7 @@
     try { if (window.sfx) sfx('coin'); } catch (e) { }
     try { if (window.autoSave) autoSave(); } catch (e) { }
     try { closeModal(); } catch (e) { }
-    toast(r.n + ' · ' + took.join(' · ') + '을 넣었다 · ' + res);
+    toast(r.n + ' — ' + res);
     try { render(); } catch (e) { }
   };
   V48.overDlg = function (id) {
@@ -236,8 +236,8 @@
       if (!b || !/^병력/.test(b.textContent || '')) return;
       var line = x.querySelector('.v46rmain > s');
       if (line) line.innerHTML = '상한이 가득 찼다 → 남는 재료로 무장을 강화하거나 군량을 쌓는다';
-      var bs = x.querySelector('button');
-      if (bs && /넣는다/.test(bs.textContent || '')) bs.style.display = 'none';
+      /* 단추는 감춘다 — 바로 아래 두 길이 그 자리를 대신한다 */
+      Array.prototype.forEach.call(x.querySelectorAll('button'), function (bs) { bs.style.display = 'none'; });
     });
   }
 
