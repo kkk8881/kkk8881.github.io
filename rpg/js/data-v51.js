@@ -204,6 +204,18 @@ window.V51D = {
     otherworld: ['riftslime', 'warpflame', 'golem']
   },
 
+  /* ══ 7. 떠돌이 짐승 자리 ══════════════════════════════════════
+     v42가 고장마다 떠돌이 자리를 여섯~열 칸 더 깐다. 다른 세계는 갈래가 없어
+     기본값(들판)을 써서 **지옥에 큰사슴·대머리수리**가 떠다녔다. */
+  MORE: {
+    hell: [['hellimp', '지옥 불임프', 'mob'], ['hellhound', '지옥 사냥개', 'mob'], ['smokewraith', '연기 망령', 'mob']],
+    abyss: [['abyssmist', '심연 독안개', 'mob'], ['deepember', '깊은불', 'mob']],
+    dream: [['nightmare', '악몽', 'mob'], ['dreamblaze', '꿈불', 'mob']],
+    skyisle: [['skyviper', '하늘 독사', 'mob'], ['sunwisp', '햇불 정령', 'mob'], ['griffin', '그리핀', 'mob']],
+    underworld: [['gravespirit', '저승 독령', 'mob'], ['soulflame', '망혼불', 'mob']],
+    otherworld: [['riftslime', '틈새 점액', 'mob'], ['warpflame', '문틈불', 'mob'], ['golem', '광석 골렘', 'mob']]
+  },
+
   /* ══ 6. 길들일 짐승의 그림 ══════════════════════════════════════
      'dog'·'cat'·'hawk'·'goat'·'hare'·'spider2' 는 몬스터 자료가 아니라
      길들일 야생 동물이라, 들판에서 이름도 그림도 없이 사람(raider)으로 서 있었다. */

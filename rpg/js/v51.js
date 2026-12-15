@@ -145,7 +145,13 @@
       if (list.length) r.mobs = list;
     }
   }
-  try { addMonsters(); applyArt(); fixWorlds(); } catch (e) { }
+  /* v42의 떠돌이 자리표(window.MORE_SPECIES)에도 그 땅의 짐승을 넣는다 */
+  function fixMore() {
+    var M = window.MORE_SPECIES, L = D().MORE || {};
+    if (!M) return;
+    for (var rid in L) M[rid] = L[rid];
+  }
+  try { addMonsters(); applyArt(); fixWorlds(); fixMore(); } catch (e) { }
 
   /* 그 땅에 이름뿐인 짐승(자료 없는 id)이 남아 있는가 — 검사가 읽는다 */
   V51.brokenMobs = function () {
