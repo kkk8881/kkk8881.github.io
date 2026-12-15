@@ -78,7 +78,7 @@
        두 발인 것은 아래 35~45%를 좌우 두 다리로 반드시 나눈다. */
     var s = String(src || '').replace(/\\/g, '/');
     var BIPED = /race-|hero|villager|peddler|smith|raider|pirate|orc|elf|dwarf|skeleton|goblin|ally-|npc-|ogre|bone-guard|warden|soldier|guard|sage|knight|lich|paladin|demon|automaton|merfolk|dragonkin|beastwolf|beastfox|beastbird|shaman|priest|archer|trader|herbalist|cook|miner|woodman|thief|adventurer|pilgrim/;
-    var QUAD = /wolf|bear|boar|deer|hare|dog|cat|horse|griffin|mount-|spider|dragon|golem|treant|slime|ghost|falcon|rat|bat|fox|bird/;
+    var QUAD = /wolf|bear|boar|deer|hare|dog|cat|horse|griffin|mount-|spider|dragon|golem|treant|slime|ghost|falcon|rat|bat|fox|bird|seal|goat|crab|lizard|snake|scorpion|wisp/;
     if (/slime/.test(s)) rig.mode = 'blob';
     else if (/ghost|wisp|spirit|wail/.test(s)) rig.mode = 'float';
     else if (/mount-cart|mount-boat|coach|handcart|sp-cart/.test(s)) rig.mode = 'vehicle';

@@ -356,7 +356,9 @@ function renderFight(sc) {
   sc.innerHTML = '<div class="pad"><div class="sechead"><span>' + r.name + '의 몬스터</span></div>' +
     (r.mobs || []).map(function (id) {
       var m = MON[id]; if (!m) return '';
-      return '<button class="item" style="width:100%" onclick="A(\'fight\',\'' + id + '\')"><span class="ic">' + ICON.status + '</span><span class="grow"><span class="nm">' + m.name + '</span><span class="ds">' + m.lv + '단계 · ' + (m.rank || '일반') + (m.capturable ? ' · 노예 가능' : '') + '</span></span><span class="ct">싸운다</span></button>';
+      /* v51: 목록에도 그 짐승의 그림이 선다 (이름과 그림이 같은 것을 가리키게) */
+      var mf = (window.btl2 && btl2.monFig) ? btl2.monFig(m.art) : '';
+      return '<button class="item" style="width:100%" onclick="A(\'fight\',\'' + id + '\')"><span class="ic"><img class="icimg" src="' + mf + '" alt="" loading="lazy"></span><span class="grow"><span class="nm">' + m.name + '</span><span class="ds">' + m.lv + '단계 · ' + (m.rank || '일반') + (m.capturable ? ' · 노예 가능' : '') + '</span></span><span class="ct">싸운다</span></button>';
     }).join('') + '<button class="btn ghost wide mt10" onclick="go(\'region\')">돌아간다</button></div>';
 }
 ACT.fight = function (id) { startBattle(id, { back: 'region' }); };

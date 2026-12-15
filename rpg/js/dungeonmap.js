@@ -746,7 +746,7 @@
       '<div class="tmwrap"><div id="tmMap">' + drawHunt(m) + '</div></div>' +
       '<div class="small" style="padding:6px 14px 0">짐승을 짚으면 사냥이 시작된다. 약초밭·광맥도 짚으면 캔다.</div>' +
       '<div class="pad"><div class="tmpeople">' + spots.map(function (p) {
-        return '<button class="tmchip" onclick="A(\'hmTap\',\'' + p.k + '\',\'' + p.id + '\')">' + esc2(MON[p.id] ? MON[p.id].name : '짐승') + '<i>' + (p.k === 'hunt' ? '사냥감' : p.k === 'wild' ? '야생' : '몬스터') + '</i></button>';
+        return '<button class="tmchip" onclick="A(\'hmTap\',\'' + p.k + '\',\'' + p.id + '\')">' + esc2(window.monNameOf ? monNameOf(p.id) : (MON[p.id] ? MON[p.id].name : '짐승')) + '<i>' + (p.k === 'hunt' ? '사냥감' : p.k === 'wild' ? '야생' : '몬스터') + '</i></button>';
       }).join('') + '</div>' +
       '<div class="grid2 mt10"><button class="btn" onclick="go(\'fight\')">몬스터 목록</button><button class="btn" onclick="go(\'region\')">마을로</button></div></div>';
   };

@@ -7,6 +7,16 @@
   'use strict';
 
   var CRE_H = { wolf: 1.05, bear: 1.75, boar: 1.0, deer: 1.6, hare: 0.45, falcon: 0.5, goblin: 1.2, raider: 1.75, skeleton: 1.6, ghost: 1.75, golem: 2.1, dragon: 2.9, treant: 2.7, slime: 0.7, spider: 0.6 };
+  /* v51: 새로 그린 그림도 제 키로 선다 (표에 없으면 사람 키 — 예전에는 38미터였다) */
+  function creH(art) {
+    var H = (window.V51D && V51D.H) || {};
+    var h = CRE_H[art] != null ? CRE_H[art] : H[art];
+    return h == null ? 1.7 : h;
+  }
+  /* 그림 이름(갈래)으로도 — v51의 그림표를 거쳐 키를 찾는다 */
+  function creHArt(art) {
+    return creH(window.V51 && V51.figKey ? V51.figKey(art) : art);
+  }
   var PROP = {
     herb: { src: 'img/field/herb.webp', n: '약초밭', act: '캔다', h: 0.7 },
     wood: { src: 'img/field/stump.webp', n: '벌목터', act: '벤다', h: 0.6 },
@@ -20,20 +30,30 @@
 
   function es(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
-  function figOf(id) {
+  /* v51: 길들일 야생 동물도 제 그림·제 이름으로 (예전에는 사람으로 섰다) */
+  function wildOf(id) { return ((window.V51D && V51D.WILD) || {})[id] || null; }
+  function monArtOf(id) {
     var m = (window.MON && MON[id]) || null;
-    if (window.btl2 && window.btl2.monFig) return window.btl2.monFig(m ? m.art : 'raider');
+    if (m) return m.art;
+    var w = wildOf(id);
+    return w ? w.art : null;
+  }
+  function figOf(id) {
+    if (window.btl2 && window.btl2.monFig) return window.btl2.monFig(monArtOf(id));
     return 'img/btl/raider.png';
   }
   function artOf(id) {
-    var m = (window.MON && MON[id]) || null;
     if (window.btl2 && window.btl2.monFig) {
-      var u = window.btl2.monFig(m ? m.art : 'raider');
+      var u = window.btl2.monFig(monArtOf(id));
       return u.replace(/^.*\//, '').replace(/\.png$/, '');
     }
     return 'raider';
   }
-  function nameOf(id) { return (window.MON && MON[id] && MON[id].name) || '짐승'; }
+  function nameOf(id) {
+    if (window.MON && MON[id] && MON[id].name) return MON[id].name;
+    var w = wildOf(id);
+    return w ? w.n : '짐승';
+  }
   function josaI(n) { var t = String(n || ''), c = t.charCodeAt(t.length - 1); if (!(c >= 0xAC00 && c <= 0xD7A3)) return '이(가)'; return ((c - 0xAC00) % 28) ? '이' : '가'; }
   function hourWord() {
     var h = (G && G.hour !== undefined) ? G.hour : 12;
@@ -64,7 +84,7 @@
         if (tp === 'guard' && p.k !== 'hunt' && Math.random() < .34) tp = 'aggro';
         items.push({
           key: p.k + '|' + p.id + '|' + i, kind: p.k, id: p.id, x: x, y: y,
-          src: figOf(p.id), h: (CRE_H[art] || 38), stand: 1.7, mob: p.k !== 'wild',
+          src: figOf(p.id), h: creH(art), stand: 1.7, mob: p.k !== 'wild',
           label: nameOf(p.id), sub: (KIND_W[p.k] || '') + ' · ' + ((MON[p.id] && MON[p.id].lv) || 1) + '단계 · ' + TEMPER_W[tp],
           ai: tp, home: { x: x, y: y }, spd: tp === 'timid' ? 2.5 : tp === 'aggro' ? 1.7 : 0.5,
           miniCol: p.k === 'mob' ? 'rgba(214,116,92,.9)' : p.k === 'hunt' ? 'rgba(224,190,120,.9)' : 'rgba(150,200,160,.9)'
@@ -313,7 +333,7 @@
     var an = ['r1', 'r2', 'r3'];
     for (var i = 0; i < 3; i++) {
       actors.push({
-        kind: 'npc', src: figOf(lead), x: cx2 + (i - 1) * 1.3, y: cy2 + 4.6 + (i % 2) * .8, h: (CRE_H[artOf(lead)] || 1.6) * 1.1,
+        kind: 'npc', src: figOf(lead), x: cx2 + (i - 1) * 1.3, y: cy2 + 4.6 + (i % 2) * .8, h: creH(artOf(lead)) * 1.1,
         dir: 1, wander: 0, speed: .9, moving: 1, phase: i, raid: 1,
         tx: cx2 + (i - 1) * 1.1, ty: cy2 + .8 + (i % 2) * .5
       });
@@ -513,7 +533,12 @@
   };
   function spawnClash(W, H, items, actors, R, region) {
     var set = CLASH_SETS[region];
-    if (!set) set = R() < .5 ? CLASH_SETS.forest : CLASH_SETS.plains;
+    if (!set) {
+      /* v51: 다른 세계(지옥·저승·하늘섬…)에는 그 땅의 짐승만 선다 —
+         갈래가 없어 숲·들판의 사슴 떼가 대신 서던 것을 막는다 */
+      if (((window.V51D && V51D.WORLD) || {})[region]) return null;
+      set = R() < .5 ? CLASH_SETS.forest : CLASH_SETS.plains;
+    }
     if (!window.MON || !MON[set[0][0]] || !MON[set[1][0]]) return null;
     var hour = (G && G.hour !== undefined) ? G.hour : 12;
     if (hour < 6 || hour > 22) return null;
@@ -529,7 +554,7 @@
         var ay = cy + (sI ? 3.4 : -3.4) + (k % 2) * .9;
         var a = {
           kind: 'npc', src: figOf(spec[0]), x: cl(ax, 2, W - 2), y: cl(ay, 2, H - 2),
-          h: (CRE_H[(m && m.art) || 'raider'] || 1.7) * 1.05, dir: sI ? 1 : -1, phase: R() * 6,
+          h: creHArt((m && m.art) || 'raider') * 1.05, dir: sI ? 1 : -1, phase: R() * 6,
           moving: 1, clashSide: sI + 1, clashHome: { x: ax, y: ay }
         };
         actors.push(a);

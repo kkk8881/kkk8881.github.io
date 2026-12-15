@@ -1077,6 +1077,10 @@
     rec.clash = { x: cx, y: cy, sides: sides, item: it, phase: 'march', t: 0, hit: 0 };
   }
   function FIG27(art) {
+    /* v51: 그림표(btl2.monFig)를 그대로 지난다 — 박쥐·뱀·오크가 사람으로 서지 않게 */
+    if (window.btl2 && window.btl2.monFig) {
+      return String(window.btl2.monFig(art) || '').replace(/^.*\//, '').replace(/\.png$/, '');
+    }
     return ({ wolf: 'wolf', fox: 'wolf', deer: 'deer', boar: 'boar', bear: 'bear', goblin: 'goblin', orc: 'goblin', skeleton: 'skeleton', slime: 'slime', spider: 'spider', treant: 'treant', ghost: 'ghost', golem: 'golem', dragon: 'dragon', human: 'raider', bandit: 'raider', knight: 'raider' })[art] || 'raider';
   }
   function mkSide(sc, rec, faction, jobId, n, x, y, name, src) {

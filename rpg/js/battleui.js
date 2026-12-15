@@ -21,11 +21,17 @@
     treant: 'treant', shroom: 'treant',
     deer: 'deer', rabbit: 'hare', bird: 'falcon'
   };
-  function monFig(art) { return 'img/btl/' + (FIG[art] || 'raider') + '.png'; }
+  /* v51: 그림표는 window.V51 한 곳이 진다 — 여기서 사람(raider)으로 떨어지지 않게 */
+  function monFig(art) {
+    if (window.V51 && window.V51.fig) return window.V51.fig(art);
+    return 'img/btl/' + (FIG[art] || 'raider') + '.png';
+  }
   function allyFig(a, i) {
     if (a && a.fig) return a.fig;
+    /* v51: 짐승·노예도 제 그림으로 (예전에는 모두 사람·늑대였다) */
+    if (a && (a.kind === 'beast' || a.kind === 'slave') && a.sp && window.V51 && V51.figOfId) return V51.figOfId(a.sp);
     if (a && a.kind === 'beast') return 'img/btl/wolf.png';
-    if (a && a.kind === 'slave') return 'img/btl/' + (FIG[a.sp] || 'raider') + '.png';
+    if (a && a.kind === 'slave') return (window.V51 && V51.fig) ? V51.fig(a.sp) : 'img/btl/' + (FIG[a.sp] || 'raider') + '.png';
     var nm = (a && a.name) || '';
     if (/궁|사냥| Archer|궁수/.test(nm) || i === 1) return 'img/btl/ally-archer.png';
     if (/사제|치유|신부|수도|성직/.test(nm) || i === 2) return 'img/btl/ally-priest.png';

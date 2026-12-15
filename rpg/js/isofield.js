@@ -2821,12 +2821,17 @@
      같은 자리에서 표식의 색만 바뀌어도(전투 표식이 끝나 회색이 되는 등)
      바탕을 곧바로 다시 구워 새 색이 그 자리에서 보인다. */
   function miniSig(sc, W, H) {
-    var mk = '', i;
-    for (i = 0; i < (sc.marks || []).length && i < 24; i++) {
-      var k = sc.marks[i];
-      mk += (k.t || '') + (Math.round(k.x * 10) / 10) + ',' + (Math.round(k.y * 10) / 10) +
-        '@' + (k.col || '') + (k.hide ? 'h' : '') + ';';
+    /* v51: 표식이 스물넷을 넘어도 모든 표식의 자리·종류·빛깔·감춤을 본다.
+       긴 문자열을 잇지 않고 해시로 접어, 표식이 늘어도 한 프레임 값이 그대로다. */
+    var mk = 2166136261, M = sc.marks || [], i, j;
+    for (i = 0; i < M.length; i++) {
+      var k = M[i];
+      var s = (k.t || '') + (Math.round(k.x * 10) / 10) + ',' + (Math.round(k.y * 10) / 10) +
+        '@' + (k.col || '') + (k.hide ? 'h' : '');
+      for (j = 0; j < s.length; j++) { mk ^= s.charCodeAt(j); mk = (mk * 16777619) >>> 0; }
+      mk ^= 124; mk = (mk * 16777619) >>> 0;          /* 표식 사이 경계 */
     }
+    mk = mk + '/' + M.length;
     var bl = 0;
     for (i = 0; i < (sc.actors || []).length; i++) if (sc.actors[i].build) bl++;
     return [sc.seed, sc.W, sc.H, sc.mode, sc.texName, (sc.g1 && sc.g1.src) || '',
