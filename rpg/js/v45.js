@@ -396,15 +396,16 @@
         jobs.parentNode.insertBefore(b.firstChild, jobs);
       }
     }
-    /* 지역 화면: 이 땅의 위험 */
+    /* 지역 화면: 이 땅의 위험 — 화면 맨 위, 순환의 띠 바로 아래에 둔다
+       (본문 .pad는 그림 아래 멀리 있어 눈에 닿지 않는다) */
     if ((v === 'region' || v === 'hunt') && !sc.querySelector('.v45risk')) {
       var chip = V45.riskChip();
       if (chip) {
         var w = document.createElement('div');
         w.innerHTML = chip;
-        var pad = sc.querySelector('.pad') || sc;
-        if (pad.firstChild) pad.insertBefore(w.firstChild, pad.firstChild);
-        else pad.appendChild(w.firstChild);
+        var head = sc.querySelector('.v45loopwrap');
+        if (head && head.parentNode === sc) sc.insertBefore(w.firstChild, head.nextSibling);
+        else sc.insertBefore(w.firstChild, sc.firstChild);
       }
     }
     /* 싸움 결과: 전리품이 어디로 가는가 */
