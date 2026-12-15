@@ -240,14 +240,28 @@
     var x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
     return (x - Math.floor(x)) - .5;
   }
-  function paintGround(g, sc) {
+  function paintGround(g, sc, box) {
     if (!sc || !sc.trails) return;
     var mt = !!sc.mountain;
     g.save();
+    /* v49: 구역(청크)을 구울 때는 그 테두리에 걸치는 길만 그린다.
+       길 모양은 판마다 같은 자리에 있으므로 한 번 잰 값을 다시 쓴다. */
+    var bx0 = box ? box[0] - 3 : -1e9, by0 = box ? box[1] - 3 : -1e9;
+    var bx1 = box ? box[2] + 3 : 1e9, by1 = box ? box[3] + 3 : 1e9;
     for (var i = 0; i < sc.trails.length; i++) {
       var tr = sc.trails[i], pts = tr.pts;
       if (!pts || pts.length < 2) continue;
-      var rs = resample(pts, 0.3);
+      var tb = tr.__box;
+      if (!tb) {
+        var tx0 = 1e9, ty0 = 1e9, tx1 = -1e9, ty1 = -1e9;
+        for (var tq = 0; tq < pts.length; tq++) {
+          if (pts[tq][0] < tx0) tx0 = pts[tq][0]; if (pts[tq][0] > tx1) tx1 = pts[tq][0];
+          if (pts[tq][1] < ty0) ty0 = pts[tq][1]; if (pts[tq][1] > ty1) ty1 = pts[tq][1];
+        }
+        tb = tr.__box = [tx0 - 3, ty0 - 3, tx1 + 3, ty1 + 3];
+      }
+      if (box && (tb[2] < bx0 || tb[0] > bx1 || tb[3] < by0 || tb[1] > by1)) continue;
+      var rs = tr.__rs || (tr.__rs = resample(pts, 0.3));
       /* 길의 중심선을 조금씩 흔들어 자연스럽게 만든다 */
       var line = [];
       for (var s1 = 0; s1 < rs.length; s1++) {

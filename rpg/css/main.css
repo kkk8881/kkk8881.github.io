@@ -4024,3 +4024,17 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 /* ══ 4. 확인 창의 결 이름이 길어질 때 ════════════════════════════ */
 #modal .v47trow b{white-space:nowrap}
 #modal .v46drow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── v49: 군량의 하루 · 무장 강화의 상한(100) ───────────────────── */
+
+/* 영지 창 병력 줄 — 쌓아 둔 군량과 하루에 드는 양 */
+.v46rmain em.v49food{margin-top:2px;font-style:normal;font-size:10px;color:#b9c79a;line-height:1.45;
+  display:block;word-break:keep-all}
+.v46rmain em.v49food.v49hungry{color:#e0a08a}
+
+/* 무장 강화가 상한(100)에 닿았을 때 — 넣는 단추 대신 조용한 표 */
+.v48orow.v49capped .v48omain s{color:#a89a80}
+.v49capbadge{align-self:center;font-style:normal;font-size:10px;font-weight:700;color:#c8b48a;
+  padding:3px 8px;border:1px solid #4a3a24;border-radius:999px;background:rgba(30,22,14,.7)}
+#modal .v48oalt.v49capped{opacity:.72}
+#modal .v48oalt.v49capped:active{background:none}

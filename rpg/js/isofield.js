@@ -192,8 +192,14 @@
     var r = sc.stage.getBoundingClientRect();
     var w = Math.max(120, Math.round(r.width)), h = Math.max(120, Math.round(r.height));
     /* v45: 좁은 화면에서는 그림의 결을 조금 낮춰 그린다(2배 → 1.6배).
-       눈에 띄는 차이는 거의 없고, 채우는 픽셀은 3분의 2로 줄어든다. */
+       눈에 띄는 차이는 거의 없고, 채우는 픽셀은 3분의 2로 줄어든다.
+       v49: 아주 넓은 화면(1440px 안팎의 2배 화면)도 같은 이치로 결을 조금
+       낮춘다 — 화면이 넓을수록 채우는 픽셀이 제곱으로 늘어 60fps를 놓치기
+       때문이다. 무대 전체가 230만 픽셀을 넘지 않게 맞춘다(2배 → 1.6배). */
     var cap = (w <= 430 && (window.devicePixelRatio || 1) > 2) ? 1.6 : 2;
+    var fit = Math.sqrt(2300000 / Math.max(1, w * h));
+    if (fit < cap) cap = Math.max(1, fit);
+    if (window.ISO_DPR_MAX) cap = window.ISO_DPR_MAX;   /* 견줌·검사용 */
     var dpr = Math.min(cap, window.devicePixelRatio || 1);
     sc.w = w; sc.h = h; sc.dpr = dpr;
     sc.cv.width = Math.round(w * dpr); sc.cv.height = Math.round(h * dpr);
@@ -578,48 +584,163 @@
 
   /* ── 그리기 ─────────────────────────────────── */
 
-  /* ── v48: 바닥 판을 한 번 구워 두고 옮겨 붙인다 ────────────────
-     마을 그림에서 가장 무거운 것은 바닥이다 — 천 타일, 돌길 클립,
-     잔돌과 풀포기가 매 프레임 다시 그려져 390px에서 15ms를 먹었다.
-     이 판은 카메라가 움직여도 모양이 그대로라, 세계 전체를 화면 밖
-     천에 한 번 구워 두고 매 프레임 그 조각만 옮겨 붙인다.
-     발자국만 매 프레임 달라지므로 따로 그린다. */
-  var GLAYER_MAXPX = 8000000;      /* 구운 판이 차지해도 되는 픽셀 (약 30MB) */
-  function groundLayer(sc, s) {
-    var k1 = AX * s, k2 = AY * s, span = (sc.W + sc.H), pad = 26;
-    var wid = span * k1 + pad * 2, hei = span * k2 + pad * 2;
-    var cs = sc.dpr || 1;                   /* 화면과 같은 결로 굽는다 (흐려지지 않게) */
-    var cw = Math.max(8, Math.ceil(wid * cs)), ch = Math.max(8, Math.ceil(hei * cs));
-    /* 너무 큰 들판은 굽지 않고 예전처럼 그린다 — 결을 낮춰 굽느니 그때그때 그린다 */
-    if (cw * ch > GLAYER_MAXPX) return null;
-    var key = [sc.seed, sc.mode, sc.region, sc.W, sc.H, sc.darkGround ? 1 : 0, sc.backdrop || '',
+  /* ── v49: 바닥 판을 구역(청크)으로 나누어 굽는다 ───────────────
+     v48은 세계 전체를 한 장에 구웠다 — 판이 8,000,000픽셀을 넘는 112×112m
+     들판이나 배율이 높은 화면에서는 아예 굽지 못해 20~30fps로 떨어졌다.
+     이제 화면에 걸치는 구역만 그때그때 굽고, 오래 안 쓴 것부터 버린다.
+     세계가 아무리 커져도 쓰는 메모리와 한 번에 드는 시간이 화면 크기에만
+     매인다. 처음 열 때의 30~60ms 멈칫도 구역마다 나뉘어 사라진다. */
+  var CH_T = 256;                  /* 구역 한 변 (화면 CSS 픽셀) */
+  var CH_BUDGET_PX = 13000000;     /* 구역들이 함께 차지해도 되는 기기 픽셀 (약 52MB) */
+  var CH_FRAME_MS = 5.5;           /* 한 프레임에 굽는 데 쓸 시간 */
+  var CH_KEEP_MIN = 12;            /* 적어도 이만큼은 들고 있는다 */
+  var CH_KEEP_ADD = 6;             /* 보이는 구역 위로 더 들고 있는 여유 */
+
+  function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+
+  /* 바닥이 달라지면 구역을 모두 버린다 */
+  function groundGen(sc) {
+    return [sc.seed, sc.mode, sc.region, sc.W, sc.H, sc.darkGround ? 1 : 0, sc.backdrop || '',
       (sc.pave || []).length, (sc.trails || []).length, (sc.water || []).length,
-      (sc.g1 && sc.g1.src) || '', cw, ch].join('|');
-    var c = sc.__gcv;
-    if (c && c.key === key) return c;
-    var cv = document.createElement('canvas');
-    cv.width = cw; cv.height = ch;
-    var gg = cv.getContext('2d');
-    var cx0 = pad + sc.H * k1, cy0 = pad + span * k2;      /* 세계 (0,0)이 놓이는 자리 */
-    try { gg.setTransform(k1 * cs, -k2 * cs, -k1 * cs, -k2 * cs, cx0 * cs, cy0 * cs); } catch (e) { }
-    try { paintGroundPlane(gg, sc, 0); } catch (e) { try { console && console.error && console.error(e); } catch (e2) { } }
-    c = sc.__gcv = { cv: cv, key: key, cx0: cx0, cy0: cy0, w: cw / cs, h: ch / cs };
-    return c;
+      (sc.g1 && sc.g1.src) || '', sc.paintGround ? 1 : 0, sc.mine ? 1 : 0].join('|');
   }
 
-  /* 바닥 판 한 장 (세계 좌표계로 변환된 g 위에 그린다) */
-  function paintGroundPlane(g, sc, off) {
+  /* 구역이 그리는 세계 좌표의 테두리 — 이 밖의 것은 그리지 않아도 된다 */
+  function chunkBox(s, tw, i, j) {
+    var k1 = AX * s, k2 = AY * s;
+    var u0 = i * tw, u1 = u0 + tw, v0 = j * tw, v1 = v0 + tw;
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    var cs = [[u0, v0], [u1, v0], [u0, v1], [u1, v1]];
+    for (var q = 0; q < 4; q++) {
+      var u = cs[q][0], v = cs[q][1];
+      var x = (u / k1 + v / k2) / 2, y = (v / k2 - u / k1) / 2;
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    return [x0, y0, x1, y1];
+  }
+
+  /* 구역 하나를 화면 밖 천에 굽는다 (가장자리 1픽셀은 여유 — 이음매가 생기지 않게) */
+  function paintChunk(sc, s, tw, i, j, box) {
+    var cs = sc.dpr || 1;
+    var inner = Math.round(tw * cs);
+    var cv = document.createElement('canvas');
+    cv.width = inner + 2; cv.height = inner + 2;
+    var g = cv.getContext('2d');
+    var k1 = AX * s, k2 = AY * s;
+    try {
+      g.save();
+      g.beginPath(); g.rect(0.5, 0.5, inner + 1, inner + 1); g.clip();
+      g.setTransform(k1 * cs, k2 * cs, -k1 * cs, k2 * cs, (1 - i * tw) * cs, (1 - j * tw) * cs);
+      paintGroundPlane(g, sc, 0, box);
+      g.restore();
+    } catch (e) { try { console && console.error && console.error(e); } catch (e2) { } }
+    return { cv: cv, px: (inner + 2) * (inner + 2), used: 0 };
+  }
+
+  /* 아직 굽지 못한 구역: 화면에 그 자리만 잘라 바로 그린다 */
+  function paintChunkLive(g, sc, s, tw, i, j, dxPx, dyPx, dpr, box) {
+    var k1 = AX * s, k2 = AY * s;
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.beginPath(); g.rect(dxPx, dyPx, tw * dpr, tw * dpr); g.clip();
+    g.setTransform(dpr * k1, dpr * k2, -dpr * k1, dpr * k2, dpr * (i * tw), dpr * (j * tw));
+    paintGroundPlane(g, sc, 0, box);
+    g.restore();
+  }
+
+  /* 구역 캐시를 정리한다 — 가장 오래 안 쓴 것부터 버린다 */
+  function trimChunks(st, keep) {
+    var cap = Math.max(CH_KEEP_MIN, keep || 0) + CH_KEEP_ADD;
+    while (st.order.length > cap || (st.px > CH_BUDGET_PX && st.order.length > 4)) {
+      var key = st.order.shift();
+      var ch = st.map[key];
+      if (!ch) continue;
+      st.px -= ch.px;
+      delete st.map[key];
+    }
+  }
+
+  /* 화면에 걸치는 구역을 그린다 (없는 것은 그 자리에서 굽는다) */
+  function drawGround(sc, g, s, ox, oy, dpr) {
+    var cs = dpr;
+    var tw = Math.round(CH_T * cs) / cs;         /* 기기 픽셀에 딱 맞는 변 길이 */
+    var gen = groundGen(sc);
+    var st = sc.__gch;
+    if (!st || st.gen !== gen || st.tw !== tw) st = sc.__gch = { gen: gen, tw: tw, map: {}, order: [], px: 0, seq: 0, painted: 0, live: 0 };
+    if (!sc.__gchNoBudget) sc.__gchNoBudget = 0;
+
+    var uMin = -ox, vMin = -oy;
+    /* 화면에 걸치는 구역에 한 겹 더 두른다 — 카메라가 조금 흔들려도
+       가장자리 구역을 매 프레임 다시 굽지 않게 */
+    var mg = (sc.w >= 700) ? tw : tw * 0.5;
+    var i0 = Math.floor((uMin - mg) / tw), i1 = Math.floor((uMin + sc.w + mg - 0.001) / tw);
+    var j0 = Math.floor((vMin - mg) / tw), j1 = Math.floor((vMin + sc.h + mg - 0.001) / tw);
+    var list = [], cx = sc.w / 2, cy = sc.h / 2;
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        var mx = (i + .5) * tw + uMin - cx, my = (j + .5) * tw + vMin - cy;
+        list.push({ i: i, j: j, d: mx * mx + my * my });
+      }
+    }
+    list.sort(function (a, b) { return a.d - b.d; });
+
+    var t0 = nowMs(), spent = 0;
+    var smooth = g.imageSmoothingEnabled;
+    for (var q = 0; q < list.length; q++) {
+      var e = list[q], key = e.i + ',' + e.j;
+      var ch = st.map[key];
+      var dx = Math.round((ox + e.i * tw) * dpr) / dpr;
+      var dy = Math.round((oy + e.j * tw) * dpr) / dpr;
+      if (ch) {
+        ch.used = ++st.seq;
+      } else if (spent < CH_FRAME_MS || sc.__gchNoBudget) {
+        var tc = nowMs();
+        ch = paintChunk(sc, s, tw, e.i, e.j, chunkBox(s, tw, e.i, e.j));
+        spent += nowMs() - tc;
+        st.map[key] = ch; st.order.push(key); st.px += ch.px; st.painted++;
+        trimChunks(st, list.length);
+      } else {
+        /* 이번 프레임에는 다 굽지 못했다 — 화면이 비지 않게 그 자리만 바로 그린다 */
+        st.live++;
+        paintChunkLive(g, sc, s, tw, e.i, e.j, dx * dpr, dy * dpr, dpr, chunkBox(s, tw, e.i, e.j));
+        continue;
+      }
+      try { g.imageSmoothingEnabled = false; } catch (e2) { }
+      g.drawImage(ch.cv, 1, 1, ch.cv.width - 2, ch.cv.height - 2, dx, dy, tw, tw);
+    }
+    try { g.imageSmoothingEnabled = smooth; } catch (e2) { }
+    st.ms = (st.ms || 0) * 0.9 + (nowMs() - t0) * 0.1;
+    st.last = list.length;
+  }
+
+  /* 바닥 판의 한 조각 (세계 좌표계로 변환된 g 위에 그린다)
+     box 는 세계 좌표 테두리 — 이 밖의 것은 세지도 그리지도 않는다. */
+  function paintGroundPlane(g, sc, off, box) {
+    var bx0 = box ? box[0] : -1e9, by0 = box ? box[1] : -1e9;
+    var bx1 = box ? box[2] : 1e9, by1 = box ? box[3] : 1e9;
+    function hit(x0, y0, x1, y1) {
+      return !(x1 < bx0 || x0 > bx1 || y1 < by0 || y0 > by1);
+    }
     /* 바닥 천: 이음매 없는 천 조각을 바둑판처럼 깐다 */
     if (sc.g1 && sc.g1.__ok && !window.ISO_NOGROUND) {
       var T = TILE, i0, j0, pad = 26;
       var c0 = -Math.ceil(pad / T), r0 = -Math.ceil(pad / T);
       var nc = Math.ceil((sc.W + pad * 2) / T) + 1, nr = Math.ceil((sc.H + pad * 2) / T) + 1;
       var y0 = sc.mode === 'journey' ? -off : 0;
-      for (j0 = 0; j0 < nr; j0++) {
-        for (i0 = 0; i0 < nc; i0++) tileDraw(g, sc.g1, (c0 + i0) * T, (r0 + j0) * T + y0, T, c0 + i0, r0 + j0);
+      /* box 가 있으면 그 테두리에 걸치는 타일만 깐다 */
+      var cEnd = c0 + nc - 1, rEnd = r0 + nr - 1;
+      if (box) {
+        c0 = Math.max(c0, Math.floor((bx0 - pad) / T));
+        cEnd = Math.min(cEnd, Math.ceil((bx1 + pad) / T));
+        r0 = Math.max(r0, Math.floor((by0 - pad + y0) / T));
+        rEnd = Math.min(rEnd, Math.ceil((by1 + pad + y0) / T));
+      }
+      for (j0 = r0; j0 <= rEnd; j0++) {
+        for (i0 = c0; i0 <= cEnd; i0++) tileDraw(g, sc.g1, i0 * T, j0 * T + y0, T, i0, j0);
       }
       if (sc.mode === 'journey') {
-        for (i0 = 0; i0 < nc; i0++) tileDraw(g, sc.g1, (c0 + i0) * T, (r0 + nr) * T + y0, T, c0 + i0, r0 + nr);
+        for (i0 = c0; i0 <= cEnd; i0++) tileDraw(g, sc.g1, i0 * T, (rEnd + 1) * T + y0, T, i0, rEnd + 1);
       }
       if (false) {
         var T2 = TILE2, c2 = -Math.ceil(26 / T2), r2 = -Math.ceil(26 / T2);
@@ -631,7 +752,9 @@
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       }
     } else {
-      g.globalAlpha = 1; g.fillStyle = sc.base; g.fillRect(0, 0, sc.W, sc.H);
+      g.globalAlpha = 1; g.fillStyle = sc.base;
+      if (box) g.fillRect(Math.max(0, bx0), Math.max(0, by0), Math.min(sc.W, bx1) - Math.max(0, bx0) + 1, Math.min(sc.H, by1) - Math.max(0, by0) + 1);
+      else g.fillRect(0, 0, sc.W, sc.H);
     }
     g.globalAlpha = 1;
     /* 바닥 얼룩 */
@@ -639,8 +762,9 @@
     g.globalCompositeOperation = 'soft-light';
     for (var i = 0; i < 34; i++) {
       var bx = R() * sc.W, by = R() * sc.H, br = 1.2 + R() * 2.6;
-      var gg = g.createRadialGradient(bx, by, 0, bx, by, br);
       var dark = R() < 0.5;
+      if (!hit(bx - br, by - br, bx + br, by + br)) continue;
+      var gg = g.createRadialGradient(bx, by, 0, bx, by, br);
       gg.addColorStop(0, dark ? 'rgba(40,34,22,.16)' : 'rgba(214,200,160,.09)');
       gg.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = gg;
@@ -650,6 +774,17 @@
 
     /* 길 */
     if (sc.road && sc.road.length > 1 && !sc.mine) {
+      var rb = sc.__roadBox;
+      if (!rb) {
+        var rx0 = 1e9, ry0 = 1e9, rx1 = -1e9, ry1 = -1e9;
+        for (var rq0 = 0; rq0 < sc.road.length; rq0++) {
+          var rq1 = sc.road[rq0];
+          if (rq1.x < rx0) rx0 = rq1.x; if (rq1.x > rx1) rx1 = rq1.x;
+          if (rq1.y < ry0) ry0 = rq1.y; if (rq1.y > ry1) ry1 = rq1.y;
+        }
+        rb = sc.__roadBox = [rx0 - 4, ry0 - 4, rx1 + 4, ry1 + 4];
+      }
+      if (hit(rb[0], rb[1], rb[2], rb[3])) {
       g.lineCap = 'round'; g.lineJoin = 'round';
       var passes = sc.mode === 'journey' ? [0, sc.H] : [0];
       for (var pz = 0; pz < passes.length; pz++) {
@@ -664,12 +799,14 @@
         g.stroke(); g.setLineDash([]);
         g.restore();
       }
+      }
     }
 
     /* 물 */
     if (sc.water && sc.water.length) {
       for (var wi = 0; wi < sc.water.length; wi++) {
         var wa = sc.water[wi];
+        if (box && !hit(wa.x - wa.r, wa.y - wa.r, wa.x + wa.r, wa.y + wa.r)) continue;
         var gp = g.createRadialGradient(wa.x, wa.y, 0, wa.x, wa.y, wa.r);
         gp.addColorStop(0, 'rgba(46,72,74,.86)');
         gp.addColorStop(0.72, 'rgba(38,58,60,.72)');
@@ -695,6 +832,7 @@
       var gb = hexRgb(sc.base || '#6d7448');
       for (var ci = 0; ci < sc.pave.length; ci++) {
         var pv = sc.pave[ci];
+        if (box && !hit(pv.x - 3, pv.y - 3, pv.x + pv.w + 3, pv.y + pv.h + 3)) continue;
         var pim = img(paveTex(pv.kind));
         g.save();
         g.beginPath(); g.rect(pv.x, pv.y, pv.w, pv.h); g.clip();
@@ -760,6 +898,7 @@
     /* 잔돌·풀포기 */
     for (var di = 0; di < sc.decals.length; di++) {
       var dc = sc.decals[di];
+      if (box && !hit(dc.x - dc.r - .2, dc.y - dc.r - .2, dc.x + dc.r + .2, dc.y + dc.r + .2)) continue;
       g.fillStyle = dc.t === 'flower' ? 'rgba(206,186,132,' + dc.a + ')' : 'rgba(20,16,10,' + dc.a + ')';
       if (dc.t === 'grass') {
         g.strokeStyle = 'rgba(28,32,18,' + dc.a + ')'; g.lineWidth = 0.05;
@@ -780,7 +919,7 @@
       }
     }
     /* 오솔길·산길: 들판 바닥과 같은 변환 위에 깔아 둔다 */
-    if (sc.paintGround) { try { sc.paintGround(g, sc); } catch (e) { } }
+    if (sc.paintGround) { try { sc.paintGround(g, sc, box); } catch (e) { } }
   }
 
   /* 발자국: 발이 땅에 닿은 자리에 남아 서서히 옅어진다 (매 프레임 달라진다) */
@@ -803,28 +942,25 @@
     var s = scaleOf(sc), shx = 0, shy = 0;
     if (sc.shake > 0) { shx = (Math.random() - 0.5) * sc.shake * 9; shy = (Math.random() - 0.5) * sc.shake * 9; }
 
-    /* 땅: 비스듬한 평면 — v48: 구워 둔 판을 옮겨 붙인다 */
+    /* 땅: 비스듬한 평면 — v49: 화면에 걸치는 구역만 그린다 */
     var ox = w / 2 + (sc.cam.y - sc.cam.x) * AX * s + shx;
     var oy = h * sc.anchor + (sc.cam.x + sc.cam.y) * AY * s + shy;
     /* 천 조각은 변환 없는 상태에서 만든다 */
     if (sc.g1 && sc.g1.__ok && !sc.pat2) sc.pat2 = g.createPattern(sc.g1, 'repeat');
     if (sc.g2 && sc.g2.__ok && !sc.pat3) sc.pat3 = g.createPattern(sc.g2, 'repeat');
     if (sc.g1 && sc.g1.__ok && !sc.pat) sc.pat = sc.pat2;
-    var plane = (sc.mode === 'journey') ? null : groundLayer(sc, s);
-    if (plane) {
-      /* 구운 판: 세계 (0,0)이 화면 어디에 놓이는지만 맞춰 옮겨 붙인다 */
-      try { g.imageSmoothingEnabled = true; } catch (e) { }
-      g.drawImage(plane.cv, ox - plane.cx0, oy - plane.cy0, plane.w, plane.h);
+    if (sc.mode === 'journey') {
+      g.save();
+      g.setTransform(dpr * AX * s, dpr * -AY * s, dpr * -AX * s, dpr * -AY * s, dpr * ox, dpr * oy);
+      var off = sc.scroll % sc.H;
+      paintGroundPlane(g, sc, off);
+      drawFootprints(g, sc);
+      g.restore();
+    } else {
+      drawGround(sc, g, s, ox, oy, dpr);
       g.save();
       g.setTransform(dpr * AX * s, dpr * -AY * s, dpr * -AX * s, dpr * -AY * s, dpr * ox, dpr * oy);
       try { drawFootprints(g, sc); } catch (e) { }
-      g.restore();
-    } else {
-      g.save();
-      g.setTransform(dpr * AX * s, dpr * -AY * s, dpr * -AX * s, dpr * -AY * s, dpr * ox, dpr * oy);
-      var off = sc.mode === 'journey' ? (sc.scroll % sc.H) : 0;
-      paintGroundPlane(g, sc, off);
-      drawFootprints(g, sc);
       g.restore();
     }
 
@@ -2465,7 +2601,11 @@
   /* 곁지도: 들판 화면과 같은 방향(비스듬히 내려다보는 각)으로 그린다.
      화면에서 11시로 걸어가면 지도에서도 11시로 움직이고 화살표도 같은
      쪽을 가리킨다. 위가 '앞으로 걷는 쪽(북)'이다. */
-  function miniMapDraw(sc, m, W, H, big) {
+  /* v49: 곁지도의 바탕(땅·물·길·건물·표식)은 판이 바뀔 때만 한 번 그리고,
+     매 프레임은 그 위에 움직이는 것(짐승·사람·내 화살)만 얹는다.
+     part: 'static' 바탕만 · 'dyn' 움직이는 것만 · 없으면 전부 */
+  function miniMapDraw(sc, m, W, H, big, part) {
+    var canS = part !== 'dyn', canD = part !== 'static';
     var pad = big ? 26 : 6;
     var span = Math.max(2, (sc.W || 1) + (sc.H || 1));
     var k = Math.min((W - pad * 2) / (span * AX), (H - pad * 2) / (span * AY));
@@ -2492,17 +2632,20 @@
       pathOf(pts); m.fillStyle = col; m.fill();
       if (ring) { m.strokeStyle = ring; m.lineWidth = big ? 1.6 : 1; m.stroke(); }
     }
-    m.clearRect(0, 0, W, H);
+    if (canS) m.clearRect(0, 0, W, H);
     m.save();
     /* 바탕 판 */
+    if (canS) {
     m.fillStyle = 'rgba(18,14,10,.90)';
     roundRect(m, 1.5, 1.5, W - 3, H - 3, big ? 12 : 9); m.fill();
     m.strokeStyle = 'rgba(201,162,39,.62)'; m.lineWidth = big ? 2.4 : 1.6;
     roundRect(m, 1.5, 1.5, W - 3, H - 3, big ? 12 : 9); m.stroke();
+    }
 
     m.save();
     m.beginPath(); roundRect(m, 2.5, 2.5, W - 5, H - 5, big ? 12 : 9); m.clip();
 
+    if (canS) {
     /* 들판 바닥: 비스듬한 마름모 */
     var gcol = MINI_TINT[sc.texName] || '#6b7444';
     pathOf(rectPts(0, 0, sc.W, sc.H));
@@ -2606,6 +2749,8 @@
         m.fillText(mk.label, mxp, myp + 12);
       }
     }
+    }
+    if (!canD) { m.restore(); m.restore(); return; }
     /* 거둘 것·짐승·사람 */
     for (var ii = 0; ii < sc.items.length; ii++) {
       var it = sc.items[ii];
@@ -2659,6 +2804,7 @@
     m.beginPath(); m.arc(pxp, pyp, (big ? 16 : 8.5) + Math.sin(sc.t * 2) * 1.4, 0, 6.2832); m.stroke();
     m.restore();
 
+    if (!canS) { m.restore(); return; }
     /* 북: 화면에서 앞으로 걷는 쪽 */
     var topx = PX(sc.W, sc.H), topy = PY(sc.W, sc.H);
     m.save();
@@ -2670,10 +2816,41 @@
     m.restore();
   }
 
+  /* 바탕의 서명 — 이것이 달라지면 곁지도 바탕을 다시 굽는다 */
+  function miniSig(sc, W, H) {
+    var mk = '', i;
+    for (i = 0; i < (sc.marks || []).length && i < 24; i++) {
+      var k = sc.marks[i];
+      mk += (k.t || '') + (Math.round(k.x * 10) / 10) + ',' + (Math.round(k.y * 10) / 10) + ';';
+    }
+    var bl = 0;
+    for (i = 0; i < (sc.actors || []).length; i++) if (sc.actors[i].build) bl++;
+    return [sc.seed, sc.W, sc.H, sc.mode, sc.texName, (sc.g1 && sc.g1.src) || '',
+      (sc.water || []).length, (sc.pave || []).length, (sc.road || []).length,
+      bl, (sc.exits || []).length, sc.darkGround ? 1 : 0, sc.backdrop || '',
+      (sc.mine && sc.rocks) ? sc.rocks.length : 0, mk, W, H].join('|');
+  }
+  function miniStatic(sc, W, H) {
+    var sig = miniSig(sc, W, H);
+    var c = sc.__mstat;
+    if (c && c.sig === sig) return c;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    try { g.setTransform(1, 0, 0, 1, 0, 0); miniMapDraw(sc, g, W, H, false, 'static'); } catch (e) { }
+    c = sc.__mstat = { cv: cv, sig: sig };
+    sc.__mstatBakes = (sc.__mstatBakes || 0) + 1;
+    return c;
+  }
   function drawMini(sc) {
     var m = sc.mctx, W = sc.mini.width, H = sc.mini.height;
     m.setTransform(1, 0, 0, 1, 0, 0);
-    miniMapDraw(sc, m, W, H, false);
+    var t0 = nowMs();
+    var st = miniStatic(sc, W, H);
+    m.clearRect(0, 0, W, H);
+    if (st) { try { m.drawImage(st.cv, 0, 0); } catch (e) { } }
+    miniMapDraw(sc, m, W, H, false, 'dyn');
+    sc.__miniMs = (sc.__miniMs || 0) * .85 + (nowMs() - t0) * .15;
   }
   /* 누르면 크게 편다 */
   function openMini() {
@@ -2863,7 +3040,26 @@
     setMarks: function (list) { if (S) S.marks = list || []; },
     addMark: function (m) { if (S && m) S.marks.push(m); },
     openMini: function () { openMini(); },
-    groundAt: function (terr) { if (S) { S.g1 = groundTex(terr); S.texName = TEXALIAS[terr] || terr; S.pat = null; S.__gcv = null; S.base = DAYBASE[S.texName] || '#6a5c46'; } },
+    groundAt: function (terr) { if (S) { S.g1 = groundTex(terr); S.texName = TEXALIAS[terr] || terr; S.pat = null; S.__gcv = null; S.__gch = null; S.base = DAYBASE[S.texName] || '#6a5c46'; } },
+    /* v49: 곁지도 바탕 캐시의 상태 (검사·성능 확인용) */
+    miniStats: function () {
+      if (!S) return null;
+      return { ms: Math.round((S.__miniMs || 0) * 100) / 100, bakes: S.__mstatBakes || 0, baked: !!S.__mstat };
+    },
+    /* v49: 바닥 구역 캐시의 상태 (검사·성능 확인용) */
+    groundStats: function () {
+      if (!S) return null;
+      var st = S.__gch;
+      if (!st) return { tiles: 0, px: 0, painted: 0, ms: 0, w: S.W, h: S.H, dpr: S.dpr || 1 };
+      var n = 0, k;
+      for (k in st.map) n++;
+      return {
+        tiles: n, px: st.px, painted: st.painted, live: st.live || 0,
+        ms: Math.round((st.ms || 0) * 100) / 100, last: st.last || 0,
+        tw: st.tw, w: S.W, h: S.H, dpr: S.dpr || 1,
+        kb: Math.round(st.px * 4 / 1024)
+      };
+    },
     setCart: function (c) { if (S) S.cart = c; },
     setWalk: function (on, pace) { if (S) { S.walk = !!on; if (pace) S.walkPace = pace; } },
     setScroll: function (v) { if (S) S.scroll = v; },
