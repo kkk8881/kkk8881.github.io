@@ -3804,3 +3804,62 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 @media (prefers-reduced-motion: reduce){
   .btl2.v44shk.sm,.btl2.v44shk.mid,.btl2.v44shk.big,#screen.v44view{animation:none}
 }
+
+/* ── v45: 한 줄기 순환 · 처음 삼십 분 · 지역 경계 · 명품 갑옷 ─────── */
+
+/* 화면 위에 얹히는 순환의 띠 */
+.v45loopwrap{padding:8px 10px 0}
+.v45loop{border:1px solid #43301f;border-radius:12px;background:linear-gradient(180deg,#221a12,#171009);
+  padding:7px 9px 6px;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.v45chain{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow:hidden}
+.v45chain b.v45h{font-size:10px;color:#a89579;font-weight:600;margin-right:3px;flex:0 0 auto;letter-spacing:-.02em}
+.v45chain i{font-style:normal;font-size:10.5px;line-height:1.6;padding:0 6px;border-radius:8px;
+  border:1px solid #3a2c1d;background:#1a130d;color:#8a7a63;white-space:nowrap}
+.v45chain i.done{color:#a8c79a;border-color:#3f5236;background:#161d13}
+.v45chain i.now{color:#f7e2b8;border-color:#8a6a33;background:linear-gradient(180deg,#3a2a14,#241a0e)}
+.v45chain s{text-decoration:none;color:#5a4a34;font-size:10px;flex:0 0 auto}
+.v45next{margin-top:6px;display:flex;align-items:baseline;gap:6px}
+.v45next > s{text-decoration:none;font-size:10px;color:#c9a86a;border:1px solid #5a4527;border-radius:7px;padding:0 5px;flex:0 0 auto}
+.v45next > span{font-size:11.5px;color:#d8c5a4;line-height:1.5;flex:1 1 auto}
+.v45act{display:flex;justify-content:flex-end;margin-top:2px}
+.v45act .btn{padding:4px 12px;font-size:11.5px}
+
+/* 생활의 길 — 만든 것이 어디로 가는가 */
+.v45bridge{margin:8px 10px 2px;border:1px solid #43301f;border-radius:12px;
+  background:linear-gradient(180deg,#1c150e,#150f09);padding:8px 10px 6px}
+.v45bh{font-size:11px;color:#c9a86a;margin-bottom:4px}
+.v45brow{display:grid;grid-template-columns:52px 1fr;gap:0 8px;padding:4px 0;border-top:1px solid #2a2117}
+.v45brow:first-of-type{border-top:0}
+.v45brow b{font-size:11.5px;color:#f0d9ae;font-weight:700}
+.v45brow i{font-style:normal;font-size:11px;color:#bda98a}
+.v45brow s{grid-column:2;text-decoration:none;font-size:10.5px;color:#8e7d66;line-height:1.45}
+
+/* 지역 경계의 위험 */
+.v45risk{display:flex;gap:6px;align-items:baseline;margin:8px 10px 0;padding:6px 9px;border-radius:10px;font-size:11.5px;line-height:1.5}
+.v45risk b{font-size:10.5px;padding:0 6px;border-radius:7px;flex:0 0 auto}
+.v45risk span{flex:1 1 auto;color:inherit}
+.v45risk.watch{border:1px dashed #56472e;background:rgba(40,30,18,.62);color:#c9b48e}
+.v45risk.watch b{background:#3a2d1a;color:#e2cfa6}
+.v45risk.danger{border:1px solid #6e3a22;background:rgba(52,24,14,.78);color:#f0c3a8}
+.v45risk.danger b{background:#5c2a16;color:#ffd9c4}
+.v45risk.dead{border:1px solid #94331c;background:rgba(66,18,10,.86);color:#ffd0c0}
+.v45risk.dead b{background:#7a2412;color:#ffe0d4}
+
+/* 싸움 결과 — 전리품이 어디로 가는가 */
+.v45lootb{margin:8px 0 2px;border:1px solid #43301f;border-radius:11px;background:rgba(24,18,12,.72);padding:7px 9px}
+.v45lbh{font-size:11px;color:#c9a86a;margin-bottom:3px}
+.v45lbrow{font-size:11px;color:#cdbda9;line-height:1.5}
+.v45lbrow.b{color:#b8a688;margin-top:3px}
+.v45lbrow.b b{color:#f0d9ae;font-weight:700}
+
+/* 접어 둔 것 펼치기 */
+.v45more{font-size:11.5px;color:#c9b48e;border-style:dashed}
+.v45morebox{padding:0 0 2px}
+
+/* 위험한 경계를 넘기 전 한 번 묻는다 */
+#modal .v45warn h3{margin-top:2px}
+#modal .v45warn.danger .sechead span{color:#f0b498}
+#modal .v45warn.dead .sechead span{color:#ff9f86}
+
+/* 처음 삼십 분 — 접힌 화면은 조금 더 조용하게 */
+#screen [data-v45cut]{display:none !important}

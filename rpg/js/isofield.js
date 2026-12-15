@@ -191,7 +191,10 @@
     if (!sc || !sc.cv) return;
     var r = sc.stage.getBoundingClientRect();
     var w = Math.max(120, Math.round(r.width)), h = Math.max(120, Math.round(r.height));
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    /* v45: 좁은 화면에서는 그림의 결을 조금 낮춰 그린다(2배 → 1.6배).
+       눈에 띄는 차이는 거의 없고, 채우는 픽셀은 3분의 2로 줄어든다. */
+    var cap = (w <= 430 && (window.devicePixelRatio || 1) > 2) ? 1.6 : 2;
+    var dpr = Math.min(cap, window.devicePixelRatio || 1);
     sc.w = w; sc.h = h; sc.dpr = dpr;
     sc.cv.width = Math.round(w * dpr); sc.cv.height = Math.round(h * dpr);
     sc.cv.style.width = w + 'px'; sc.cv.style.height = h + 'px';
