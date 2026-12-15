@@ -3663,3 +3663,7 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 .v41guide b{display:block;font-size:12px;color:#d8e4c0;margin-bottom:2px}
 
 .v41jobcard .tx b .mine{font-style:normal;font-size:9px;color:#0f0b07;background:#d8b062;border-radius:3px;padding:0 4px;margin-left:3px;vertical-align:1px}
+
+/* 화면 아래 떠 있는 「지도 크게」 단추에 가리지 않게 자리를 비워 둔다 */
+.v41page{padding-bottom:76px}
+.v41foot{padding-bottom:62px}

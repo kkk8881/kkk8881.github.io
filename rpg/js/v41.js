@@ -144,7 +144,7 @@
       '<div class="v41head">' + V41.rankBox(job) + V41.handRow() + '</div>' +
       '<div class="small v41now">' + es(V41.jobInfo(job).line) + ' · ' + G.day + '일째 ' + es(G.season) + ' · ' + es(G.weather) + ' · 명성 ' + num(s.rep) + '</div>' +
       V41.tabs(job, tabs, tab) + '<div class="v41body">' + body + '</div>' +
-      '<div class="row between mt10"><button class="btn ghost" onclick="A(\'v41Open\',\'' + job + '\')">처음으로</button>' +
+      '<div class="row between mt10 v41foot"><button class="btn ghost" onclick="A(\'v41Open\',\'' + job + '\')">처음으로</button>' +
       '<button class="btn ghost" onclick="closeModal();go(\'livingpath\')">길로 나간다</button></div>';
     modal(html);
   };
@@ -162,7 +162,7 @@
     V41.titles();
     var jobs = V41D.JOBS;
     var m = s.farm.market;
-    var h = '<div class="pad"><div class="actline">생활의 길</div>' +
+    var h = '<div class="pad v41page"><div class="actline">생활의 길</div>' +
       '<h2 style="font-size:22px;color:var(--gold3);margin-top:2px">손으로 대륙을 움직인다</h2>' +
       '<div class="small">농부·어부·요리사·광부·대장장이·상인은 저마다의 계단을 오른다. 하루 일손 여섯으로 밭을 돌보고, 물때를 읽고, 불을 다스린다.</div>' +
       '<div class="card v41top"><div class="row between"><span class="v41repline">생활 명성 <b>' + num(s.rep) + '</b></span>' + V41.handRow() + '</div>' +
@@ -178,11 +178,11 @@
           '<span class="v41bar sm"><i style="width:' + Math.round(r.frac * 100) + '%"></i></span></span>' +
           '<span class="go">' + es(j.where) + '</span></button>';
       }).join('') + '</div>' +
-      '<button class="btn ghost wide mt6" onclick="A(\'v41Sleep\')">잠자리에 든다 (하루를 보낸다)</button>' +
       '<div class="sechead"><span>오늘의 기록</span></div>' +
       '<div class="card"><div class="v41log">' + (s.log.length ? s.log.slice(-6).reverse().map(function (x) {
         return '<div><i>' + x.d + '일</i> ' + es(x.t) + '</div>';
       }).join('') : '<div class="small">아직 아무 일도 없다. 손을 대면 기록이 쌓인다.</div>') + '</div></div>' +
+      '<button class="btn ghost wide mt6" onclick="A(\'v41Sleep\')">잠자리에 든다 (하루를 보낸다)</button>' +
       '<button class="btn ghost wide mt6" onclick="go(\'hub\')">기록으로</button></div>';
     sc.innerHTML = h;
   };
