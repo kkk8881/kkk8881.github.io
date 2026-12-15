@@ -3965,3 +3965,62 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 /* 영지 창의 병력 줄에 붙는 상한 여유 */
 .v46rmain em.v47cap{margin-top:2px;font-style:normal;font-size:10px;color:#c9a86a;line-height:1.45}
 .v46row.ready .v46rmain em.v47cap{color:#d8c08a}
+
+/* ── v48: 병력 상한이 찼을 때 남는 재료 · 결 이름 · 띠 간결화 ───────── */
+
+/* ══ 1. 상단 띠 — 길라잡이를 하는 동안은 한결 조용하게 ═══════════
+   「지금 할 일」과 「다음 한 걸음」이 한 카드에 겹쳐 빽빽하던 것을,
+   테두리와 여백을 걷어 두 줄로 나누고 줄 사이를 띄운다. */
+.v45loop.v48calm{padding:9px 11px 8px;border-radius:13px}
+.v45loop.v48calm .v45guide{
+  border:0;background:transparent;border-radius:0;padding:0 0 1px;margin:0;
+  display:flex;align-items:baseline;gap:6px;width:100%;box-sizing:border-box;
+  font-size:11px;line-height:1.5;color:#d8c5a4;text-align:left;cursor:pointer;
+}
+.v45loop.v48calm .v45guide i{font-style:normal;color:#c9a05e;flex:0 0 auto;font-size:10px}
+.v45loop.v48calm .v45guide b{font-weight:600;color:#f7e6c4;flex:1 1 auto;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v45loop.v48calm .v45guide s{text-decoration:none;color:#a89579;flex:0 0 auto;font-size:10px}
+.v45loop.v48calm .v45chain{margin-top:5px}
+.v45loop.v48calm .v45chain i{font-size:10px;padding:0 5px;opacity:.92}
+.v45loop.v48calm .v45next{margin-top:7px;padding-top:7px;border-top:1px solid #2e2317;
+  align-items:flex-start;gap:6px}
+.v45loop.v48calm .v45next > s{margin-top:1px}
+.v45loop.v48calm .v45next > span{font-size:11px;line-height:1.6;color:#cfbc9b;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.v45loop.v48calm .v45act{margin-top:5px}
+.v45loop.v48calm .v45act .btn{padding:3px 11px;font-size:11px}
+
+/* ══ 2. 영지 창 — 병력이 상한에 찼을 때 남는 재료를 돌리는 자리 ══ */
+.v48over{margin-top:8px;padding:8px 9px 7px;border:1px dashed #4a3a24;border-radius:10px;
+  background:rgba(26,19,13,.55)}
+.v48oh{display:flex;align-items:baseline;gap:7px;margin-bottom:5px}
+.v48oh b{font-size:11.5px;color:#f0d9ae;font-weight:700}
+.v48oh span{font-size:10px;color:#9c8a72}
+.v48orow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;
+  padding:5px 0;border-top:1px solid #2a2117}
+.v48orow:first-of-type{border-top:0}
+.v48omain{min-width:0}
+.v48omain b{display:block;font-size:11.5px;color:#efd7ac;font-weight:700}
+.v48omain b i{font-style:normal;font-size:9.5px;color:#9c8a72;margin-left:4px;font-weight:600}
+.v48omain s{display:block;text-decoration:none;font-size:10.5px;color:#bda98a;line-height:1.5;
+  margin-top:1px;word-break:keep-all}
+.v48orow.ready .v48omain s{color:#d8c08a}
+
+/* 병력 줄에 붙는 군량 안내 */
+.v46rmain em.v48food{margin-top:2px;font-style:normal;font-size:10px;color:#b9c79a;line-height:1.45}
+
+/* ══ 3. 병력 확인 창 — 막다른 길에서 내미는 두 갈래 ══════════════ */
+#modal .v48odlg{margin-top:8px;padding:8px 9px 6px;border:1px dashed #4a3a24;border-radius:10px;background:#170f09}
+#modal .v48odlg .v48oh{margin-bottom:4px}
+#modal .v48oalt{display:block;width:100%;text-align:left;margin:4px 0;padding:7px 9px;
+  border:1px solid #3d2e1d;border-radius:9px;background:#1d150e;color:#e2cfa6;
+  font-family:inherit;cursor:pointer}
+#modal .v48oalt.ready{border-color:#6b5124;background:linear-gradient(180deg,#2a1f11,#1c1409)}
+#modal .v48oalt b{display:block;font-size:11.5px;color:#f3ddb4;font-weight:700}
+#modal .v48oalt s{display:block;text-decoration:none;font-size:10px;color:#b09d80;line-height:1.45;margin-top:1px}
+#modal .v48oalt:active{background:#2a2015}
+
+/* ══ 4. 확인 창의 결 이름이 길어질 때 ════════════════════════════ */
+#modal .v47trow b{white-space:nowrap}
+#modal .v46drow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

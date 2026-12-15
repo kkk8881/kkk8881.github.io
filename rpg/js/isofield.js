@@ -577,28 +577,38 @@
   }
 
   /* ── 그리기 ─────────────────────────────────── */
-  function draw(sc, dt) {
-    var g = sc.ctx, w = sc.w, h = sc.h, dpr = sc.dpr || 1;
-    if (g.reset) { try { g.reset(); } catch (e) { } }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
-    if (sc.gateAt) { drawLoading(sc); return; }
-    g.fillStyle = sc.backdrop || sc.base; g.fillRect(0, 0, w, h);
 
-    var s = scaleOf(sc), shx = 0, shy = 0;
-    if (sc.shake > 0) { shx = (Math.random() - 0.5) * sc.shake * 9; shy = (Math.random() - 0.5) * sc.shake * 9; }
+  /* ── v48: 바닥 판을 한 번 구워 두고 옮겨 붙인다 ────────────────
+     마을 그림에서 가장 무거운 것은 바닥이다 — 천 타일, 돌길 클립,
+     잔돌과 풀포기가 매 프레임 다시 그려져 390px에서 15ms를 먹었다.
+     이 판은 카메라가 움직여도 모양이 그대로라, 세계 전체를 화면 밖
+     천에 한 번 구워 두고 매 프레임 그 조각만 옮겨 붙인다.
+     발자국만 매 프레임 달라지므로 따로 그린다. */
+  var GLAYER_MAXPX = 8000000;      /* 구운 판이 차지해도 되는 픽셀 (약 30MB) */
+  function groundLayer(sc, s) {
+    var k1 = AX * s, k2 = AY * s, span = (sc.W + sc.H), pad = 26;
+    var wid = span * k1 + pad * 2, hei = span * k2 + pad * 2;
+    var cs = sc.dpr || 1;                   /* 화면과 같은 결로 굽는다 (흐려지지 않게) */
+    var cw = Math.max(8, Math.ceil(wid * cs)), ch = Math.max(8, Math.ceil(hei * cs));
+    /* 너무 큰 들판은 굽지 않고 예전처럼 그린다 — 결을 낮춰 굽느니 그때그때 그린다 */
+    if (cw * ch > GLAYER_MAXPX) return null;
+    var key = [sc.seed, sc.mode, sc.region, sc.W, sc.H, sc.darkGround ? 1 : 0, sc.backdrop || '',
+      (sc.pave || []).length, (sc.trails || []).length, (sc.water || []).length,
+      (sc.g1 && sc.g1.src) || '', cw, ch].join('|');
+    var c = sc.__gcv;
+    if (c && c.key === key) return c;
+    var cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    var gg = cv.getContext('2d');
+    var cx0 = pad + sc.H * k1, cy0 = pad + span * k2;      /* 세계 (0,0)이 놓이는 자리 */
+    try { gg.setTransform(k1 * cs, -k2 * cs, -k1 * cs, -k2 * cs, cx0 * cs, cy0 * cs); } catch (e) { }
+    try { paintGroundPlane(gg, sc, 0); } catch (e) { try { console && console.error && console.error(e); } catch (e2) { } }
+    c = sc.__gcv = { cv: cv, key: key, cx0: cx0, cy0: cy0, w: cw / cs, h: ch / cs };
+    return c;
+  }
 
-    /* 땅: 비스듬한 평면 */
-    var ox = w / 2 + (sc.cam.y - sc.cam.x) * AX * s + shx;
-    var oy = h * sc.anchor + (sc.cam.x + sc.cam.y) * AY * s + shy;
-    var M = [AX * s, -AY * s, -AX * s, -AY * s, ox, oy];
-    /* 천 조각은 변환 없는 상태에서 만든다 */
-    if (sc.g1 && sc.g1.__ok && !sc.pat2) sc.pat2 = g.createPattern(sc.g1, 'repeat');
-    if (sc.g2 && sc.g2.__ok && !sc.pat3) sc.pat3 = g.createPattern(sc.g2, 'repeat');
-    if (sc.g1 && sc.g1.__ok && !sc.pat) sc.pat = sc.pat2;
-    g.save();
-    g.setTransform(dpr * M[0], dpr * M[1], dpr * M[2], dpr * M[3], dpr * M[4], dpr * M[5]);
-    var off = sc.mode === 'journey' ? (sc.scroll % sc.H) : 0;
+  /* 바닥 판 한 장 (세계 좌표계로 변환된 g 위에 그린다) */
+  function paintGroundPlane(g, sc, off) {
     /* 바닥 천: 이음매 없는 천 조각을 바둑판처럼 깐다 */
     if (sc.g1 && sc.g1.__ok && !window.ISO_NOGROUND) {
       var T = TILE, i0, j0, pad = 26;
@@ -747,13 +757,6 @@
       }
     }
 
-    /* 발자국 */
-    for (var fi = 0; fi < sc.foot.length; fi++) {
-      var ft = sc.foot[fi];
-      g.fillStyle = 'rgba(38,30,20,' + (0.22 * ft.life) + ')';
-      g.beginPath(); g.ellipse(ft.x, ft.y, 0.13, 0.24, 0, 0, 6.2832); g.fill();
-    }
-
     /* 잔돌·풀포기 */
     for (var di = 0; di < sc.decals.length; di++) {
       var dc = sc.decals[di];
@@ -778,7 +781,52 @@
     }
     /* 오솔길·산길: 들판 바닥과 같은 변환 위에 깔아 둔다 */
     if (sc.paintGround) { try { sc.paintGround(g, sc); } catch (e) { } }
-    g.restore();
+  }
+
+  /* 발자국: 발이 땅에 닿은 자리에 남아 서서히 옅어진다 (매 프레임 달라진다) */
+  function drawFootprints(g, sc) {
+      for (var fi = 0; fi < sc.foot.length; fi++) {
+        var ft = sc.foot[fi];
+        g.fillStyle = 'rgba(38,30,20,' + (0.22 * ft.life) + ')';
+        g.beginPath(); g.ellipse(ft.x, ft.y, 0.13, 0.24, 0, 0, 6.2832); g.fill();
+      }
+  }
+
+  function draw(sc, dt) {
+    var g = sc.ctx, w = sc.w, h = sc.h, dpr = sc.dpr || 1;
+    if (g.reset) { try { g.reset(); } catch (e) { } }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    if (sc.gateAt) { drawLoading(sc); return; }
+    g.fillStyle = sc.backdrop || sc.base; g.fillRect(0, 0, w, h);
+
+    var s = scaleOf(sc), shx = 0, shy = 0;
+    if (sc.shake > 0) { shx = (Math.random() - 0.5) * sc.shake * 9; shy = (Math.random() - 0.5) * sc.shake * 9; }
+
+    /* 땅: 비스듬한 평면 — v48: 구워 둔 판을 옮겨 붙인다 */
+    var ox = w / 2 + (sc.cam.y - sc.cam.x) * AX * s + shx;
+    var oy = h * sc.anchor + (sc.cam.x + sc.cam.y) * AY * s + shy;
+    /* 천 조각은 변환 없는 상태에서 만든다 */
+    if (sc.g1 && sc.g1.__ok && !sc.pat2) sc.pat2 = g.createPattern(sc.g1, 'repeat');
+    if (sc.g2 && sc.g2.__ok && !sc.pat3) sc.pat3 = g.createPattern(sc.g2, 'repeat');
+    if (sc.g1 && sc.g1.__ok && !sc.pat) sc.pat = sc.pat2;
+    var plane = (sc.mode === 'journey') ? null : groundLayer(sc, s);
+    if (plane) {
+      /* 구운 판: 세계 (0,0)이 화면 어디에 놓이는지만 맞춰 옮겨 붙인다 */
+      try { g.imageSmoothingEnabled = true; } catch (e) { }
+      g.drawImage(plane.cv, ox - plane.cx0, oy - plane.cy0, plane.w, plane.h);
+      g.save();
+      g.setTransform(dpr * AX * s, dpr * -AY * s, dpr * -AX * s, dpr * -AY * s, dpr * ox, dpr * oy);
+      try { drawFootprints(g, sc); } catch (e) { }
+      g.restore();
+    } else {
+      g.save();
+      g.setTransform(dpr * AX * s, dpr * -AY * s, dpr * -AX * s, dpr * -AY * s, dpr * ox, dpr * oy);
+      var off = sc.mode === 'journey' ? (sc.scroll % sc.H) : 0;
+      paintGroundPlane(g, sc, off);
+      drawFootprints(g, sc);
+      g.restore();
+    }
 
     /* ── 땅 위에 세울 것들: 깊이 순서 ── */
     var list = [];
@@ -995,9 +1043,7 @@
     var hpx = pxOf(sc, 1.82) * f * (sc.heroScale || 1);
     var bob = p.moving ? Math.abs(Math.sin(p.phase)) * 2.1 : Math.sin(sc.t * 1.6) * 0.5;
     shadow(g, pos.x, pos.y, 13 * f, 0.46);
-    try { g.filter = 'drop-shadow(0 0 3px rgba(0,0,0,.85))'; } catch (e) { }
     fig(g, im, pos.x, pos.y - bob, hpx, p.dir, 1, p.moving ? Math.sin(p.phase) * 0.018 * p.dir : 0);
-    g.filter = 'none';
     /* 짐수레 */
     if (sc.cart && sc.cart.x != null) {
       var cp = toScreen(sc, sc.cart.x, sc.cart.y);
@@ -1015,9 +1061,7 @@
     var hpx = pxOf(sc, (m.h || 1.7)) * f;
     var bob = m.moving ? Math.abs(Math.sin(m.phase || 0)) * 1.8 : Math.sin(sc.t * 1.3 + m.x) * 0.4;
     shadow(g, pos.x, pos.y, hpx * 0.2, 0.4);
-    try { g.filter = 'drop-shadow(0 0 2px rgba(0,0,0,.7))'; } catch (e) { }
     fig(g, im, pos.x, pos.y - bob, hpx, m.dir || 1, 1, m.moving ? Math.sin(m.phase || 0) * 0.016 * (m.dir || 1) : 0);
-    g.filter = 'none';
   }
   function drawActor(sc, g, a) {
     var pos = toScreen(sc, a.x, a.__wy != null ? a.__wy : a.y);
@@ -1799,6 +1843,43 @@
       });
     }
   }
+  /* ── v48: 사람의 검은 테 — 캔버스 filter 대신 미리 구운 그림자 ──────
+     예전에는 사람마다 g.filter = drop-shadow(0 0 3px ...)를 걸었다. 이 필터는
+     브라우저가 그림 전체를 한 겹 따로 떠서 흐리게 번지게 만드는 일이라,
+     마을 화면에서 세 사람만으로 12ms를 먹었다(390px, 26 → 37fps).
+     이제 그림마다 검은 실루엣을 한 번만 구워 두고, 그것을 조금 키워
+     몸 뒤에 한 번 깔아 같은 '어두운 테'를 만든다. 그림은 그대로다. */
+  var SIL = {};
+  function silhouette(src, im) {
+    if (!im || !im.__ok) return null;
+    var c = SIL[src];
+    if (c && c.im === im) return c;
+    var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    if (!w || !h) return null;
+    var k = Math.min(1, 340 / Math.max(w, h));
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(4, Math.round(w * k)); cv.height = Math.max(4, Math.round(h * k));
+    var gg = cv.getContext('2d');
+    gg.drawImage(im, 0, 0, cv.width, cv.height);
+    gg.globalCompositeOperation = 'source-in';
+    gg.fillStyle = 'rgba(9,7,5,.95)';
+    gg.fillRect(0, 0, cv.width, cv.height);
+    if (SIL.__n > 24) SIL = {};
+    c = SIL[src] = { cv: cv, im: im, n: ++SIL.__n };
+    return c;
+  }
+  /* 그림 뒤에 어두운 테를 한 겹 깐다 (몸높이의 5%만큼 크게) */
+  function drawRim(g, im, src, sx, sy, wpx, hpx, flip, alpha) {
+    var sl = silhouette(src, im);
+    if (!sl || !wpx || !hpx) return;
+    var k = 1.055;
+    g.save();
+    g.globalAlpha = alpha == null ? .55 : alpha;
+    g.translate(sx, sy);
+    if (flip < 0) g.scale(-1, 1);
+    try { g.drawImage(sl.cv, -wpx * k / 2, -hpx * k, wpx * k, hpx * k); } catch (e) { }
+    g.restore();
+  }
   function drawLeader(sc, g, shx, shy) {
     var p = sc.party, pos = toScreen(sc, p.x, p.y);
     pos.x += shx || 0; pos.y += shy || 0;
@@ -1874,9 +1955,8 @@
     var im = him0;
     var hpx = pxOf(sc, 1.82) * f * (sc.heroScale || 1);
     shadow(g, pos.x, pos.y, 13 * f, p.moving ? 0.46 : 0.42);
-    try { g.filter = 'drop-shadow(0 0 3px rgba(0,0,0,.85))'; } catch (e) { }
+    try { drawRim(g, im, src, pos.x, pos.y, hpx * (im.naturalWidth / im.naturalHeight), hpx, p.dir, .55); } catch (e) { }
     fig30(g, im, src, pos.x, pos.y, hpx, p.dir, 1, { ph: ph, moving: p.moving, running: running, lean: p.__lean || 0, actP: p.__actP });
-    g.filter = 'none';
     /* 짐수레 */
     if (sc.cart && sc.cart.x != null) {
       var cp = toScreen(sc, sc.cart.x, sc.cart.y);
@@ -1893,9 +1973,8 @@
     if (!im || !im.__ok) return;
     var hpx = pxOf(sc, (m.h || 1.7)) * f;
     shadow(g, pos.x, pos.y, hpx * 0.2, 0.4);
-    try { g.filter = 'drop-shadow(0 0 2px rgba(0,0,0,.7))'; } catch (e) { }
+    try { drawRim(g, im, m.src, pos.x, pos.y, hpx * (im.naturalWidth / im.naturalHeight), hpx, m.dir || 1, .48); } catch (e) { }
     fig30(g, im, m.src, pos.x, pos.y, hpx, m.dir || 1, 1, { ph: m.phase || 0, moving: m.moving, running: m.running, lean: m.__lean || 0 });
-    g.filter = 'none';
   }
   /* ── 앞을 가리는 나무·건물은 옅게 (v28) ──────────────────
      나무나 건물이 캐릭터보다 앞쪽 깊이에 서서 머리·몸을 가리면, 그 그림만
@@ -2784,7 +2863,7 @@
     setMarks: function (list) { if (S) S.marks = list || []; },
     addMark: function (m) { if (S && m) S.marks.push(m); },
     openMini: function () { openMini(); },
-    groundAt: function (terr) { if (S) { S.g1 = groundTex(terr); S.texName = TEXALIAS[terr] || terr; S.pat = null; S.base = DAYBASE[S.texName] || '#6a5c46'; } },
+    groundAt: function (terr) { if (S) { S.g1 = groundTex(terr); S.texName = TEXALIAS[terr] || terr; S.pat = null; S.__gcv = null; S.base = DAYBASE[S.texName] || '#6a5c46'; } },
     setCart: function (c) { if (S) S.cart = c; },
     setWalk: function (on, pace) { if (S) { S.walk = !!on; if (pace) S.walkPace = pace; } },
     setScroll: function (v) { if (S) S.scroll = v; },
