@@ -405,10 +405,20 @@
   } catch (e) { }
 
   /* ══ 6. 화면이 다 선 뒤 ═════════════════════════════════════ */
+  /* 모자란 재료를 세는 때는 누를 것이 없다 — 띄의 단추를 조용한 결로 바꾼다 */
+  function softenBtn(sc) {
+    try {
+      var L = window.V45 && V45.loop ? V45.loop() : null;
+      if (!L || !L.lack) return;
+      var b = sc.querySelector('.v45loop .v45act .btn');
+      if (b) { b.classList.remove('gold'); b.classList.add('ghost'); }
+    } catch (e) { }
+  }
   V47.after = function () {
     var sc = document.getElementById('screen');
     if (!sc || !window.G || !G.name) return;
     try { oneGuide(); } catch (e) { }
+    try { softenBtn(sc); } catch (e) { }
     try { shapeFolds(sc); } catch (e) { }
     try { shapePanel(sc); } catch (e) { }
   };
