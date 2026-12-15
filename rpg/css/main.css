@@ -1861,7 +1861,7 @@ html.mapmode #screen{padding-bottom:86px!important}
 .mfstage.hit .mfpick{animation:mfswing .46s cubic-bezier(.3,.7,.3,1),mfpickin .46s steps(1,end)}
 @keyframes mfpickin{0%{opacity:1}92%{opacity:1}100%{opacity:0}}
 @keyframes mfswing{0%{transform:rotate(-8deg)}22%{transform:rotate(-38deg)}50%{transform:rotate(26deg)}78%{transform:rotate(10deg)}100%{transform:rotate(-8deg)}}
-.mfstage.hit{animation:mfshake .3s ease-out}
+/* v44: 채굴·벼림 무대는 흔들지 않는다 (전투 타격만 흔든다) */
 @keyframes mfshake{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}55%{transform:translate(2px,-1px)}80%{transform:translate(-1px,1px)}}
 
 .mfplate{position:absolute;left:16px;top:14px;z-index:9;padding:7px 15px 8px;border:1px solid rgba(140,114,74,.6);border-radius:9px;
@@ -3785,3 +3785,22 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   background:linear-gradient(180deg,#2d2310,#1b1409)}
 #modal .v44spec b{display:block;color:#ffdfa4;font-size:13px}
 #modal .v44spec s{display:block;text-decoration:none;font-size:11.5px;color:#c9b48e;margin-top:2px}
+
+/* 전투 타격의 흔들림 — 벼림·채굴·나무베기에는 쓰지 않는다 */
+.btl2.v44shk.sm{animation:v44shkS .26s ease-out}
+.btl2.v44shk.mid{animation:v44shkM .32s ease-out}
+.btl2.v44shk.big{animation:v44shkB .4s ease-out}
+@keyframes v44shkS{0%,100%{transform:translate(0,0)}35%{transform:translate(-1.5px,1px)}70%{transform:translate(1.5px,-1px)}}
+@keyframes v44shkM{0%,100%{transform:translate(0,0)}20%{transform:translate(-3px,2px)}45%{transform:translate(3px,-2px)}70%{transform:translate(-2px,1px)}}
+@keyframes v44shkB{0%,100%{transform:translate(0,0)}14%{transform:translate(-5px,3px)}32%{transform:translate(5px,-3px)}50%{transform:translate(-4px,-2px)}68%{transform:translate(4px,2px)}85%{transform:translate(-2px,1px)}}
+.btl2.v44vig::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:80;
+  background:radial-gradient(120% 70% at 50% 45%, rgba(180,40,24,0) 45%, rgba(180,40,24,.34) 100%);
+  animation:v44vig .32s ease-out both}
+@keyframes v44vig{0%{opacity:0}22%{opacity:1}100%{opacity:0}}
+
+/* 화면 넘김: 짧게 겹쳐 흐른다 */
+#screen.v44view{animation:v44in .26s ease-out both}
+@keyframes v44in{0%{opacity:.35;transform:translateY(5px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){
+  .btl2.v44shk.sm,.btl2.v44shk.mid,.btl2.v44shk.big,#screen.v44view{animation:none}
+}

@@ -630,7 +630,7 @@
         else a.morale = cl((a.morale == null ? 70 : a.morale) - 12, 0, 100);
       });
       f.morale = cl((f.morale == null ? 60 : f.morale) + 8, 0, 100);
-      try { if (window.sfx) sfx('block', { gain: .8 }); } catch (e) { }
+      try { if (window.sfx) sfx('roar', { gain: .8 }); } catch (e) { }
       try { toast('우두머리의 포효 · 아군의 사기가 흔들린다'); } catch (e) { }
       try { render(); } catch (e) { }
       return true;
@@ -640,6 +640,7 @@
       var raw = f.atk * (mv.m || 1.9) * (b.enraged ? 1.2 : 1) * (0.9 + Math.random() * .2) - pDef() * .45;
       var dmg = Math.max(1, Math.round(raw));
       hurtOne(dmg, target, '우두머리의 강타', .45);
+      try { if (window.V44 && V44.shake) V44.shake('big'); } catch (e) { }
       if (target.kind === 'ally' && target.a.hp > 0 && window.V33) V33.moraleAlly(target.a, -7);
       try { if (window.sfx) sfx('block', { gain: 1 }); } catch (e) { }
       try { render(); } catch (e) { }

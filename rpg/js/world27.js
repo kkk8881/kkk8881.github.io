@@ -1152,7 +1152,7 @@
         ISO.ring(ax, ay, { r0: .3, r1: 1.7, c: '#ffc46a', a: .75, life: .5, w: 2.8, fast: 11 });
         ISO.ring(ax, ay, { r0: .15, r1: 1.35, c: '#fff3d0', a: .75, life: .3, w: 2.2, fast: 14 });
         ISO.flash(ax, ay, 0.95, 1.05, '#ffd9a0', .34);
-        ISO.shake(.5);
+        /* v44: 망치질에 화면을 흔들면 눈이 피곤하다 — 불티와 소리만 남긴다 */
         sfx('mace', { gain: .55 });
       } else if (tool === 'axe') {
         ISO.spark(ax, ay, 0.65, '#e8c48a', 8, 0.8);
@@ -1160,7 +1160,6 @@
         ISO.spark(ax, ay, 0.7, '#6f4a26', 6, 1.0);
         ISO.ring(ax, ay, { r0: .2, r1: 1.1, c: '#d8b07a', a: .5, life: .34, w: 1.9, fast: 13 });
         ISO.flash(ax, ay, 0.55, 0.55, '#ffd9a0', .18);
-        ISO.shake(.26);
         ISO.shakeTree(ax, ay, 6.0);
         sfx('chop', { gain: .5 });
       } else if (tool === 'pick') {
@@ -1169,7 +1168,6 @@
         ISO.spark(ax, ay, 0.6, '#ffd9a0', 4, 0.7);
         ISO.ring(ax, ay, { r0: .2, r1: 1.2, c: '#e0d4bc', a: .55, life: .34, w: 2.0, fast: 13 });
         ISO.flash(ax, ay, 0.55, 0.5, '#f4ead2', .2);
-        ISO.shake(.3);
         sfx('pick', { gain: .55 });
       } else if (tool === 'ladle') {
         for (var i = 0; i < 3; i++) sc.dust.push({ x: a.x + dir * .6 + (Math.random() - .5) * .3, y: a.y - .55, r: .18 + Math.random() * .16, a: .26, vx: (Math.random() - .5) * .18, vy: -.5 });
@@ -1679,8 +1677,14 @@
         if (r2.ok && r2.how === 'deed') cond = '<div class="small mt6">부탁을 들어주었다 · 청하면 따라온다</div>';
         else if (r2.ok) cond = '<div class="small mt6">고용금 ' + tm.fee + ' · 사흘 품삯 ' + tm.advance + ' · 식량 ' + tm.food + ' 을(를) 내면 따라온다</div>';
         else {
+          /* v44: 같은 말이 두 번 찍히지 않게 (why 가 이미 그 말로 시작하면 걷어 낸다) */
+          var whyTxt = r2.why || '';
+          if (r2.want && r2.want.say) {
+            var q = '“' + r2.want.say + '”';
+            if (whyTxt.indexOf(q) === 0) whyTxt = whyTxt.slice(q.length).replace(/^\s+/, '');
+          }
           cond = (r2.want && r2.want.say ? '<div class="small mt6">“' + es(r2.want.say) + '”</div>' : '') +
-            '<div class="small dim">' + es(r2.why || '') +
+            '<div class="small dim">' + es(whyTxt) +
             (r2.lack && r2.lack.length ? ' · ' + es(r2.lack.join(' · ')) : '') +
             (r2.prog ? ' · ' + es(r2.prog) : '') + '</div>';
         }

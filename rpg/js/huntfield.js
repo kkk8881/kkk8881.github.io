@@ -636,7 +636,7 @@
     it.src = 'img/field/stump.webp';
     it.h = 0.62; it.kind = 'stump'; it.label = '그루터기'; it.sub = '베어 낸 자리'; it.tone = '#d9c9a8'; it.miniCol = 'rgba(150,130,96,.8)';
     it.stand = 1.0; it.gone = 0;
-    try { ISO.burst(it.x, it.y, '#c8a06a', 12, .28); ISO.shake(.5); } catch (e) { }
+    try { ISO.burst(it.x, it.y, '#c8a06a', 12, .28); } catch (e) { }
     toast((ax ? ax + '로 ' : '맨손으로 ') + '베었다 · ' + fills.map(function (k) { return itemName(k); }).join(', ') + ' · 기력 -' + (4 + (tier ? 0 : 3)));
     refreshSide();
     try { autoSave(); } catch (e) { }

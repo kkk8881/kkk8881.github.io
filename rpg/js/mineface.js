@@ -260,7 +260,6 @@
     M.hits = (M.hits || 0) + 1;
     var pk = pickInfo();
     rk.hp = Math.max(0, rk.hp - (pk.power || 1));
-    ISO.shake(0.8);
     ISO.burst(rk.x + CELL / 2, rk.y + CELL / 2, oreCol(gridOf(id).rock[rk.key] && gridOf(id).rock[rk.key].vein), 12);
     var keys = Object.keys(r.got || {});
     var got = [];
@@ -298,7 +297,6 @@
     M.gains[vein] += bonus;
     try { if (window.addItem) addItem(vein, bonus); } catch (e) { }
     ISO.burst(rk.x + CELL / 2, rk.y + CELL / 2, oreCol(vein), 18);
-    ISO.shake(1.4);
     floatGain(rk.x + CELL / 2, rk.y + CELL / 2, oreName(vein) + ' +' + bonus, '#ffd98a');
     M.log.push({ d: G.day, t: '바위가 뚫렸다 · 한 칸 더 들어갈 수 있다.' });
     var sec = g.secret[key];
