@@ -284,10 +284,11 @@
       VIEWS.region = function (sc) {
         var r = _rg.apply(this, arguments);
         try {
-          var btn = '<button class="btn" onclick="go(\'livingpath\')">생활의 길</button>';
           if (sc.innerHTML.indexOf('생활의 길') < 0) {
-            sc.innerHTML = sc.innerHTML.replace(/<button class="btn ghost wide" onclick="go\('map'\)">지도로<\/button>/,
-              '<div class="pad"><div class="grid2">' + btn + '</div></div><button class="btn ghost wide" onclick="go(\'map\')">지도로</button>');
+            var d = document.createElement('div');
+            d.className = 'pad';
+            d.innerHTML = '<button class="btn wide" onclick="go(\'livingpath\')">생활의 길 · 농부·어부·요리사·광부·대장장이·상인</button>';
+            sc.appendChild(d);
           }
         } catch (e) { }
         return r;
