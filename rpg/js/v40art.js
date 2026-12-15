@@ -18,14 +18,14 @@
      w: 화면 왼쪽 손, s: 화면 오른쪽 손 (그림 가로·세로 비)
      free: 'both' 두 손 다 빈손 · 'w'/'s' 한 손만 빈손 · 'none' 둘 다 찬손 */
   var ART = {
-    'race-beastwolf': { w: [.055, .505], s: [.865, .500], free: 'both' },
+    'race-beastwolf': { w: [.160, .555], s: [.780, .545], free: 'both' },
     'race-beastfox': { w: [.175, .470], s: [.640, .470], free: 'w' },
     'race-beastbird': { w: [.170, .520], s: [.900, .520], free: 'both' },
     'race-dragonkin': { w: [.120, .445], s: [.600, .520], free: 's' },
     'race-merfolk': { w: [.220, .440], s: [.520, .520], free: 's' },
     'race-automaton': { w: [.060, .530], s: [.900, .530], free: 'both' },
     'race-demonkin': { w: [.080, .520], s: [.610, .510], free: 'both' },
-    'elf-m': { w: [.270, .550], s: [.840, .550], free: 'both' },
+    'elf-m': { w: [.300, .585], s: [.730, .575], free: 'both' },
     'elf-f': { w: [.300, .520], s: [.500, .470], free: 'w' },
     'dwarf-m': { w: [.120, .300], s: [.870, .520], free: 's' },
     'dwarf-f': { w: [.150, .540], s: [.820, .540], free: 'none' },
@@ -43,7 +43,7 @@
   V40.artOf = function (base) { return ART[artKey(base)] || null; };
 
   /* 이종족·진화 그림은 무기·방패가 조금 크게 잡혀야 몸집에 맞는다 */
-  var SCALE = { axe: 1.10, sword: 1.06, club: 1.06, shield: 1.12 };
+  var SCALE = { axe: 1.34, sword: 1.22, club: 1.22, spear: 1.14, staff: 1.14, bow: 1.14, shield: 1.32 };
 
   /* ── 2. V39의 손에 든 소품 계획을 이종족·진화 그림까지 넓힌다 ── */
   function planFor(base, L, im) {
@@ -75,7 +75,7 @@
     if (worn.shield && sSide) {
       var hs = A[sSide];
       out.push({
-        src: V.PROP.shield, hx: hs[0], hy: hs[1] + .058, h: .170 * SCALE.shield,
+        src: V.PROP.shield, hx: hs[0], hy: hs[1] + .034, h: .170 * SCALE.shield,
         ax: .5, ay: .46, rot: -.08, mirror: true, steel: worn.shield === '강철'
       });
     }
@@ -109,6 +109,22 @@
         return p;
       };
       W39.propPlan.__v40 = 1;
+    }
+    /* v39의 needBake는 안쪽 표(PROPABLE)를 먼저 보므로, 이종족·진화 그림은 여기서 직접 판단한다 */
+    if (W39 && W39.needBake && !W39.needBake.__v40) {
+      var _need = W39.needBake;
+      W39.needBake = function (base, L, ch) {
+        try {
+          var A = V40.artOf(base);
+          if (A) {
+            var p = planFor(base, L);
+            if (p && p.length) return true;
+            return false;
+          }
+        } catch (e) { }
+        return _need.apply(this, arguments);
+      };
+      W39.needBake.__v40 = 1;
     }
     if (W39 && W39.propable && !W39.propable.__v40) {
       var _prop = W39.propable;
