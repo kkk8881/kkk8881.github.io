@@ -115,9 +115,9 @@
   V41.collapseView = function () {
     var m = M();
     modal('<h3>갱이 무너진다</h3><p class="lead">흙먼지가 밀려온다. 골방에 광부 둘이 갇혔다.</p>' +
-      '<div class="grid1 mt6"><button class="btn" onclick="A(\'v41Collapse\',\'prop\')">버팀목을 세운다 (20금)</button>' +
-      '<button class="btn" onclick="A(\'v41Collapse\',\'save\')">광부를 끌어낸다 (체력 -15)</button>' +
-      '<button class="btn ghost" onclick="A(\'v41Collapse\',\'out\')">먼저 빠져나온다</button></div>');
+      '<div class="v41stack mt6"><button class="btn wide" onclick="A(\'v41Collapse\',\'prop\')">버팀목을 세운다 (20금)</button>' +
+      '<button class="btn wide" onclick="A(\'v41Collapse\',\'save\')">광부를 끌어낸다 (체력 -15)</button>' +
+      '<button class="btn ghost wide" onclick="A(\'v41Collapse\',\'out\')">먼저 빠져나온다</button></div>');
   };
   ACT.v41Collapse = function (how) {
     var m = M(); if (!m.collapse) return;
@@ -396,9 +396,9 @@
     modal('<h3>' + es(c.n) + ' 호위</h3><p class="lead">짐을 실은 수레가 좁은 길로 접어든다. 숲에서 그림자가 일어선다.</p>' +
       '<div class="v41rrow"><span>호위병</span><b>' + t.guard + '명</b></div>' +
       '<div class="v41rrow"><span>위험</span><b>' + Math.round(c.risk * 100) + '%</b></div>' +
-      '<div class="grid1 mt6"><button class="btn" onclick="A(\'v41Convoy\',\'front\')">정면으로 돌파한다</button>' +
-      '<button class="btn" onclick="A(\'v41Convoy\',\'detour\')">산길로 돌아간다</button>' +
-      '<button class="btn ghost" onclick="A(\'v41Convoy\',\'bribe\')">값을 주고 길을 산다 (100금)</button></div>' +
+      '<div class="v41stack mt6"><button class="btn wide" onclick="A(\'v41Convoy\',\'front\')">정면으로 돌파한다</button>' +
+      '<button class="btn wide" onclick="A(\'v41Convoy\',\'detour\')">산길로 돌아간다</button>' +
+      '<button class="btn ghost wide" onclick="A(\'v41Convoy\',\'bribe\')">값을 주고 길을 산다 (100금)</button></div>' +
       '<div class="v41smallog">' + cv.log.map(function (x) { return '<div>' + es(x) + '</div>'; }).join('') + '</div>');
   };
   ACT.v41Convoy = function (how) {

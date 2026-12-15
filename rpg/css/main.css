@@ -3667,3 +3667,5 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 /* 화면 아래 떠 있는 「지도 크게」 단추에 가리지 않게 자리를 비워 둔다 */
 .v41page{padding-bottom:76px}
 .v41foot{padding-bottom:62px}
+
+.v41stack{display:flex;flex-direction:column;gap:6px}
