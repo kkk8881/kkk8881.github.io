@@ -59,12 +59,15 @@
   var GROUND = {
     village: 'plains', forest: 'forest', tomb: 'rock', tower: 'ruin', port: 'coast',
     canyon: 'stone', peaks: 'snow', lake: 'lake', swamp: 'swamp', coast: 'coast',
-    ruins: 'ruin', fortress: 'stone', capital: 'plains', plains: 'steppe', temple: 'ash', domain: 'plains'
+    ruins: 'ruin', fortress: 'stone', capital: 'plains', plains: 'steppe', temple: 'ash', domain: 'plains',
+    /* v51: 다른 세계의 바닥 — 지옥은 재, 저승·심연은 마른 돌, 하늘섬은 눈, 다른 세계는 회색 돌 */
+    hell: 'ash', abyss: 'rock', dream: 'swamp', skyisle: 'snow', underworld: 'rock', otherworld: 'stone'
   };
   var GROUND2 = {
     village: 'steppe', forest: 'plains', tomb: 'stone', tower: 'ash', port: 'sand',
     canyon: 'rock', peaks: 'stone', lake: 'swamp', swamp: 'forest', coast: 'sand',
-    ruins: 'stone', fortress: 'rock', capital: 'steppe', plains: 'ash', temple: 'steppe', domain: 'steppe'
+    ruins: 'stone', fortress: 'rock', capital: 'steppe', plains: 'ash', temple: 'steppe', domain: 'steppe',
+    hell: 'stone', abyss: 'ash', dream: 'lake', skyisle: 'stone', underworld: 'ash', otherworld: 'rock'
   };
   var BASE = {
     plains: '#332a1c', forest: '#1e2617', snow: '#5a6167', sand: '#6b5a38', swamp: '#232c1c',

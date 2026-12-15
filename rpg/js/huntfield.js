@@ -26,7 +26,10 @@
     lair: { src: 'img/field/cave.webp', n: '굴', act: '들어간다', h: 1.5 }
   };
   var KIND_W = { mob: '몬스터', hunt: '사냥감', wild: '야생' };
-  var TREE = { forest: ['iso/tree-oak', 'iso/tree-pine'], plains: ['iso/tree-oak'], steppe: ['iso/tree-oak'], snow: ['iso/tree-pine'], swamp: ['art/prop-tree'], ash: ['art/prop-tree'], tomb: ['art/prop-tree'], ruin: ['art/prop-tree'], canyon: ['iso/rock'], peaks: ['iso/tree-pine'], coast: ['iso/tree-oak'], lake: ['iso/tree-pine'], fortress: ['iso/tree-pine'], capital: ['iso/tree-oak'], temple: ['art/prop-tree'], tower: ['art/prop-tree'], village: ['iso/tree-oak'], domain: ['iso/tree-oak'], desert: ['iso/rock'] };
+  var TREE = { forest: ['iso/tree-oak', 'iso/tree-pine'], plains: ['iso/tree-oak'], steppe: ['iso/tree-oak'], snow: ['iso/tree-pine'], swamp: ['art/prop-tree'], ash: ['art/prop-tree'], tomb: ['art/prop-tree'], ruin: ['art/prop-tree'], canyon: ['iso/rock'], peaks: ['iso/tree-pine'], coast: ['iso/tree-oak'], lake: ['iso/tree-pine'], fortress: ['iso/tree-pine'], capital: ['iso/tree-oak'], temple: ['art/prop-tree'], tower: ['art/prop-tree'], village: ['iso/tree-oak'], domain: ['iso/tree-oak'], desert: ['iso/rock'],
+    /* v51: 다른 세계 — 지옥·저승·심연·다른 세계에는 나무가 아니라 돌이 선다 */
+    hell: ['iso/rock'], abyss: ['iso/rock'], underworld: ['iso/rock'], otherworld: ['iso/rock'],
+    skyisle: ['iso/tree-pine'], dream: ['art/prop-tree'] };
 
   function es(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
