@@ -287,7 +287,7 @@
       '<div class="brows"><div><span>경험</span><b>' + B.reward.exp + '</b></div>' +
       '<div><span>금화</span><b>' + B.reward.gold + '</b></div>' +
       '<div><span>살아남은 사람</span><b>' + party + '명</b></div></div>' +
-      (it ? '<div class="bloot"><span>전리품</span><b>' + it + '</b></div>' : '') +
+      (it ? '<div class="bloot"><span>전리품</span> <b>' + it + '</b></div>' : '') +
       '<div class="bacts"><button class="btn" onclick="A(\'repairAll\')">모두 수리 (15)</button>' +
       '<button class="btn gold" onclick="A(\'bEnd\')">계속하기</button></div></div></div>';
   }

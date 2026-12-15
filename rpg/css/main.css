@@ -3877,10 +3877,9 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
 .runfab.docked button i{display:inline; margin-left:5px; font-size:10px}
 
 /* ══ 2. 싸움 결과 창 — 붙어 보이던 이름과 숫자 사이를 띄운다 ══ */
-.btl2 .bressheet .bloot{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 7px; line-height:1.6}
-.btl2 .bressheet .bloot > span{flex:0 0 auto; color:#a99572; letter-spacing:.02em}
-.btl2 .bressheet .bloot > b{flex:1 1 auto; min-width:0; color:#e6cb96; font-weight:600; word-break:keep-all; overflow-wrap:anywhere}
-.btl2 .bressheet .bloot > b::after{content:''}
+.btl2 .bressheet .bloot{display:block; line-height:1.65; font-size:10.5px}
+.btl2 .bressheet .bloot > span{display:inline; color:#a99572; letter-spacing:.02em; margin-right:2px}
+.btl2 .bressheet .bloot > b{display:inline; min-width:0; color:#e6cb96; font-weight:600; word-break:keep-all; overflow-wrap:anywhere}
 .btl2 .bressheet .brows > div{
   display:flex; flex-direction:column; justify-content:space-between; gap:3px;
   line-height:1.35; min-height:46px; padding:6px 5px; word-break:keep-all;
