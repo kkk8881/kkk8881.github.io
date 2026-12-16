@@ -315,6 +315,134 @@
     g.closePath();
   }
 
+  /* ── ?v=57 길의 사연: 젖은 진흙 자리 · 풀 덮인 옛길 ─────────────
+     ?v=56까지 길은 한 가지 흙이었다(바닥색만 섞어 땅마다 달랐다). 이제 길을
+     9m 남짓 마디로 나눠 마디마다 결을 달리한다 — 비 온 뒤 젖은 진흙, 풀이
+     덮인 옛길, 수레가 깊이 판 자리. 마디의 결은 해시로 정해 늘 같고, 청크를
+     구울 때 한 번만 그리므로 프레임 값은 늘지 않는다. */
+  var MOOD_LEN = 9.0;
+  /* 마디의 결은 다섯 칸을 도는 차례표로 정한다 — 어느 45m를 보아도 젖은 자리·
+     풀 덮인 옛길·수레 판 자리가 한 번씩은 나오게(해시만 쓰면 짧은 길에서 한 가지로
+     끝나는 일이 있었다). 길마다 조금씩 다른 자리에서 시작하도록 B.n 으로 상을 돌린다. */
+  var MOOD_CYCLE = ['dry', 'wet', 'dry', 'grass', 'worn'];
+  function moodAt(s, ph) {
+    var k = Math.floor(s / MOOD_LEN) + (ph || 0);
+    return MOOD_CYCLE[((k % 5) + 5) % 5];
+  }
+  function trailPhase(B) { return (B && B.n ? B.n % 5 : 0); }
+  /* 마디 양 끝을 부드럽게 잇는 그라데이션 — 마디 경계가 직선으로 잘려
+     '블록'처럼 보이던 것을 없앤다(길은 굽이치므로 두 끝을 잇는 곧은 선을 따라
+     투명→진하게→투명으로 준다). */
+  function segGrad(g, B, s0, s1, rgba) {
+    var a = B.at(s0, 0), b = B.at(s1, 0);
+    var m = /rgba\(([^)]+)\)/.exec(rgba);
+    var base = m ? m[1] : '0,0,0,.2';
+    var parts = base.split(',');
+    var col = parts[0] + ',' + parts[1] + ',' + parts[2];
+    var al = parts.length > 3 ? parts[3] : '.2';
+    var gr = g.createLinearGradient(a[0], a[1], b[0], b[1]);
+    gr.addColorStop(0, 'rgba(' + col + ',0)');
+    gr.addColorStop(0.18, 'rgba(' + col + ',' + al + ')');
+    gr.addColorStop(0.82, 'rgba(' + col + ',' + al + ')');
+    gr.addColorStop(1, 'rgba(' + col + ',0)');
+    return gr;
+  }
+  /* 젖은 진흙 — 길이 어둡고 푸르게 젖고, 고인 물에 하늘이 비친다 */
+  function wetPart(g, B, mt, s0, s1, j0, j1, bx0, by0, bx1, by1) {
+    g.save();
+    trailBand(g, B, 0.99, j0, j1);
+    g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(30,34,34,.20)' : 'rgba(34,32,24,.22)');
+    g.fill();
+    trailBand(g, B, 0.70, j0, j1);
+    g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(26,32,36,.16)' : 'rgba(26,30,30,.15)');
+    g.fill();
+    g.restore();
+    /* 고인 물 — 길을 따라 길게 눕힌 작은 물자리와 그 위의 옅은 빛 */
+    for (var s = B.S[j0] + 0.9; s < B.S[j1] - 0.4; s += 1.55) {
+      var h = h01(s * 5.1 + 2.7), w = B.hw(s);
+      var p = B.at(s, (h01(s * 3.3 + 6.1) - .5) * w * 1.15);
+      if (p[0] < bx0 || p[0] > bx1 || p[1] < by0 || p[1] > by1) continue;
+      var j = p[2], ang = Math.atan2(B.ty[j], B.tx[j]);
+      g.save(); g.translate(p[0], p[1]); g.rotate(ang);
+      g.fillStyle = 'rgba(14,18,20,.30)';
+      g.beginPath(); g.ellipse(0, 0, .22 + h * .28, .09 + h * .11, 0, 0, 6.2832); g.fill();
+      g.fillStyle = 'rgba(176,196,208,.13)';
+      g.beginPath(); g.ellipse(-.05, -.03, .12 + h * .15, .035 + h * .045, 0, 0, 6.2832); g.fill();
+      g.restore();
+    }
+    /* 진흙이 눌린 자리 */
+    for (var s2 = B.S[j0] + 0.3; s2 < B.S[j1]; s2 += 0.5) {
+      var h2 = h01(s2 * 8.3 + 4.1), w2 = B.hw(s2);
+      var p2 = B.at(s2, (h01(s2 * 2.7 + 9.3) - .5) * w2 * 1.7);
+      if (p2[0] < bx0 || p2[0] > bx1 || p2[1] < by0 || p2[1] > by1) continue;
+      var j2 = p2[2], a2 = Math.atan2(B.ty[j2], B.tx[j2]) + (h2 - .5) * .5;
+      g.save(); g.translate(p2[0], p2[1]); g.rotate(a2); g.scale(1, .5 + h2 * .3);
+      g.fillStyle = h2 < .5 ? 'rgba(12,14,12,.16)' : 'rgba(186,196,190,.07)';
+      g.beginPath(); g.arc(0, 0, .10 + h2 * .13, 0, 6.2832); g.fill();
+      g.restore();
+    }
+  }
+  /* 풀 덮인 옛길 — 길 한가운데로도 풀이 넘어와 흙이 초록으로 덮인다 */
+  function grassPart(g, B, mt, s0, s1, j0, j1, bx0, by0, bx1, by1) {
+    g.save();
+    trailBand(g, B, 0.97, j0, j1);
+    g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(78,88,66,.26)' : 'rgba(62,78,42,.27)');
+    g.fill();
+    trailBand(g, B, 0.62, j0, j1);
+    g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(92,104,74,.20)' : 'rgba(74,92,48,.21)');
+    g.fill();
+    g.restore();
+    /* 길을 가로질러 자란 풀포기 — 가장자리가 아니라 안쪽에도 선다 */
+    for (var s = B.S[j0] + 0.3; s < B.S[j1]; s += 0.62) {
+      var n = 2 + Math.floor(h01(s * 7.7 + 1.9) * 3);
+      var w = B.hw(s), j = B.iOf(s), ang0 = Math.atan2(B.ty[j], B.tx[j]);
+      for (var b = 0; b < n; b++) {
+        var lat = (h01(s * (2.3 + b) + b * 1.7) - .5) * w * 1.72;
+        var p = B.at(s + h01(s * 3.1 + b * 2.1) * .4, lat);
+        if (p[0] < bx0 || p[0] > bx1 || p[1] < by0 || p[1] > by1) continue;
+        var lean = (h01(s * 4.9 + b * 3.3) - .5) * .5;
+        var ln = .10 + h01(s * 6.1 + b * 1.1) * .17;
+        g.strokeStyle = mt ? 'rgba(104,110,84,.34)' : 'rgba(60,78,36,.36)';
+        g.lineWidth = .034;
+        g.beginPath();
+        g.moveTo(p[0], p[1]);
+        g.quadraticCurveTo(p[0] + Math.cos(ang0) * ln * .4 + lean * .2, p[1] - ln * .5,
+          p[0] + Math.cos(ang0) * ln * .2 + lean * .4, p[1] - ln);
+        g.stroke();
+        if (h01(s * 9.1 + b) > .86) {           /* 마른 풀 한 줌 */
+          g.strokeStyle = mt ? 'rgba(198,196,176,.22)' : 'rgba(166,156,96,.22)';
+          g.lineWidth = .028;
+          g.beginPath(); g.moveTo(p[0], p[1]);
+          g.quadraticCurveTo(p[0] + lean * .5, p[1] - ln * .7, p[0] + lean, p[1] - ln * 1.2);
+          g.stroke();
+        }
+      }
+    }
+  }
+  /* 수레가 깊이 판 자리 — 두 줄로 눌린 골 */
+  function wornPart(g, B, mt, s0, s1, j0, j1) {
+    for (var side = -1; side <= 1; side += 2) {
+      g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(40,40,36,.14)' : 'rgba(46,36,24,.16)');
+      trailOffsetBand(g, B, side * B.hw(B.S[j0]) * .34, .22, j0, j1); g.fill();
+      g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(226,228,220,.07)' : 'rgba(214,196,158,.07)');
+      trailOffsetBand(g, B, side * B.hw(B.S[j0]) * .34 + side * .20, .10, j0, j1); g.fill();
+    }
+  }
+  function moodParts(g, B, mt, i0, i1, bx0, by0, bx1, by1) {
+    var k0 = Math.floor(B.S[i0] / MOOD_LEN), k1 = Math.floor(B.S[i1] / MOOD_LEN);
+    var ph = trailPhase(B);
+    for (var k = k0; k <= k1; k++) {
+      var mem = moodAt(k * MOOD_LEN + .01, ph);
+      if (mem === 'dry') continue;
+      var s0 = k * MOOD_LEN, s1 = Math.min(B.len, (k + 1) * MOOD_LEN);
+      var j0 = Math.max(i0, B.iOf(s0)), j1 = Math.min(i1, B.iOf(s1));
+      if (j1 - j0 < 1) continue;
+      if (mem === 'wet') wetPart(g, B, mt, s0 + .2, s1 - .2, j0, j1, bx0, by0, bx1, by1);
+      else if (mem === 'grass') grassPart(g, B, mt, s0 + .2, s1 - .2, j0, j1, bx0, by0, bx1, by1);
+      else wornPart(g, B, mt, s0 + .2, s1 - .2, j0, j1);
+    }
+  }
+
   function paintTrail(g, B, mt, opt, i0, i1, bx0, by0, bx1, by1) {
     /* 여섯 겹: 바깥은 어둡게(흙이 바탕에 번지는 자리), 안쪽은 볕에 바랜 흙빛 */
     var road = !!(opt && opt.road);
@@ -347,12 +475,21 @@
       g.fillStyle = LAY[q][1];
       g.fill();
     }
+    /* ?v=57: 마디마다 다른 결 (젖은 진흙·풀 덮인 옛길·수레가 판 자리) */
+    if (opt && opt.mood !== 0) { try { moodParts(g, B, mt, i0, i1, bx0, by0, bx1, by1); } catch (e) { } }
     if (road) {
-      /* 수레바퀴 두 줄 — 폭이 고른 점선이 아니라, 길을 따라 길게 눌린 자리 */
-      g.fillStyle = 'rgba(26,22,14,.13)';
-      trailOffsetBand(g, B, -B.hw(B.S[i0]) * .42, .30, i0, i1); g.fill();
-      trailOffsetBand(g, B, B.hw(B.S[i0]) * .42, .30, i0, i1); g.fill();
-      g.fillStyle = 'rgba(196,178,142,.05)';
+      /* 수레바퀴 두 줄 — 폭이 고른 점선이 아니라, 길을 따라 길게 눌린 자리.
+         ?v=57: 1440@2배에서 흐릿하던 자국을 조금 진하고 넓게(0.13→0.20, 0.30→0.34m)
+         누르고, 골 옆에 바랜 흙 능선을 한 줄 세워 자국이 도드라지게 했다. */
+      for (var rs = -1; rs <= 1; rs += 2) {
+        g.fillStyle = 'rgba(20,17,11,.20)';
+        trailOffsetBand(g, B, rs * B.hw(B.S[i0]) * .42, .34, i0, i1); g.fill();
+        g.fillStyle = 'rgba(28,24,16,.13)';
+        trailOffsetBand(g, B, rs * B.hw(B.S[i0]) * .42, .16, i0, i1); g.fill();
+        g.fillStyle = 'rgba(206,190,152,.09)';
+        trailOffsetBand(g, B, rs * (B.hw(B.S[i0]) * .42 + .30), .11, i0, i1); g.fill();
+      }
+      g.fillStyle = 'rgba(196,178,142,.06)';
       trailOffsetBand(g, B, 0, .26, i0, i1); g.fill();
     }
     /* 길 안쪽의 옅은 얼룩(닳은 자리·젖은 자리) — 크게 찍으면 도장이 되므로 작고 촘촘하게 */
@@ -513,6 +650,19 @@
     g.restore();
   }
   window.FL.paintRoad = paintRoad;
+  /* 검사에 답한다 — 길의 마디(젖은 진흙·풀 덮인 옛길·수레가 판 자리) */
+  window.FL.moodAt = moodAt;
+  window.FL.MOOD_LEN = MOOD_LEN;
+  window.FL.moodFacts = function (len) {
+    var out = { wet: 0, grass: 0, worn: 0, dry: 0, segs: [], len: Math.round(len || 0) };
+    var ph = (len > 0 ? Math.round(len) % 5 : 0);
+    for (var s = 0; s < (len || 0); s += MOOD_LEN) {
+      var m = moodAt(s + .01, ph);
+      out[m] = (out[m] || 0) + 1;
+      if (m !== 'dry') out.segs.push({ t: m, s0: Math.round(s), s1: Math.round(Math.min(len, s + MOOD_LEN)) });
+    }
+    return out;
+  };
 
   /* 들판 장면에 길·푯말을 넣는다 */
   window.FL.dress = function (region, W, H, items, actors, opt) {

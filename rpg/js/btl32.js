@@ -34,7 +34,12 @@
     var it = weapon();
     var r = it && it.range ? it.range : 1;
     if (r <= 1 && it && /활|석궁/.test(it.cat || '')) r = 3;
-    return clamp(Math.round(r), 1, 5);
+    var out = clamp(Math.round(r), 1, 5);
+    /* v57: 안개·밤에는 멀리 보이지 않아 사거리가 한 칸 줄어든다(최소 2칸) */
+    if (out > 1 && window.V57 && V57.rangeMod) {
+      try { out = Math.max(2, out + V57.rangeMod()); } catch (e) { }
+    }
+    return out;
   }
   function shotName() {
     var it = weapon();

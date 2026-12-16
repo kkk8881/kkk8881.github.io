@@ -215,6 +215,23 @@
     var VG = (window.V53 && V53.gatherOf) ? V53.gatherOf(region) : null;
     if (VG) {
       var spots = V53.gatherSpots(region, W, H, roadX);
+      /* v57: 채집물 자리를 나무·덤불·바위가 덮지 않게 그 둘레를 비운다.
+         (나무는 채집물보다 먼저 서므로, 큰 나무 밑에 채집물이 들어가 이름표만
+          뜨고 물건은 가려지던 자리가 있었다) */
+      for (var ci = 0; ci < spots.length; ci++) {
+        var sx0 = spots[ci].x, sy0 = spots[ci].y;
+        for (var ii = items.length - 1; ii >= 0; ii--) {
+          var itc = items[ii];
+          if (itc.vreg || itc.paint || (itc.kind !== 'tree' && itc.kind !== 'rock')) continue;
+          /* 나무는 잎이 넓게 덮으므로 조금 더 멀리까지 비운다 */
+          if (Math.hypot(itc.x - sx0, itc.y - sy0) < (itc.kind === 'tree' ? 2.9 : 1.7)) items.splice(ii, 1);
+        }
+        for (var ai2 = actors.length - 1; ai2 >= 0; ai2--) {
+          var ac2 = actors[ai2];
+          if (ac2.hellprop) continue;
+          if (Math.hypot(ac2.x - sx0, ac2.y - sy0) < 1.5) actors.splice(ai2, 1);
+        }
+      }
       for (var vi = 0; vi < spots.length; vi++) {
         var sp0 = spots[vi], vp = V53.propOf(region, sp0.kind);
         if (!vp) continue;

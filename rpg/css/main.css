@@ -4059,3 +4059,34 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   .btl2 .chip b{max-width:58px;font-size:8px}
   .btl2 .chip{min-width:38px}
 }
+
+/* ── v57: 전장 변수 띠(날씨·밤낮)와 병장기 표식 ─────────────────
+   전장 위 왼쪽에 두 줄로 선다 — 위는 하늘(날씨), 아래는 때(밤낮).
+   지금 무엇이 걸려 있는지 한 줄로 읽히게, 전술에 영향이 없을 때도
+   '별다른 영향 없다'고 적어 둔다(안 보이면 '없는 것'인지 '모르는 것'인지 갈리지 않는다). */
+.btl2 .btlenv{position:absolute;left:8px;top:22px;z-index:4;display:flex;flex-direction:column;
+  gap:2px;pointer-events:none;max-width:62%}
+.btl2 .btlenv i{font-style:normal;font-size:9.5px;line-height:1.35;letter-spacing:.2px;
+  padding:1px 7px;border-radius:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:rgba(10,8,6,.72);border:1px solid rgba(74,58,38,.9);color:#cbb389;
+  box-shadow:0 1px 3px rgba(0,0,0,.55)}
+.btl2 .btlenv i.wx.rain{color:#bcd8ea;border-color:rgba(110,158,190,.62);background:rgba(12,26,36,.8)}
+.btl2 .btlenv i.wx.snow{color:#e2eef6;border-color:rgba(150,180,200,.6);background:rgba(22,30,38,.82)}
+.btl2 .btlenv i.wx.fog{color:#d6dcd2;border-color:rgba(150,162,148,.55);background:rgba(26,30,26,.82)}
+.btl2 .btlenv i.wx.wind{color:#dcead0;border-color:rgba(140,176,124,.55);background:rgba(20,30,18,.8)}
+.btl2 .btlenv i.wx.cloud{color:#c4c8c6;border-color:rgba(130,136,134,.5);background:rgba(22,24,24,.8)}
+.btl2 .btlenv i.wx.under{color:#b8ad96;border-color:rgba(96,84,64,.62);background:rgba(16,13,10,.82)}
+.btl2 .btlenv i.tm.night{color:#b9c6ea;border-color:rgba(96,116,178,.6);background:rgba(12,14,28,.84)}
+.btl2 .btlenv i.tm.dusk{color:#eccab0;border-color:rgba(176,120,86,.55);background:rgba(34,20,14,.82)}
+.btl2 .btlenv i.tm.dawn{color:#e0d2c4;border-color:rgba(150,124,110,.5);background:rgba(28,22,20,.82)}
+/* 지금 얻는 이로움 — 병장기 표식 */
+.btl2 .tacstat i.on.spear{color:#f0e0bc;border-color:rgba(214,178,110,.6);background:rgba(52,40,16,.82)}
+.btl2 .tacstat i.on.wall{font-weight:600}
+@media (min-width:1000px){
+  .btl2 .btlenv i{font-size:11px;padding:2px 9px}
+  .btl2 .btlenv{top:28px;max-width:50%}
+}
+@media (max-width:370px){
+  .btl2 .btlenv i{font-size:9px;padding:1px 5px}
+  .btl2 .btlenv{max-width:68%;top:20px}
+}
