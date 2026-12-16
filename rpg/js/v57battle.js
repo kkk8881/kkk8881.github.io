@@ -193,9 +193,24 @@
     window.endRound = function () {
       var b = B();
       try { if (b) { b.v57scout = null; b.v57scoutData = null; } } catch (e) { }
-      return _er.apply(this, arguments);
+      var r = _er.apply(this, arguments);
+      try { if (b) V57B.deStack(b); } catch (e2) { }
+      return r;
     };
     window.endRound.__v57b = 1;
+  }
+  /* 적이 다 걸은 뒤에도 겹침을 한 번 훑는다 */
+  if (window.TAC && TAC.enter && !TAC.enter.__v57bstack) {
+    var _en2 = TAC.enter;
+    TAC.enter = function (next) {
+      var b = B();
+      if (!b || !b.tac || !next) return _en2.apply(this, arguments);
+      return _en2.call(this, function () {
+        try { V57B.deStack(b); } catch (e) { }
+        try { next(); } catch (e) { }
+      });
+    };
+    TAC.enter.__v57bstack = 1;
   }
 
   /* ══ 3. 안내 띠 — 살피기 · 이동 표시 ═══════════════════════ */
@@ -209,6 +224,8 @@
   }
   V57B.lay = function (sc, b) {
     if (!sc || !b) return;
+    /* 그리는 순간에도 두 사람이 같은 칸에 서 있지 않게 한 번 훑는다 */
+    try { if (!b.done && b.tac) V57B.deStack(b, 1); } catch (e0) { }
     /* 살피기·등 뒤로 단추 */
     var hl = sc.querySelector('.btl2 .hline');
     if (hl && !b.done) {
@@ -350,7 +367,7 @@
       if (!b || !b.tac || b.done || b._v57amove) return _te.apply(null, arguments);
       var sc = document.getElementById('screen');
       if (!sc) return _te.apply(null, arguments);
-      var moves = [];
+      var moves = [], claimed = {};
       (b.allies || []).forEach(function (a, i) {
         if (a.kind === 'guest' || a.hp <= 0 || a.retreated) return;   /* 손님은 btl31이 맡는다 */
         if (a.hunger != null && a.hunger < 15) return;                /* 굶은 짐승은 말을 듣지 않는다 */
@@ -359,7 +376,11 @@
         if (nearFoe(b, pa)) return;
         var tgt = nearestFoe(b, pa); if (!tgt) return;
         var path = pathToNear(b, pa, tgt.fo, 3);
-        if (path && path.length) moves.push({ i: i, path: path, pa: pa });
+        if (!path || !path.length) return;
+        var lastK = key(path[path.length - 1].x, path[path.length - 1].y);
+        if (claimed[lastK]) return;              /* 다른 동료가 먼저 그 칸을 잡았다 */
+        claimed[lastK] = 1;
+        moves.push({ i: i, path: path, pa: pa });
       });
       if (!moves.length) return _te.apply(null, arguments);
       b._v57amove = 1;
@@ -372,6 +393,7 @@
             m.pa.x = last.x; m.pa.y = last.y;
             if (--left === 0) {
               b._v57amove = 0;
+              try { V57B.deStack(b); } catch (e) { }
               try { render(); } catch (e) { }
               setTimeout(function () { try { _te.apply(null, arguments); } catch (e) { } }, 160);
             }
@@ -382,6 +404,43 @@
     };
     window.turnEnd.__v57b = 1;
   }
+
+  /* 같은 칸에 둘이 서면(걷는 도중 자리가 엇갈린 경우) 한 명을 빈 옆 칸으로 비켜 세운다 */
+  V57B.deStack = function (b, silent) {
+    b = b || B(); if (!b || !b.tac) return 0;
+    var g = grid(), used = {}, moved = 0;
+    var all = [];
+    (b.tac.foes || []).forEach(function (f, i) {
+      if (b.foes && b.foes[i] && b.foes[i].hp <= 0) return;
+      all.push({ k: 'foe', o: f });
+    });
+    (b.tac.allies || []).forEach(function (a, i) {
+      if (b.allies && b.allies[i] && b.allies[i].hp <= 0) return;
+      all.push({ k: 'ally', o: a });
+    });
+    all.push({ k: 'hero', o: b.tac.hero });
+    all.forEach(function (u) {
+      var k = key(u.o.x, u.o.y);
+      if (!used[k]) { used[k] = 1; return; }
+      /* 겹쳤다 — 빈 옆 칸을 찾아 비켜 세운다 */
+      var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+      for (var n = 0; n < DIRS.length; n++) {
+        var nx = u.o.x + DIRS[n][0], ny = u.o.y + DIRS[n][1];
+        if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
+        if (ter(nx, ny).block) continue;
+        if (used[key(nx, ny)]) continue;
+        var occ = false;
+        (b.tac.foes || []).forEach(function (f) { if (f.x === nx && f.y === ny) occ = true; });
+        (b.tac.allies || []).forEach(function (a2) { if (a2.x === nx && a2.y === ny) occ = true; });
+        if (b.tac.hero.x === nx && b.tac.hero.y === ny) occ = true;
+        if (occ) continue;
+        u.o.x = nx; u.o.y = ny; used[key(nx, ny)] = 1; moved++;
+        return;
+      }
+    });
+    if (moved && !silent) { try { render(); } catch (e) { } }
+    return moved;
+  };
 
   /* ══ 5. 검사에 답한다 ═════════════════════════════════════ */
   V57B.facts = function () {
