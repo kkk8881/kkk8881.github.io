@@ -326,6 +326,20 @@
         [0.70, 'rgba(120,100,74,.12)'], [0.50, 'rgba(132,112,84,.09)'], [0.28, 'rgba(142,122,92,.07)']]
         : [[1.0, 'rgba(92,76,54,.17)'], [0.94, 'rgba(138,116,84,.15)'], [0.83, 'rgba(176,148,108,.20)'],
         [0.66, 'rgba(194,168,126,.15)'], [0.46, 'rgba(206,184,144,.12)'], [0.26, 'rgba(218,198,158,.10)']];
+    /* ?v=56: 길의 흙빛을 그 땅 바닥색에 조금 섞는다 — 잿불 들에 베이지 길,
+       눈밭에 노란 길이 남지 않게(먼 곳까지 같은 여섯 겹 색을 그대로 쓴다) */
+    var mix = (opt && opt.mixRGB) ? opt.mixRGB : null;
+    if (mix && !mt) {
+      LAY = LAY.map(function (L, li) {
+        var m = /rgba\((\d+),(\d+),(\d+),([.\d]+)\)/.exec(L[1]);
+        if (!m) return L;
+        var k = road ? (li < 2 ? .42 : .5) : (li < 2 ? .32 : .44);
+        var r = Math.round(+m[1] * (1 - k) + mix[0] * k);
+        var gg = Math.round(+m[2] * (1 - k) + mix[1] * k);
+        var b = Math.round(+m[3] * (1 - k) + mix[2] * k);
+        return [L[0], 'rgba(' + r + ',' + gg + ',' + b + ',' + m[4] + ')'];
+      });
+    }
     g.save();
     g.lineJoin = 'round';
     for (var q = 0; q < LAY.length; q++) {
@@ -428,6 +442,14 @@
     g.restore();
   }
 
+  /* 그 땅 바닥색(16진수)을 rgb 로 — 길의 흙빛에 섞는다 */
+  function baseRGB(sc) {
+    var m = /^#([0-9a-fA-F]{6})$/.exec((sc && sc.base) || '');
+    if (!m) return null;
+    var n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
   function paintGround(g, sc, box) {
     if (!sc || !sc.trails) return;
     var mt = !!sc.mountain;
@@ -460,7 +482,7 @@
       }
       if (i1 < 0) continue;
       i0 = Math.max(0, i0 - 7); i1 = Math.min(B.n - 1, i1 + 7);
-      paintTrail(g, B, mt, null, i0, i1, bx0, by0, bx1, by1);
+      paintTrail(g, B, mt, { mixRGB: baseRGB(sc) }, i0, i1, bx0, by0, bx1, by1);
     }
     g.restore();
   }
@@ -487,7 +509,7 @@
     i0 = Math.max(0, i0 - 7); i1 = Math.min(B.n - 1, i1 + 7);
     g.save();
     if (dy) g.translate(0, dy);
-    paintTrail(g, B, !!sc.mountain, { road: 1 }, i0, i1, bx0, by0, bx1, by1);
+    paintTrail(g, B, !!sc.mountain, { road: 1, mixRGB: baseRGB(sc) }, i0, i1, bx0, by0, bx1, by1);
     g.restore();
   }
   window.FL.paintRoad = paintRoad;
