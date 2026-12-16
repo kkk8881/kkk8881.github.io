@@ -347,9 +347,13 @@
     /* 어슬렁거리는 몬스터 무리 */
     if (roll < 0.86) {
       var mx = 10 + R() * (W - 20), my = 12 + R() * (H - 24);
+      /* v53: 그 땅에 정한 짐승이 있으면 그것이 어슬렁거린다 (지옥에 들늑대가 뜨던 것) */
+      var stub = (window.V51D && V51D.WORLD && V51D.WORLD[G.place]) || null;
+      var sid = stub ? stub[Math.floor(R() * stub.length) % stub.length] : 'wolf';
+      if (!MON[sid]) sid = 'wolf';
       items.push({
-        key: 'stray', kind: 'mob', id: 'wolf', x: mx, y: my, stand: 1.7,
-        src: figOf('wolf'), h: 1.05, label: nameOf('wolf'), sub: '몬스터 · ' + ((MON.wolf && MON.wolf.lv) || 1) + '단계',
+        key: 'stray', kind: 'mob', id: sid, x: mx, y: my, stand: 1.7,
+        src: figOf(sid), h: creH(artOf(sid)), label: nameOf(sid), sub: '몬스터 · ' + ((MON[sid] && MON[sid].lv) || 1) + '단계',
         miniCol: 'rgba(214,116,92,.9)', mob: 1
       });
     }
