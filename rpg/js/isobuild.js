@@ -133,6 +133,51 @@
     g.restore();
     return true;
   }
+  /* ── v54: 마을 건물 굽기 캐시 ─────────────────────────────
+     붓그림 한 장을 매 프레임 화면 크기로 줄여 그리고, 그 밑에 그라데이션
+     그늘을 또 그렸다. 1440px 2배 화면에서는 이 두 가지가 마을 한 판에
+     20ms를 먹어 30fps대로 떨어졌다(실측). 그래서 그림은 **기기 픽셀 크기
+     그대로 한 번 구워** 두고 다음부터는 1:1로 붙이기만 하며, 그늘은 한 번
+     구운 작은 판을 늘여 그린다(사람 그림자와 같은 방식).
+     구운 판은 가장 오래 안 쓴 것부터 버려 정해진 픽셀 안에서만 들고 있고,
+     화면 크기·해상도가 바뀌면 크기가 달라져 저절로 새로 굽는다. */
+  var TCH = {}, TCH_N = 0, TCH_PX = 0, TCH_BUDGET = 16000000;   /* 기기 픽셀 (약 64MB) */
+  var TCH_HIT = 0, TCH_MISS = 0;
+  var TSH = null;
+  function townShadowSprite() {
+    if (TSH) return TSH;
+    var N = 96, cv = document.createElement('canvas');
+    cv.width = N; cv.height = N;
+    var c = cv.getContext('2d');
+    var gr = c.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+    gr.addColorStop(0, 'rgba(18,13,8,1)');
+    gr.addColorStop(.55, 'rgba(18,13,8,.59)');
+    gr.addColorStop(1, 'rgba(18,13,8,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, N, N);
+    TSH = cv; return cv;
+  }
+  function townBaked(im, wpx, hpx, dpr) {
+    var W = Math.max(8, Math.round(wpx * dpr));
+    var H = Math.max(8, Math.round(hpx * dpr));
+    var key = im.src + '|' + W + 'x' + H;
+    var c = TCH[key];
+    if (c) { c.n = ++TCH_N; TCH_HIT++; return c; }
+    TCH_MISS++;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var gg = cv.getContext('2d');
+    try { gg.imageSmoothingEnabled = true; gg.imageSmoothingQuality = 'high'; } catch (e) { }
+    gg.drawImage(im, 0, 0, W, H);
+    c = { cv: cv, px: W * H, n: ++TCH_N };
+    TCH[key] = c; TCH_PX += c.px;
+    while (TCH_PX > TCH_BUDGET && TCH_N > 8) {
+      var oldK = null, oldN = Infinity;
+      for (var kk in TCH) if (TCH[kk].n < oldN) { oldN = TCH[kk].n; oldK = kk; }
+      if (!oldK) break;
+      TCH_PX -= TCH[oldK].px; delete TCH[oldK]; TCH_N--;
+    }
+    return c;
+  }
   function drawTown(g, sc, a, pos, t, w, d) {
     var e = TOWN[t];
     if (!e) return false;
@@ -148,19 +193,33 @@
       if (!window.__townWarn || window.__townWarn < 6) { window.__townWarn = (window.__townWarn || 0) + 1; console.warn('town draw skipped', t, w, d, S, pos && pos.x, pos && pos.y); }
       return true;
     }
-    /* 바닥 그늘: 그림이 땅에 붙어 보이게 */
-    var sr = wpx * (e.spread || .34);
-    var gr = g.createRadialGradient(bx, by - hpx * .01, 0, bx, by - hpx * .01, sr);
-    gr.addColorStop(0, 'rgba(18,13,8,.34)');
-    gr.addColorStop(.55, 'rgba(18,13,8,.20)');
-    gr.addColorStop(1, 'rgba(18,13,8,0)');
-    g.fillStyle = gr;
-    g.beginPath(); g.ellipse(bx, by - hpx * .01, sr, sr * .40, 0, 0, 6.2832); g.fill();
-    try { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; } catch (e2) { }
-    g.globalAlpha = FADE;
-    g.drawImage(im, bx - wpx * .5, by - hpx, wpx, hpx);
-    g.globalAlpha = 1;
     a.__isoRect = { x: bx - wpx * .5, y: by - hpx, w: wpx, h: hpx };
+    var sr = wpx * (e.spread || .34);
+    if (window.ISO_TOWNBAKE === 0) {
+      /* 견줌용: 예전 방식 그대로 */
+      var gr = g.createRadialGradient(bx, by - hpx * .01, 0, bx, by - hpx * .01, sr);
+      gr.addColorStop(0, 'rgba(18,13,8,.34)');
+      gr.addColorStop(.55, 'rgba(18,13,8,.20)');
+      gr.addColorStop(1, 'rgba(18,13,8,0)');
+      g.fillStyle = gr;
+      g.beginPath(); g.ellipse(bx, by - hpx * .01, sr, sr * .40, 0, 0, 6.2832); g.fill();
+      try { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; } catch (e2) { }
+      g.globalAlpha = FADE;
+      g.drawImage(im, bx - wpx * .5, by - hpx, wpx, hpx);
+      g.globalAlpha = 1;
+      return true;
+    }
+    /* 그늘: 한 번 구운 판을 늘인다 */
+    var sh = townShadowSprite();
+    var sy = by - hpx * .01;
+    g.globalAlpha = .34;
+    g.drawImage(sh, bx - sr, sy - sr * .40, sr * 2, sr * .80);
+    g.globalAlpha = 1;
+    var c = townBaked(im, wpx, hpx, sc.dpr || 1);
+    try { g.imageSmoothingEnabled = false; } catch (e3) { }
+    g.globalAlpha = FADE;
+    g.drawImage(c.cv, bx - wpx * .5, by - hpx, c.cv.width / (sc.dpr || 1), c.cv.height / (sc.dpr || 1));
+    g.globalAlpha = 1;
     return true;
   }
 
@@ -1022,7 +1081,11 @@
         t === 'barrel2') return paintFurn(g, sc, a, pos);
       return paintBuild(g, sc, a, pos);
     },
-    clear: function () { CACHE = {}; CN = 0; },
+    clear: function () { CACHE = {}; CN = 0; TCH = {}; TCH_PX = 0; TCH_N = 0; TCH_HIT = 0; TCH_MISS = 0; },
+    bakeStats: function () {
+      var n = 0, k; for (k in TCH) n++;
+      return { n: n, px: TCH_PX, hit: TCH_HIT, miss: TCH_MISS, mb: Math.round(TCH_PX * 4 / 1048576 * 10) / 10 };
+    },
     fade: function (v) { FADE = (v == null ? 1 : v); return FADE; },
     fadeNow: function () { return FADE; },
     town: function (g, sc, a, pos, t, w, d) { return drawTown(g, sc, a || {}, pos, t, w, d); },

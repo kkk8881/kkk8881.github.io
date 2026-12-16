@@ -632,8 +632,11 @@
     // 자원 — v53: 특수 고장은 그 땅의 채집물(잿불 광석·망혼 버섯…)이 따로 서므로
     //       여기서 약초밭·광맥 자리를 만들지 않는다
     var gathers = r.gathers || {};
-    var vg = (window.V53 && V53.gatherOf) ? V53.gatherOf(region) : null;
-    if (!vg) {
+    /* v54: 자리표를 건너뛰는 것은 덤불조차 자라지 않는 특수 고장뿐이다 —
+       일반 고장(해안·설원·늪…)은 그 땅의 채집물이 서지만 지도의 약초·광맥 자리는 그대로 둔다 */
+    var bareMap = (window.V54 && V54.isBare) ? V54.isBare(region)
+      : !!(window.V53 && V53.gatherOf && V53.gatherOf(region));
+    if (!bareMap) {
       if (gathers.herb) m.spots.push({ k: 'herb', x: 90, y: 300 });
       if (gathers.wood) m.spots.push({ k: 'wood', x: 300, y: 60 });
       if (gathers.ore || gathers.stone) m.spots.push({ k: 'ore', x: 40, y: 160 });

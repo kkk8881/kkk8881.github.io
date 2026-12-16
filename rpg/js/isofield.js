@@ -200,7 +200,10 @@
        낮춘다 — 화면이 넓을수록 채우는 픽셀이 제곱으로 늘어 60fps를 놓치기
        때문이다. 무대 전체가 230만 픽셀을 넘지 않게 맞춘다(2배 → 1.6배). */
     var cap = (w <= 430 && (window.devicePixelRatio || 1) > 2) ? 1.6 : 2;
-    var fit = Math.sqrt(1600000 / Math.max(1, w * h));
+    /* v54: 마을 건물을 구워 두어 마을 한 판이 가벼워졌다 — 큰 화면에서 결을
+       더 올려도 60fps가 지켜진다(1440@2배에서 1.34 → 1.65배). 2배를 그대로 쓰면
+       열 프레임에 한 번씩 33ms로 떨어져(마을·숲 실측) 예산은 여기서 멈춘다. */
+    var fit = Math.sqrt((window.ISO_PIX_BUDGET || 2400000) / Math.max(1, w * h));
     if (fit < cap) cap = Math.max(1, fit);
     if (window.ISO_DPR_MAX) cap = window.ISO_DPR_MAX;   /* 견줌·검사용 */
     sc.capDpr = cap;
@@ -1491,12 +1494,59 @@
   }
   /* 천 조각을 거울처럼 뒤집어 가며 이어 붙인다: 이음매가 없고, 같은 무늬가
      바둑판처럼 되풀이되지 않는다 (v53: 뒤집기를 실제로 걸어 두었다) */
+  /* v54: 천 한 조각의 가장자리를 기기 픽셀 두어 개만큼 넓혀 이웃 조각과 겹쳐 그린다.
+     겹치지 않으면 조각마다 가장자리가 반투명하게 깎여(안티에일리어싱) 그 위에
+     바탕색이 비쳐 마름모 이음매가 가는 선으로 드러난다. 겹친 자리는 이웃 조각의
+     속이 덮으므로 선이 남지 않는다. */
+  function tileBleed(g, T) {
+    if (window.ISO_BLEED === 0) return 0;                    /* 견줌·검사용 */
+    var mt = g.getTransform ? g.getTransform() : null;
+    var u = mt ? Math.sqrt(mt.a * mt.a + mt.b * mt.b) : 0;   /* 1미터가 기기 픽셀 몇 개인가 */
+    if (!(u > 0.001)) u = 38 / (T || 8.6);
+    return Math.min(T * 0.02, 2.4 / u);
+  }
+  /* v54: 천의 가장자리를 감아 붙인 판 — 겹쳐 그릴 때 이웃 조각의 진짜 결이
+     그대로 이어지도록(늘여 그리지 않고) 미리 둘레를 한 바퀴 감아 둔다. */
+  var BLED = {}, BLED_N = 0;
+  function bledGround(im) {
+    var c = BLED[im.src];
+    if (c && c.im === im) return c;
+    var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    var b = 12;
+    var cv = document.createElement('canvas');
+    cv.width = w + b * 2; cv.height = h + b * 2;
+    var gg = cv.getContext('2d');
+    /* 가운데 */
+    gg.drawImage(im, b, b, w, h);
+    /* 둘레: 반대편 가장자리를 감아 온다 */
+    gg.drawImage(im, w - b, 0, b, h, 0, b, b, h);
+    gg.drawImage(im, 0, 0, b, h, w + b, b, b, h);
+    gg.drawImage(im, 0, h - b, w, b, b, 0, w, b);
+    gg.drawImage(im, 0, 0, w, b, b, h + b, w, b);
+    gg.drawImage(im, w - b, h - b, b, b, 0, 0, b, b);
+    gg.drawImage(im, 0, h - b, b, b, w + b, 0, b, b);
+    gg.drawImage(im, w - b, 0, b, b, 0, h + b, b, b);
+    gg.drawImage(im, 0, 0, b, b, w + b, h + b, b, b);
+    if (BLED_N > 3) { BLED = {}; BLED_N = 0; }
+    c = BLED[im.src] = { cv: cv, im: im, b: b, n: ++BLED_N };
+    return c;
+  }
   function tileDraw(g, im, x, y, T, i, j) {
     var fx = 1, fy = 1;                          /* 뒤집기는 이음매를 도드라지게 해 걷어 냈다 */
+    var e = tileBleed(g, T);
     g.save();
     g.translate(x + T / 2, y + T / 2);
     g.scale(fx, fy);
-    g.drawImage(im, -T / 2, -T / 2, T, T);
+    if (e > 0 && im.naturalWidth) {
+      /* 안쪽은 1:1 그대로, 둘레만 이웃 결로 채워 겹친다 */
+      var k = e / T;
+      var sw = im.naturalWidth * (1 + 2 * k), sh = im.naturalHeight * (1 + 2 * k);
+      var bl = bledGround(im);
+      g.drawImage(bl.cv, bl.b - im.naturalWidth * k, bl.b - im.naturalHeight * k, sw, sh,
+        -T / 2 - e, -T / 2 - e, T + e * 2, T + e * 2);
+    } else {
+      g.drawImage(im, -T / 2, -T / 2, T, T);
+    }
     g.restore();
   }
   function roundRect(g, x, y, w, h, r) {
@@ -2521,12 +2571,59 @@
   }
   /* 천 조각을 거울처럼 뒤집어 가며 이어 붙인다: 이음매가 없고, 같은 무늬가
      바둑판처럼 되풀이되지 않는다 (v53: 뒤집기를 실제로 걸어 두었다) */
+  /* v54: 천 한 조각의 가장자리를 기기 픽셀 두어 개만큼 넓혀 이웃 조각과 겹쳐 그린다.
+     겹치지 않으면 조각마다 가장자리가 반투명하게 깎여(안티에일리어싱) 그 위에
+     바탕색이 비쳐 마름모 이음매가 가는 선으로 드러난다. 겹친 자리는 이웃 조각의
+     속이 덮으므로 선이 남지 않는다. */
+  function tileBleed(g, T) {
+    if (window.ISO_BLEED === 0) return 0;                    /* 견줌·검사용 */
+    var mt = g.getTransform ? g.getTransform() : null;
+    var u = mt ? Math.sqrt(mt.a * mt.a + mt.b * mt.b) : 0;   /* 1미터가 기기 픽셀 몇 개인가 */
+    if (!(u > 0.001)) u = 38 / (T || 8.6);
+    return Math.min(T * 0.02, 2.4 / u);
+  }
+  /* v54: 천의 가장자리를 감아 붙인 판 — 겹쳐 그릴 때 이웃 조각의 진짜 결이
+     그대로 이어지도록(늘여 그리지 않고) 미리 둘레를 한 바퀴 감아 둔다. */
+  var BLED = {}, BLED_N = 0;
+  function bledGround(im) {
+    var c = BLED[im.src];
+    if (c && c.im === im) return c;
+    var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    var b = 12;
+    var cv = document.createElement('canvas');
+    cv.width = w + b * 2; cv.height = h + b * 2;
+    var gg = cv.getContext('2d');
+    /* 가운데 */
+    gg.drawImage(im, b, b, w, h);
+    /* 둘레: 반대편 가장자리를 감아 온다 */
+    gg.drawImage(im, w - b, 0, b, h, 0, b, b, h);
+    gg.drawImage(im, 0, 0, b, h, w + b, b, b, h);
+    gg.drawImage(im, 0, h - b, w, b, b, 0, w, b);
+    gg.drawImage(im, 0, 0, w, b, b, h + b, w, b);
+    gg.drawImage(im, w - b, h - b, b, b, 0, 0, b, b);
+    gg.drawImage(im, 0, h - b, b, b, w + b, 0, b, b);
+    gg.drawImage(im, w - b, 0, b, b, 0, h + b, b, b);
+    gg.drawImage(im, 0, 0, b, b, w + b, h + b, b, b);
+    if (BLED_N > 3) { BLED = {}; BLED_N = 0; }
+    c = BLED[im.src] = { cv: cv, im: im, b: b, n: ++BLED_N };
+    return c;
+  }
   function tileDraw(g, im, x, y, T, i, j) {
     var fx = 1, fy = 1;                          /* 뒤집기는 이음매를 도드라지게 해 걷어 냈다 */
+    var e = tileBleed(g, T);
     g.save();
     g.translate(x + T / 2, y + T / 2);
     g.scale(fx, fy);
-    g.drawImage(im, -T / 2, -T / 2, T, T);
+    if (e > 0 && im.naturalWidth) {
+      /* 안쪽은 1:1 그대로, 둘레만 이웃 결로 채워 겹친다 */
+      var k = e / T;
+      var sw = im.naturalWidth * (1 + 2 * k), sh = im.naturalHeight * (1 + 2 * k);
+      var bl = bledGround(im);
+      g.drawImage(bl.cv, bl.b - im.naturalWidth * k, bl.b - im.naturalHeight * k, sw, sh,
+        -T / 2 - e, -T / 2 - e, T + e * 2, T + e * 2);
+    } else {
+      g.drawImage(im, -T / 2, -T / 2, T, T);
+    }
     g.restore();
   }
   function roundRect(g, x, y, w, h, r) {

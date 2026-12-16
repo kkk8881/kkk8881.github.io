@@ -93,8 +93,12 @@
           miniCol: p.k === 'mob' ? 'rgba(214,116,92,.9)' : p.k === 'hunt' ? 'rgba(224,190,120,.9)' : 'rgba(150,200,160,.9)'
         });
       } else {
-        /* v53: 특수 고장은 그 땅의 채집물만 선다 — 지도가 남긴 약초밭·광맥 자리는 건너뛴다 */
-        if (window.V53 && V53.gatherOf && V53.gatherOf(region) && p.k !== 'lair') return;
+        /* v53: 특수 고장은 그 땅의 채집물만 선다 — 지도가 남긴 약초밭·광맥 자리는 건너뛴다
+           v54: 일반 고장(해안·설원·늪…)도 그 땅의 채집물이 서므로, 지도 자리를 건너뛰는 것은
+           덤불조차 자라지 않는 특수 고장뿐이다 (V54.isBare) */
+        var bareHere = (window.V54 && V54.isBare) ? V54.isBare(region)
+          : !!(window.V53 && V53.gatherOf && V53.gatherOf(region));
+        if (bareHere && p.k !== 'lair') return;
         var pr = PROP[p.k]; if (!pr) return;
         items.push({
           key: p.k + '|' + i, kind: p.k, id: '', x: x, y: y, src: pr.src, h: pr.h, stand: 1.3,
@@ -176,7 +180,8 @@
     }
     /* 덤불·바위·이끼: 숲 바닥을 채운다 */
     /* v53: 다른 세계의 땅에는 덤불이 자라지 않는다 (재밭에 초록 덤불이 서던 것) */
-    var bareWorld = !!(window.V53 && V53.gatherOf && V53.gatherOf(region));
+    var bareWorld = (window.V54 && V54.isBare) ? V54.isBare(region)
+      : !!(window.V53 && V53.gatherOf && V53.gatherOf(region));
     for (var b = 0; b < (bareWorld ? 0 : (isForest ? 240 : 62)); b++) {
       var bx2 = 2 + R() * (W - 4), by2 = 2 + R() * (H - 4);
       if (Math.abs(bx2 - roadX(by2)) < 2.6) continue;
@@ -216,6 +221,12 @@
           miniCol: 'rgba(178,214,150,.9)', vreg: region
         });
       }
+    }
+    /* v54: 그 땅의 채집물이 서는 판(일반 고장)에서도 벌목터는 남긴다 —
+       숲·항구에서 나무를 베는 자리가 사라지면 생활이 끊긴다. 특수 고장에는 두지 않는다. */
+    if (VG && !bareWorld && gset.wood) {
+      items.push({ key: 'wood|g0', kind: 'wood', id: '', x: W * 0.78, y: H * 0.34, src: PROP.wood.src, h: PROP.wood.h, stand: 1.2, label: PROP.wood.n, sub: PROP.wood.act, tone: '#e9d9b4', miniCol: 'rgba(190,210,170,.85)' });
+      placed.push([W * 0.78, H * 0.34]);
     }
     if (!VG) gameSpot('herb', isForest ? 17 : 11, 0.65);
     if (!VG) {
