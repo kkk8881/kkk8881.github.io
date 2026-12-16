@@ -696,14 +696,16 @@
   function tpl(sc) {
     var region = G.place, r = REG[region] || { name: '들' };
     var mode = UI.view === 'hunt' ? 'hunt' : 'region';
-    var place = mode === 'region' ? r.name : r.name + ' 들';
+    /* v52: 다른 세계는 「지옥 들」이 아니라 그 땅의 이름으로 (재의 들·죽은 자의 들) */
+    var vName = (window.V52 && V52.fieldName) ? V52.fieldName(region) : null;
+    var place = mode === 'region' ? r.name : (vName || r.name + ' 들');
     var d = scene();
     var night = isNight();
     var light = night ? 'night' : (G.hour < 8 ? 'dawn' : (G.hour >= 17 ? 'dusk' : 'day'));
     var html = '<div class="isowrap">' +
       '<section class="isostage" id="isoStage" data-light="' + light + '">' +
       '<div class="isoplate" id="isoPlate" style="max-width:62%">' +
-      '<span class="k">' + (night ? '밤' : light === 'dusk' ? '저녁' : '낮') + '의 들판 · ' + es(r.name) + '</span>' +
+      '<span class="k">' + (window.V52 && V52.timeWord && V52.timeWord(region, light) ? V52.timeWord(region, light) : (night ? '밤' : light === 'dusk' ? '저녁' : '낮') + '의 들판') + ' · ' + es(r.name) + '</span>' +
       '<b>' + es(place) + '</b>' +
       '<span class="d">' + G.day + '일째 · ' + hourWord() + ' · ' + es(G.weather || '맑음') + ' · 짐승 <i>' + d.items.filter(function (i) { return i.mob; }).length + '</i>자리</span></div>' +
       '<div class="isoctl isoui"><button class="' + (hfMean() === 'walk' ? 'on' : '') + '" onclick="A(\'hfSetMean\',\'walk\')">걸어서</button>' +
@@ -789,6 +791,7 @@
   }
 
   function sideHtml(region, r, d, mode) {
+    var vName = (window.V52 && V52.fieldName) ? V52.fieldName(region) : null;
     var mobs = d.items.filter(function (i) { return i.mob; });
     var props = d.items.filter(function (i) { return PROP[i.kind]; });
     /* 같은 이름의 짐승·채집물은 한 줄로 묶는다 (같은 이름이 여러 번 뜨던 목록) */
@@ -838,7 +841,7 @@
     var mx = Math.round(cl((G.hp || 0) / Math.max(1, (window.eff ? eff().hp : 100)) * 100, 0, 100));
     return '<aside class="isoside">' +
       '<div class="isosh"><span class="k">' + es(r.sub || '들판') + '</span>' +
-      '<h3>' + es(r.name || '') + (mode === 'region' ? '' : ' 들') + '</h3>' +
+      '<h3>' + es(mode === 'region' ? (r.name || '') : (vName || (r.name || '') + ' 들')) + '</h3>' +
       '<div class="isorem"><b>' + mobs.length + '</b><span>짐승 자리</span><em>' + (hfMean() === 'horse' ? '말을 타고 있다' : '걸어서 다닌다') + '</em></div></div>' +
       '<div class="isosec">이 들판의 짐승</div>' +
       (rows || '<div class="isoempty">지금은 짐승이 보이지 않는다.</div>') +

@@ -243,10 +243,22 @@
     return img('img/iso/ground-' + t + (dark ? '.jpg' : '-d.jpg'));
   }
   function buildGround(sc, o) {
-    var terr = o.groundTex || GROUND[sc.region] || 'plains', terr2 = o.groundTex2 || GROUND2[sc.region] || 'steppe';
-    sc.g1 = groundTex(terr, o.darkGround);
-    sc.g2 = groundTex(terr2, o.darkGround);
-    sc.texName = TEXALIAS[terr] || terr;
+    /* v52: 그 땅의 흙이 따로 있으면 그것으로 (지옥 = 재바닥) */
+    var ov = (window.V52 && V52.groundOf) ? V52.groundOf(sc.region) : null;
+    var terr = o.groundTex || ov || GROUND[sc.region] || 'plains', terr2 = o.groundTex2 || GROUND2[sc.region] || 'steppe';
+    /* 그 땅의 흙(지옥 = 재바닥)은 이름 그대로 쓴다 — 옛 별칭표가 dirt 로 접어 버린다 */
+    if (ov && !o.groundTex) {
+      /* 그 땅의 빛깔을 입힌 천이 있으면 그것 (없으면 바탕 천 그대로) */
+      var own = 'img/iso/ground-' + sc.region + (o.darkGround ? '.jpg' : '-d.jpg');
+      sc.g1 = img(window.V52 && V52.hasGroundTex && V52.hasGroundTex(sc.region) ? own
+        : 'img/iso/ground-' + ov + (o.darkGround ? '.jpg' : '-d.jpg'));
+      sc.g2 = groundTex(terr2, o.darkGround);
+      sc.texName = ov;
+    } else {
+      sc.g1 = groundTex(terr, o.darkGround);
+      sc.g2 = groundTex(terr2, o.darkGround);
+      sc.texName = TEXALIAS[terr] || terr;
+    }
     sc.darkGround = !!o.darkGround;
     sc.base = DAYBASE[sc.texName] || '#6a5c46';
     preload(o.preload || []);
@@ -268,11 +280,14 @@
     var R2 = rngOf(sc.seed ^ 0x9e3779b9);
     sc.decals = [];
     var n = Math.round(sc.W * sc.H / 26);
+    /* v52: 다른 세계의 바닥에 풀포기·꽃이 돋지 않게 (그 땅의 소품은 V52 가 얹는다) */
+    var bare = !!(window.V52 && V52.decoOf && V52.decoOf(sc.region));
     for (var i = 0; i < n; i++) {
       var k = R2();
       sc.decals.push({
         x: 1 + R2() * (sc.W - 2), y: 1 + R2() * (sc.H - 2),
-        r: 0.18 + R2() * 0.5, t: k < 0.45 ? 'grass' : k < 0.72 ? 'stone' : k < 0.88 ? 'twig' : 'flower',
+        r: 0.18 + R2() * 0.5,
+        t: bare ? (k < 0.55 ? 'stone' : 'twig') : (k < 0.45 ? 'grass' : k < 0.72 ? 'stone' : k < 0.88 ? 'twig' : 'flower'),
         a: 0.25 + R2() * 0.45
       });
     }
@@ -616,7 +631,7 @@
     var cs = [[u0, v0], [u1, v0], [u0, v1], [u1, v1]];
     for (var q = 0; q < 4; q++) {
       var u = cs[q][0], v = cs[q][1];
-      var x = (u / k1 + v / k2) / 2, y = (v / k2 - u / k1) / 2;
+      var x = (u / k1 - v / k2) / 2, y = (-v / k2 - u / k1) / 2;
       if (x < x0) x0 = x; if (x > x1) x1 = x;
       if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
@@ -634,7 +649,7 @@
     try {
       g.save();
       g.beginPath(); g.rect(0.5, 0.5, inner + 1, inner + 1); g.clip();
-      g.setTransform(k1 * cs, k2 * cs, -k1 * cs, k2 * cs, (1 - i * tw) * cs, (1 - j * tw) * cs);
+      g.setTransform(k1 * cs, -k2 * cs, -k1 * cs, -k2 * cs, (1 - i * tw) * cs, (1 - j * tw) * cs);
       paintGroundPlane(g, sc, 0, box);
       g.restore();
     } catch (e) { try { console && console.error && console.error(e); } catch (e2) { } }
@@ -647,7 +662,7 @@
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.beginPath(); g.rect(dxPx, dyPx, tw * dpr, tw * dpr); g.clip();
-    g.setTransform(dpr * k1, dpr * k2, -dpr * k1, dpr * k2, dpr * (i * tw), dpr * (j * tw));
+    g.setTransform(dpr * k1, -dpr * k2, -dpr * k1, -dpr * k2, dpr * (i * tw), dpr * (j * tw));
     paintGroundPlane(g, sc, 0, box);
     g.restore();
   }
@@ -666,6 +681,12 @@
 
   /* 화면에 걸치는 구역을 그린다 (없는 것은 그 자리에서 굽는다) */
   function drawGround(sc, g, s, ox, oy, dpr) {
+    /* 바닥 천이 아직 안 왔으면 구역을 굽지 않는다 — 천 없이 구운 구역은
+       다시 구워지지 않아 화면에 민무늬 사각형으로 남는다(v52에서 겪음) */
+    if (!window.ISO_NOGROUND && !(sc.g1 && sc.g1.__ok)) {
+      g.fillStyle = sc.base; g.fillRect(0, 0, sc.w, sc.h);
+      return;
+    }
     var cs = dpr;
     var tw = Math.round(CH_T * cs) / cs;         /* 기기 픽셀에 딱 맞는 변 길이 */
     var gen = groundGen(sc);
@@ -921,6 +942,8 @@
         g.beginPath(); g.arc(dc.x, dc.y, dc.r * 0.18, 0, 6.2832); g.fill();
       }
     }
+    /* v52: 바닥 소품(잿빛 바위·화산 균열·불씨·재더미) — 구울 때 한 번만 */
+    if (window.V52 && V52.paintGround) { try { V52.paintGround(g, sc, box); } catch (e) { } }
     /* 오솔길·산길: 들판 바닥과 같은 변환 위에 깔아 둔다 */
     if (sc.paintGround) { try { sc.paintGround(g, sc, box); } catch (e) { } }
   }
