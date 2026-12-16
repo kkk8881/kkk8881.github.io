@@ -200,7 +200,7 @@
        낮춘다 — 화면이 넓을수록 채우는 픽셀이 제곱으로 늘어 60fps를 놓치기
        때문이다. 무대 전체가 230만 픽셀을 넘지 않게 맞춘다(2배 → 1.6배). */
     var cap = (w <= 430 && (window.devicePixelRatio || 1) > 2) ? 1.6 : 2;
-    var fit = Math.sqrt(1750000 / Math.max(1, w * h));
+    var fit = Math.sqrt(1600000 / Math.max(1, w * h));
     if (fit < cap) cap = Math.max(1, fit);
     if (window.ISO_DPR_MAX) cap = window.ISO_DPR_MAX;   /* 견줌·검사용 */
     sc.capDpr = cap;
