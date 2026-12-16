@@ -610,8 +610,8 @@
   function huntMap(region) {
     var r = REG[region]; if (!r) return null;
     if (!G.huntMaps) G.huntMaps = {};
-    if (G.huntMaps[region] && G.huntMaps[region].v === 2) return G.huntMaps[region];
-    var rnd = rngOf(hash('hunt|' + region)), m = { v: 2, region: region, spots: [], trail: [], pos: null, seen: {} };
+    if (G.huntMaps[region] && G.huntMaps[region].v === 3) return G.huntMaps[region];
+    var rnd = rngOf(hash('hunt|' + region)), m = { v: 3, region: region, spots: [], trail: [], pos: null, seen: {} };
     var W = 360, H = 330;
     var t = TERR[region] || TERR.plains;
     m.terr = t;
@@ -629,8 +629,13 @@
     mobs.forEach(function (id) { var p = spots[idx++]; m.spots.push({ k: 'mob', id: id, x: p[0], y: p[1] }); });
     hunts.forEach(function (id) { var p = spots[idx++]; m.spots.push({ k: 'hunt', id: id, x: p[0], y: p[1] }); });
     wild.forEach(function (id) { var p = spots[idx++]; m.spots.push({ k: 'wild', id: id, x: p[0], y: p[1] }); });
-    // 자원 — v53: 특수 고장은 그 땅의 채집물(잿불 광석·망혼 버섯…)이 따로 서므로
-    //       여기서 약초밭·광맥 자리를 만들지 않는다
+    // 자원 — v56: 그 땅의 채집물이 서는 판에서는 옛 약초밭·광맥·열매 자리표를
+    //       **그 땅의 채집물 이름을 단 자리표**로 바꾼다(들판에 세운 것과 같은 이름,
+    //       같은 거둘 것). 벌목터·어장처럼 채집물로는 대신할 수 없는 자리만 따로 둔다.
+    var resSpots = (window.V56 && V56.resSpots) ? V56.resSpots(region) : null;
+    if (resSpots && resSpots.length) {
+      for (var rs = 0; rs < resSpots.length; rs++) m.spots.push(resSpots[rs]);
+    } else {
     var gathers = r.gathers || {};
     /* v54: 자리표를 건너뛰는 것은 덤불조차 자라지 않는 특수 고장뿐이다 —
        일반 고장(해안·설원·늪…)은 그 땅의 채집물이 서지만 지도의 약초·광맥 자리는 그대로 둔다 */
@@ -641,6 +646,7 @@
       if (gathers.wood) m.spots.push({ k: 'wood', x: 300, y: 60 });
       if (gathers.ore || gathers.stone) m.spots.push({ k: 'ore', x: 40, y: 160 });
       if (gathers.food) m.spots.push({ k: 'food', x: 200, y: 250 });
+    }
     }
     // 굴·은신처
     m.spots.push({ k: 'lair', x: 330, y: 300 });
@@ -677,6 +683,9 @@
     });
     // 사냥터 자리
     (m.spots || []).forEach(function (p) {
+      /* v56: 떠돌이 사람 자리는 자리표를 그리지 않는다 — 이름이 없어
+         빈 이름표에 '열매' 글자만 남던 자리 (npcbrain 이 더한 자리) */
+      if (p.k === 'npc') return;
       var key = p.k + p.x;
       var label = '';
       if (p.k === 'mob') label = MON[p.id] ? MON[p.id].name : '몬스터';
@@ -686,6 +695,8 @@
       else if (p.k === 'wood') label = '벌목터';
       else if (p.k === 'ore') label = '바위·광맥';
       else if (p.k === 'food') label = '열매·먹을 것';
+      else if (p.k === 'prop') label = p.name || '채집물';
+      else if (p.k === 'fish') label = '어장 · 낚시';
       else if (p.k === 'lair') label = '굴';
       s += '<g onclick="A(\'hmTap\',\'' + p.k + '\',\'' + p.id + '\')" style="cursor:pointer">';
       var bw = p.k === 'mob' || p.k === 'hunt' || p.k === 'wild' ? 30 : 26;
@@ -695,6 +706,12 @@
         s += '<circle cx="' + (p.x - 3) + '" cy="' + (p.y - 8) + '" r="1.8" fill="#ffd9a0"/><circle cx="' + (p.x + 3) + '" cy="' + (p.y - 8) + '" r="1.8" fill="#ffd9a0"/>';
       } else if (p.k === 'lair') {
         s += '<path d="M' + (p.x - 16) + ',' + p.y + ' q0,-22 16,-22 q16,0 16,22 z" fill="#15100c" stroke="#5a4a34"/>';
+      } else if (p.k === 'fish') {
+        s += '<circle cx="' + p.x + '" cy="' + (p.y - 4) + '" r="10" fill="#16242e" stroke="#8fc0d0"/>';
+        s += '<text x="' + p.x + '" y="' + (p.y + 1) + '" text-anchor="middle" font-size="10" fill="#a8d6e4" font-weight="700">물</text>';
+      } else if (p.k === 'prop') {
+        s += '<circle cx="' + p.x + '" cy="' + (p.y - 4) + '" r="10" fill="#241f18" stroke="#8a7a5a"/>';
+        s += '<text x="' + p.x + '" y="' + (p.y + 1) + '" text-anchor="middle" font-size="10" fill="#d9b168" font-weight="700">' + esc2(p.mark || '채') + '</text>';
       } else {
         s += '<circle cx="' + p.x + '" cy="' + (p.y - 4) + '" r="10" fill="#241f18" stroke="#8a7a5a"/>';
         s += '<text x="' + p.x + '" y="' + (p.y + 1) + '" text-anchor="middle" font-size="10" fill="#d9b168" font-weight="700">' + (p.k === 'herb' ? '풀' : p.k === 'wood' ? '나무' : p.k === 'ore' ? '돌' : '열매') + '</text>';
@@ -720,6 +737,8 @@
     if (kind === 'mob') { startBattle(id, { back: 'hunt' }); return; }
     if (kind === 'hunt') { startBattle(id, { hunt: 1, mode: 'hunt', back: 'hunt' }); return; }
     if (kind === 'wild') { go('tame'); return; }
+    if (kind === 'prop') { if (window.V56 && V56.gatherProp) V56.gatherProp(G.place, id); render(); return; }
+    if (kind === 'fish') { ACT.fish(); return; }
     if (kind === 'herb') { ACT.gather('herb'); render(); return; }
     if (kind === 'wood') { ACT.gather('wood'); render(); return; }
     if (kind === 'ore') { ACT.gather('ore'); render(); return; }
@@ -751,7 +770,7 @@
       '<div class="tmseg"><button class="pill gold" onclick="A(\'tmTab\',\'그림 지도\')">그림 지도</button>' +
       '<button class="pill" onclick="A(\'tmTab\',\'글 목록\')">글 목록</button></div></div>' +
       '<div class="tmwrap"><div id="tmMap">' + drawHunt(m) + '</div></div>' +
-      '<div class="small" style="padding:6px 14px 0">짐승을 짚으면 사냥이 시작된다. 약초밭·광맥도 짚으면 캔다.</div>' +
+      '<div class="small" style="padding:6px 14px 0">짐승을 짚으면 사냥이 시작된다. 채집물을 짚으면 캔다.</div>' +
       '<div class="pad"><div class="tmpeople">' + spots.map(function (p) {
         return '<button class="tmchip" onclick="A(\'hmTap\',\'' + p.k + '\',\'' + p.id + '\')">' + esc2(window.monNameOf ? monNameOf(p.id) : (MON[p.id] ? MON[p.id].name : '짐승')) + '<i>' + (p.k === 'hunt' ? '사냥감' : p.k === 'wild' ? '야생' : '몬스터') + '</i></button>';
       }).join('') + '</div>' +

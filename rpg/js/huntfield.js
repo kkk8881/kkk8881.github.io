@@ -99,6 +99,10 @@
         var bareHere = (window.V54 && V54.isBare) ? V54.isBare(region)
           : !!(window.V53 && V53.gatherOf && V53.gatherOf(region));
         if (bareHere && p.k !== 'lair') return;
+        /* v56: 그 땅의 채집물이 서는 판에서는 지도가 남긴 옛 자원 자리표(약초밭·
+           광맥·열매덤불·버섯무리·벌목터)를 세우지 않는다 — 그 땅의 채집물 옆에
+           옛 이름표가 하나 더 뜨는 자리였다. 벌목터는 아래에서 따로 한 번 선다. */
+        if (VG && (p.k === 'herb' || p.k === 'ore' || p.k === 'food' || p.k === 'mushroom' || p.k === 'wood')) return;
         var pr = PROP[p.k]; if (!pr) return;
         items.push({
           key: p.k + '|' + i, kind: p.k, id: '', x: x, y: y, src: pr.src, h: pr.h, stand: 1.3,
@@ -218,7 +222,9 @@
         items.push({
           key: sp0.kind + '|g' + vi, kind: sp0.kind, id: '', x: sp0.x, y: sp0.y, src: vp.src,
           h: vp.h, stand: 1.05, label: vp.n, sub: vp.act, tone: '#e9d9b4',
-          miniCol: 'rgba(178,214,150,.9)', vreg: region
+          miniCol: 'rgba(178,214,150,.9)', vreg: region,
+          /* v56: 밤에 바닥에 묻히는 어두운 채집물은 달빛 반사광을 한 겹 받는다 */
+          nightSheen: (window.V56 && V56.darkProp && V56.darkProp(sp0.kind)) ? 1 : 0
         });
       }
     }

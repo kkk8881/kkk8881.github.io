@@ -240,6 +240,194 @@
     var x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
     return (x - Math.floor(x)) - .5;
   }
+  function h01(seed) { return jit(seed) + .5; }
+
+  /* ── ?v=56 흙길: 띠 하나로 채우고 가장자리에 흙·잔돌·풀을 흩는다 ─────
+     예전에는 같은 선을 굵기만 달리해 세 번 그었다(2.15 · 1.42 · 0.62m).
+     선을 0.3m마다 흰 잡음으로 흔들었더니 가장자리가 물결처럼 부풀었고,
+     바탕 얼룩의 둥근 자국까지 겹쳐 "반투명 원을 찍은" 것처럼 보였다.
+     이제는 중심선을 부드럽게 다듬어 천천히 굽이치게 하고, 폭이 조금씩
+     달라지는 한 폭의 띠로 채운 뒤(안쪽으로 여섯 겹), 가장자리에 잔돌·
+     풀포기·잔가지를 흩어 손으로 닦은 옛 가도처럼 만든다.
+     길은 청크를 구울 때 한 번만 그리므로 프레임 값은 늘지 않는다. */
+  function trailShape(pts, idx, wmul) {
+    wmul = wmul || 1.0;
+    var rs = resample(pts, 0.45), n = rs.length, i, pass;
+    var px = [], py = [], qx = [], qy = [];
+    for (i = 0; i < n; i++) { px.push(rs[i][0]); py.push(rs[i][1]); }
+    /* 세 번 다듬어 잡음을 걷어 낸다 */
+    for (pass = 0; pass < 3; pass++) {
+      for (i = 0; i < n; i++) {
+        var a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+        qx[i] = (px[a] + px[i] * 2 + px[b]) / 4;
+        qy[i] = (py[a] + py[i] * 2 + py[b]) / 4;
+      }
+      for (i = 0; i < n; i++) { px[i] = qx[i]; py[i] = qy[i]; }
+    }
+    var S = [], nx = [], ny = [], tx = [], ty = [], acc = 0;
+    for (i = 0; i < n; i++) {
+      var a2 = Math.max(0, i - 1), b2 = Math.min(n - 1, i + 1);
+      var dx = px[b2] - px[a2], dy = py[b2] - py[a2], dl = Math.hypot(dx, dy) || 1;
+      tx.push(dx / dl); ty.push(dy / dl); nx.push(-dy / dl); ny.push(dx / dl);
+      if (i) acc += Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1]);
+      S.push(acc);
+    }
+    var ph = idx * 2.71 + 1.37;
+    function hw(s) { return wmul * (1.02 + 0.15 * Math.sin(s * 0.42 + ph) + 0.07 * Math.sin(s * 1.13 + ph * 1.7)); }
+    function cxAt(s) { return wmul * (0.26 * Math.sin(s * 0.31 + ph * 1.3) + 0.11 * Math.sin(s * 0.83 + ph * 2.1)); }
+    function rag(s, side) {
+      var p = ph + (side > 0 ? 2.1 : 4.7);
+      return wmul * (0.052 * Math.sin(s * 5.1 + p) + 0.032 * Math.sin(s * 9.7 + p * 2.3) + 0.018 * Math.sin(s * 19.3 + p));
+    }
+    return {
+      n: n, px: px, py: py, S: S, nx: nx, ny: ny, tx: tx, ty: ty, len: acc, hw: hw, cxAt: cxAt, rag: rag,
+      iOf: function (s) { return Math.max(0, Math.min(n - 1, Math.round(s / 0.45))); },
+      /* 거리 s, 옆으로 lat(중심선 기준 m, +면 오른쪽) 지점 */
+      at: function (s, lat) {
+        var j = Math.max(0, Math.min(n - 1, Math.round(s / 0.45)));
+        var o = cxAt(s) + lat;
+        return [px[j] + nx[j] * o, py[j] + ny[j] * o, j];
+      },
+      edge: function (j, k, side) {
+        var s = S[j], o = cxAt(s) + side * (hw(s) * k + rag(s, side) * (0.35 + 0.65 * k));
+        return [px[j] + nx[j] * o, py[j] + ny[j] * o];
+      }
+    };
+  }
+
+  /* 한 겹의 띠(양쪽 가장자리를 이은 폐곡선) */
+  function trailBand(g, B, k, i0, i1) {
+    var j, p;
+    g.beginPath();
+    p = B.edge(i0, k, -1); g.moveTo(p[0], p[1]);
+    for (j = i0 + 1; j <= i1; j++) { p = B.edge(j, k, -1); g.lineTo(p[0], p[1]); }
+    for (j = i1; j >= i0; j--) { p = B.edge(j, k, 1); g.lineTo(p[0], p[1]); }
+    g.closePath();
+  }
+
+  /* 옆으로 비껴 놓은 좁은 띠 (수레바퀴 자국처럼) */
+  function trailOffsetBand(g, B, lat0, wt, i0, i1) {
+    var j, p;
+    g.beginPath();
+    p = B.at(B.S[i0], lat0 - wt); g.moveTo(p[0], p[1]);
+    for (j = i0 + 1; j <= i1; j++) { p = B.at(B.S[j], lat0 - wt); g.lineTo(p[0], p[1]); }
+    for (j = i1; j >= i0; j--) { p = B.at(B.S[j], lat0 + wt); g.lineTo(p[0], p[1]); }
+    g.closePath();
+  }
+
+  function paintTrail(g, B, mt, opt, i0, i1, bx0, by0, bx1, by1) {
+    /* 여섯 겹: 바깥은 어둡게(흙이 바탕에 번지는 자리), 안쪽은 볕에 바랜 흙빛 */
+    var road = !!(opt && opt.road);
+    var LAY = mt
+      ? [[1.0, 'rgba(74,72,64,.17)'], [0.94, 'rgba(132,130,120,.16)'], [0.83, 'rgba(176,172,160,.19)'],
+      [0.66, 'rgba(196,192,180,.15)'], [0.46, 'rgba(212,210,202,.12)'], [0.26, 'rgba(226,226,222,.10)']]
+      : road
+        ? [[1.0, 'rgba(40,32,22,.20)'], [0.95, 'rgba(78,64,44,.17)'], [0.86, 'rgba(104,86,62,.16)'],
+        [0.70, 'rgba(120,100,74,.12)'], [0.50, 'rgba(132,112,84,.09)'], [0.28, 'rgba(142,122,92,.07)']]
+        : [[1.0, 'rgba(92,76,54,.17)'], [0.94, 'rgba(138,116,84,.15)'], [0.83, 'rgba(176,148,108,.20)'],
+        [0.66, 'rgba(194,168,126,.15)'], [0.46, 'rgba(206,184,144,.12)'], [0.26, 'rgba(218,198,158,.10)']];
+    g.save();
+    g.lineJoin = 'round';
+    for (var q = 0; q < LAY.length; q++) {
+      trailBand(g, B, LAY[q][0], i0, i1);
+      g.fillStyle = LAY[q][1];
+      g.fill();
+    }
+    if (road) {
+      /* 수레바퀴 두 줄 — 폭이 고른 점선이 아니라, 길을 따라 길게 눌린 자리 */
+      g.fillStyle = 'rgba(26,22,14,.13)';
+      trailOffsetBand(g, B, -B.hw(B.S[i0]) * .42, .30, i0, i1); g.fill();
+      trailOffsetBand(g, B, B.hw(B.S[i0]) * .42, .30, i0, i1); g.fill();
+      g.fillStyle = 'rgba(196,178,142,.05)';
+      trailOffsetBand(g, B, 0, .26, i0, i1); g.fill();
+    }
+    /* 길 안쪽의 옅은 얼룩(닳은 자리·젖은 자리) — 크게 찍으면 도장이 되므로 작고 촘촘하게 */
+    for (var s1 = 0.4; s1 < B.len; s1 += 0.92) {
+      var h = h01(s1 * 3.7 + 11.1);
+      var w = B.hw(s1);
+      var pp = B.at(s1 + h * .4, (h01(s1 * 5.3 + 4.2) - .5) * w * 1.2);
+      if (pp[0] < bx0 || pp[0] > bx1 || pp[1] < by0 || pp[1] > by1) continue;
+      var jj = pp[2], ang = Math.atan2(B.ty[jj], B.tx[jj]) + (h - .5) * .8;
+      g.save(); g.translate(pp[0], pp[1]); g.rotate(ang); g.scale(1, .42 + h * .34);
+      g.fillStyle = h < .5 ? (mt ? 'rgba(96,94,88,.055)' : 'rgba(96,78,54,.055)') : (mt ? 'rgba(232,230,222,.05)' : 'rgba(230,212,172,.05)');
+      g.beginPath(); g.arc(0, 0, .13 + h * .17, 0, 6.2832); g.fill();
+      g.restore();
+    }
+    /* 흙 부스러기 — 길 안쪽에 아주 작게 흩뿌린다 */
+    for (var s2 = 0.2; s2 < B.len; s2 += 0.34) {
+      var h2 = h01(s2 * 7.1 + 2.3);
+      var pw = B.hw(s2);
+      var p2 = B.at(s2, (h01(s2 * 2.9 + 8.7) - .5) * pw * 1.7);
+      if (p2[0] < bx0 || p2[0] > bx1 || p2[1] < by0 || p2[1] > by1) continue;
+      g.fillStyle = h2 < .5 ? (mt ? 'rgba(78,76,70,.16)' : 'rgba(74,58,38,.16)') : (mt ? 'rgba(238,238,232,.13)' : 'rgba(232,214,176,.12)');
+      g.beginPath(); g.arc(p2[0], p2[1], .022 + h2 * .035, 0, 6.2832); g.fill();
+    }
+    /* 길가 잔돌 — 가장자리에 걸쳐 놓아 경계를 끊는다 */
+    for (var s3 = 0.45; s3 < B.len; s3 += 0.66) {
+      var h3 = h01(s3 * 4.3 + 6.1), h4 = h01(s3 * 9.7 + 1.9);
+      var side3 = h3 < .5 ? -1 : 1;
+      var w3 = B.hw(s3);
+      var lat3 = side3 * w3 * (.82 + h4 * .26);
+      var p3 = B.at(s3, lat3);
+      if (p3[0] < bx0 || p3[0] > bx1 || p3[1] < by0 || p3[1] > by1) continue;
+      var r3 = .045 + h4 * .075;
+      g.fillStyle = mt ? 'rgba(66,64,58,.42)' : 'rgba(78,62,42,.40)';
+      g.beginPath(); g.ellipse(p3[0], p3[1], r3, r3 * .62, 0, 0, 6.2832); g.fill();
+      g.fillStyle = mt ? 'rgba(226,228,224,.30)' : 'rgba(206,186,148,.26)';
+      g.beginPath(); g.ellipse(p3[0] - r3 * .18, p3[1] - r3 * .34, r3 * .62, r3 * .34, 0, 0, 6.2832); g.fill();
+      if (h4 > .82) {            /* 한 뼘 큰 돌 */
+        g.fillStyle = mt ? 'rgba(60,58,52,.5)' : 'rgba(70,56,38,.46)';
+        g.beginPath(); g.ellipse(p3[0] + side3 * .05, p3[1] + .03, r3 * 1.5, r3 * .9, 0, 0, 6.2832); g.fill();
+      }
+    }
+    /* 풀포기 — 길 가장자리를 넘어 자란 풀결 */
+    for (var s4 = 0.9; s4 < B.len; s4 += 1.05) {
+      var h5 = h01(s4 * 6.7 + 3.3), h6 = h01(s4 * 12.1 + 5.5);
+      var side4 = h5 < .5 ? -1 : 1;
+      var w4 = B.hw(s4);
+      var p4 = B.at(s4, side4 * w4 * (.94 + h6 * .16));
+      if (p4[0] < bx0 - 1 || p4[0] > bx1 + 1 || p4[1] < by0 - 1 || p4[1] > by1 + 1) continue;
+      var j4 = p4[2], ang4 = Math.atan2(B.ty[j4], B.tx[j4]);
+      var nb = 3 + Math.floor(h6 * 3);
+      g.strokeStyle = mt ? 'rgba(92,94,78,.34)' : 'rgba(52,64,36,.34)';
+      g.lineWidth = .045;
+      g.beginPath();
+      for (var b = 0; b < nb; b++) {
+        var lean = (h01(s4 * (3 + b) + b * 2.7) - .5) * .55;
+        var ln = .16 + h01(s4 * 5 + b * 1.3) * .24;
+        var ox = Math.cos(ang4) * ln * side4 * .55 + Math.sin(ang4) * lean * .3;
+        var oy = Math.sin(ang4) * ln * side4 * .55 - Math.cos(ang4) * lean * .3;
+        g.moveTo(p4[0] + Math.cos(ang4) * (b - nb / 2) * .05, p4[1] + Math.sin(ang4) * (b - nb / 2) * .05);
+        g.quadraticCurveTo(p4[0] + ox * .6 + lean * .25, p4[1] + oy * .6 - .05, p4[0] + ox + lean * .4, p4[1] + oy - ln * .45);
+      }
+      g.stroke();
+      if (h6 > .78) {            /* 마른 풀 한 줌 */
+        g.strokeStyle = mt ? 'rgba(214,212,196,.26)' : 'rgba(176,164,104,.22)';
+        g.lineWidth = .035;
+        g.beginPath();
+        g.moveTo(p4[0], p4[1]);
+        g.quadraticCurveTo(p4[0] + side4 * .18, p4[1] - .16, p4[0] + side4 * .26, p4[1] - .26);
+        g.stroke();
+      }
+    }
+    /* 잔가지 — 가장자리를 비스듬히 가로지른다 */
+    for (var s5 = 2.1; s5 < B.len; s5 += 3.3) {
+      var h7 = h01(s5 * 8.3 + 9.1);
+      var side5 = h7 < .5 ? -1 : 1;
+      var w5 = B.hw(s5);
+      var p5 = B.at(s5, side5 * w5 * (.7 + h7 * .45));
+      if (p5[0] < bx0 || p5[0] > bx1 || p5[1] < by0 || p5[1] > by1) continue;
+      var j5 = p5[2], ang5 = Math.atan2(B.ty[j5], B.tx[j5]) + (h7 - .5) * 1.4;
+      var ln5 = .22 + h7 * .3;
+      g.strokeStyle = mt ? 'rgba(66,62,56,.32)' : 'rgba(48,38,24,.32)';
+      g.lineWidth = .035;
+      g.beginPath(); g.moveTo(p5[0], p5[1]);
+      g.lineTo(p5[0] + Math.cos(ang5) * ln5, p5[1] + Math.sin(ang5) * ln5);
+      g.stroke();
+    }
+    g.restore();
+  }
+
   function paintGround(g, sc, box) {
     if (!sc || !sc.trails) return;
     var mt = !!sc.mountain;
@@ -261,37 +449,48 @@
         tb = tr.__box = [tx0 - 3, ty0 - 3, tx1 + 3, ty1 + 3];
       }
       if (box && (tb[2] < bx0 || tb[0] > bx1 || tb[3] < by0 || tb[1] > by1)) continue;
-      var rs = tr.__rs || (tr.__rs = resample(pts, 0.3));
-      /* 길의 중심선을 조금씩 흔들어 자연스럽게 만든다 */
-      var line = [];
-      for (var s1 = 0; s1 < rs.length; s1++) {
-        var a0 = rs[Math.max(0, s1 - 1)], b0 = rs[Math.min(rs.length - 1, s1 + 1)];
-        var tx = b0[0] - a0[0], ty = b0[1] - a0[1], tl = Math.hypot(tx, ty) || 1;
-        var nx = -ty / tl, ny = tx / tl;
-        var off = jit(s1 * 0.7 + i * 3.1) * 0.30;
-        line.push([rs[s1][0] + nx * off, rs[s1][1] + ny * off]);
+      var B = tr.__shape || (tr.__shape = trailShape(pts, i));
+      /* 이 구역(청크)에 걸치는 구간만 그린다 */
+      var i0 = B.n, i1 = -1;
+      for (var q = 0; q < B.n; q++) {
+        var X = B.px[q], Y = B.py[q];
+        if (X < bx0 || X > bx1 || Y < by0 || Y > by1) continue;
+        if (q < i0) i0 = q;
+        if (q > i1) i1 = q;
       }
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      g.beginPath();
-      for (var s2 = 0; s2 < line.length; s2++) { if (s2) g.lineTo(line[s2][0], line[s2][1]); else g.moveTo(line[s2][0], line[s2][1]); }
-      g.strokeStyle = mt ? 'rgba(84,80,70,.22)' : 'rgba(86,66,42,.20)'; g.lineWidth = 2.15; g.stroke();
-      g.strokeStyle = mt ? 'rgba(178,172,156,.46)' : 'rgba(188,154,104,.44)'; g.lineWidth = 1.42; g.stroke();
-      g.strokeStyle = mt ? 'rgba(232,228,214,.16)' : 'rgba(228,204,162,.16)'; g.lineWidth = 0.62; g.stroke();
-      /* 길가 잔돌·풀 */
-      for (var q3 = 2; q3 < line.length - 1; q3 += 5) {
-        var side = (jit(q3 * 3.1 + i) > 0 ? 1 : -1);
-        var ax3 = line[q3][0] + side * (0.82 + Math.abs(jit(q3)) * .36);
-        var ay3 = line[q3][1] + side * 0.42;
-        g.fillStyle = mt ? 'rgba(92,88,78,.45)' : 'rgba(112,92,62,.38)';
-        g.beginPath(); g.arc(ax3, ay3, .13, 0, 6.2832); g.fill();
-        if (q3 % 15 === 2) {
-          g.fillStyle = mt ? 'rgba(214,218,206,.28)' : 'rgba(150,164,110,.26)';
-          g.beginPath(); g.arc(ax3 + side * .22, ay3 - .12, .10, 0, 6.2832); g.fill();
-        }
-      }
+      if (i1 < 0) continue;
+      i0 = Math.max(0, i0 - 7); i1 = Math.min(B.n - 1, i1 + 7);
+      paintTrail(g, B, mt, null, i0, i1, bx0, by0, bx1, by1);
     }
     g.restore();
   }
+
+  /* ── ?v=56 큰길(옛 가도): 점선 도장을 걷고 같은 띠 그리기로 그린다 ────
+     예전에는 큰길을 세 번 굵게 그은 뒤 `setLineDash([0.6,1.6])`으로 마지막
+     한 번을 찍었다. 둥근 끝(round cap)이라 점선 하나하나가 길을 가로지른
+     둥근 캡슐로 남아, 들판에 옅은 타원을 일정한 간격으로 찍은 것처럼 보였다.
+     이제 흙길과 같은 띠로 그리고 수레바퀴 자국을 길게 눌러 준다. */
+  function paintRoad(g, sc, box, dy) {
+    if (!sc || !sc.road || sc.road.length < 2) return;
+    var pts = sc.road.map(function (p) { return [p.x, p.y]; });
+    var B = sc.__roadShape;
+    if (!B || B.n !== pts.length) B = sc.__roadShape = trailShape(pts, 7, 2.05);
+    var bx0 = box ? box[0] - 3 : -1e9, by0 = box ? box[1] - 3 : -1e9;
+    var bx1 = box ? box[2] + 3 : 1e9, by1 = box ? box[3] + 3 : 1e9;
+    var i0 = B.n, i1 = -1;
+    for (var q = 0; q < B.n; q++) {
+      if (B.px[q] < bx0 || B.px[q] > bx1 || B.py[q] < by0 || B.py[q] > by1) continue;
+      if (q < i0) i0 = q;
+      if (q > i1) i1 = q;
+    }
+    if (i1 < 0) return;
+    i0 = Math.max(0, i0 - 7); i1 = Math.min(B.n - 1, i1 + 7);
+    g.save();
+    if (dy) g.translate(0, dy);
+    paintTrail(g, B, !!sc.mountain, { road: 1 }, i0, i1, bx0, by0, bx1, by1);
+    g.restore();
+  }
+  window.FL.paintRoad = paintRoad;
 
   /* 들판 장면에 길·푯말을 넣는다 */
   window.FL.dress = function (region, W, H, items, actors, opt) {

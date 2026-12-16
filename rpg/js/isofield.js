@@ -811,18 +811,34 @@
       else g.fillRect(0, 0, sc.W, sc.H);
     }
     g.globalAlpha = 1;
-    /* 바닥 얼룩 */
+    /* 바닥 얼룩 — ?v=56: 동그란 도장 자국처럼 보이던 것을 비스듬히 눕힌 여러 겹 얼룩으로
+       바꿨다. 원 하나를 찍으면 반지름이 같은 경계가 남아 "동글동글한 도장"이 되므로,
+       크게·비스듬히·아주 옅게, 그리고 한 자리에 두세 겹을 겹쳐 가장자리를 흐트러뜨린다. */
     var R = rngOf(sc.seed ^ 0x51ed270b);
     g.globalCompositeOperation = 'soft-light';
-    for (var i = 0; i < 26; i++) {
-      var bx = R() * sc.W, by = R() * sc.H, br = 2.0 + R() * 3.4;
-      var dark = R() < 0.62;
-      if (!hit(bx - br, by - br, bx + br, by + br)) continue;
-      var gg = g.createRadialGradient(bx, by, 0, bx, by, br);
-      gg.addColorStop(0, dark ? 'rgba(40,34,22,.13)' : 'rgba(214,200,160,.045)');
-      gg.addColorStop(1, 'rgba(0,0,0,0)');
+    function blot(cx, cy, rr, ry2, rot, dark, a0) {
+      if (!hit(cx - rr, cy - rr, cx + rr, cy + rr)) return;
+      var c = dark ? '40,34,22' : '214,200,160';
+      g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(1, ry2 / rr);
+      var gg = g.createRadialGradient(0, 0, 0, 0, 0, rr);
+      gg.addColorStop(0, 'rgba(' + c + ',' + a0 + ')');
+      gg.addColorStop(0.52, 'rgba(' + c + ',' + (a0 * 0.58) + ')');
+      gg.addColorStop(1, 'rgba(' + c + ',0)');
       g.fillStyle = gg;
-      g.beginPath(); g.arc(bx, by, br, 0, 6.2832); g.fill();
+      g.beginPath(); g.arc(0, 0, rr, 0, 6.2832); g.fill();
+      g.restore();
+    }
+    /* 아주 큰 얼룩 둘 — 바탕이 고르게 보이지 않게 깔아만 둔다 */
+    for (var w0 = 0; w0 < 2; w0++) {
+      blot(R() * sc.W, R() * sc.H, 13 + R() * 10, 8 + R() * 7, R() * 3.1416, R() < 0.5, 0.045);
+    }
+    for (var i = 0; i < 12; i++) {
+      var bx = R() * sc.W, by = R() * sc.H, br = 2.4 + R() * 4.0;
+      var dark = R() < 0.6, rot = R() * 3.1416, asp = 0.42 + R() * 0.58;
+      blot(bx, by, br, br * asp, rot, dark, dark ? 0.085 : 0.034);
+      /* 가장자리를 흐트러뜨리는 겹 — 같은 자리에 조금 비껴 아주 옅게 */
+      blot(bx + (R() - .5) * br * 1.4, by + (R() - .5) * br * 1.0, br * (.6 + R() * .34),
+        br * asp * (.66 + R() * .5), rot + R() * 1.2, dark, dark ? 0.055 : 0.024);
     }
     g.globalCompositeOperation = 'source-over';
 
@@ -839,20 +855,23 @@
         rb = sc.__roadBox = [rx0 - 4, ry0 - 4, rx1 + 4, ry1 + 4];
       }
       if (hit(rb[0], rb[1], rb[2], rb[3])) {
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      var passes = sc.mode === 'journey' ? [0, sc.H] : [0];
-      for (var pz = 0; pz < passes.length; pz++) {
-        g.save(); g.translate(0, passes[pz] - off);
-        g.strokeStyle = 'rgba(30,24,16,.34)'; g.lineWidth = 4.6;
-        g.beginPath();
-        for (var ri = 0; ri < sc.road.length; ri++) { var rp = sc.road[ri]; if (ri) g.lineTo(rp.x, rp.y); else g.moveTo(rp.x, rp.y); }
-        g.stroke();
-        g.strokeStyle = 'rgba(126,106,76,.22)'; g.lineWidth = 2.4;
-        g.stroke();
-        g.setLineDash([0.6, 1.6]); g.strokeStyle = 'rgba(200,176,126,.12)'; g.lineWidth = 0.55;
-        g.stroke(); g.setLineDash([]);
-        g.restore();
-      }
+        /* ?v=56: 큰길도 흙길과 같은 띠 그리기로 (점선이 둥근 도장으로 찍히던 것을 걷었다) */
+        var passes = sc.mode === 'journey' ? [0, sc.H] : [0];
+        if (window.FL && FL.paintRoad) {
+          for (var pz = 0; pz < passes.length; pz++) FL.paintRoad(g, sc, box, passes[pz] - off);
+        } else {
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        for (var pz = 0; pz < passes.length; pz++) {
+          g.save(); g.translate(0, passes[pz] - off);
+          g.strokeStyle = 'rgba(30,24,16,.34)'; g.lineWidth = 4.6;
+          g.beginPath();
+          for (var ri = 0; ri < sc.road.length; ri++) { var rp = sc.road[ri]; if (ri) g.lineTo(rp.x, rp.y); else g.moveTo(rp.x, rp.y); }
+          g.stroke();
+          g.strokeStyle = 'rgba(126,106,76,.22)'; g.lineWidth = 2.4;
+          g.stroke();
+          g.restore();
+        }
+        }
       }
     }
 
@@ -1115,6 +1134,8 @@
     profMark(sc, 'labels', __t); __t = nowMs();
     /* 빛·날씨 */
     drawLight(sc, g);
+    /* ?v=56: 밤에 묻히는 어두운 채집물에 달빛 반사광 (빛을 누른 뒤에 한 겹) */
+    try { drawNightSheen(sc, g); } catch (e) { }
     profMark(sc, 'light', __t); __t = nowMs();
     drawWeather(sc, g, dt);
     profMark(sc, 'weather', __t); __t = nowMs();
@@ -1614,6 +1635,62 @@
     g.fillStyle = vg; g.fillRect(0, 0, w, h);
   }
   var RNP = [];
+
+  /* ?v=56: 밤에 어두운 채집물(무덤 이끼·밤이끼·철편 더미)은 밤 빛 처리가
+     바닥과 함께 눌러 형태가 사라진다. 그림 자체도 밝혔지만(gen_art56),
+     빛을 누른 **뒤에** 아주 옅은 달빛 반사광을 한 겹 더해 테두리가 바닥에서
+     떼어지게 한다. 64px 판 한 장을 미리 구워 두고 알파만 곱해 그리므로
+     프레임마다 그라데이션을 만드는 값은 없다. */
+  var SHEEN_CV = null;
+  function sheenSprite() {
+    if (SHEEN_CV) return SHEEN_CV;
+    var N = 64, cv = document.createElement('canvas');
+    cv.width = N; cv.height = N;
+    var c = cv.getContext('2d');
+    var gr = c.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+    /* 가운데는 비고 테두리에 빛이 앉는 고리 — 가운데를 밝히면 등불처럼 보인다 */
+    gr.addColorStop(0, 'rgba(200,220,246,0)');
+    gr.addColorStop(.50, 'rgba(198,218,246,.10)');
+    gr.addColorStop(.74, 'rgba(212,230,255,.80)');
+    gr.addColorStop(.90, 'rgba(166,192,226,.20)');
+    gr.addColorStop(1, 'rgba(150,178,214,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, N, N);
+    SHEEN_CV = cv;
+    return cv;
+  }
+  function drawNightSheen(sc, g) {
+    if (window.ISONIGHTSHEEN === 0) return;
+    var L = sc.light || (sc.night ? 'night' : null);
+    if (L !== 'night' && !sc.night && !sc.dark) return;
+    var s = scaleOf(sc), dpr = sc.dpr || 1, cv = sheenSprite();
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < sc.items.length; i++) {
+      var it = sc.items[i];
+      if (!it.nightSheen || it.gone) continue;
+      var pos = toScreen(sc, it.x, it.__wy != null ? it.__wy : it.y);
+      if (pos.x < -60 || pos.x > sc.w + 60 || pos.y < -80 || pos.y > sc.h + 80) continue;
+      var f = depthF(sc, pos.y);
+      var hpx = it.h * s * 1.25 * f;
+      /* ① 그림을 살짝 키워 한 번 더 그린다 — 제 실루엣이 테두리로 번져
+         바닥에서 떨어진다(등불 같은 동그라미가 생기지 않는다) */
+      var im = img(it.src);
+      if (im && im.__ok && hpx > 6) {
+        var wpx = hpx * (im.naturalWidth / im.naturalHeight);
+        var k = it.sheenK == null ? 1.13 : it.sheenK;
+        g.globalAlpha = (it.sheenA == null ? 0.40 : it.sheenA) * (sc.dark ? 1.0 : .9);
+        var w2 = wpx * k, h2 = hpx * k;
+        g.drawImage(im, pos.x - w2 / 2, pos.y - h2 - (h2 - hpx) * .5, w2, h2);
+      }
+      /* ② 발밑에 아주 옅은 달빛 — 땅에 닿은 자리를 띄워 준다 */
+      g.globalAlpha = 0.20;
+      var bw = hpx * 1.15, bh = hpx * 0.34;
+      g.drawImage(cv, pos.x - bw * .5, pos.y - bh * .62, bw, bh);
+    }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    g.restore();
+  }
   function drawWeather(sc, g, dt) {
     var w = sc.w, h = sc.h, wx = sc.weather;
     if (wx === '비') {
