@@ -386,10 +386,10 @@
   function grassPart(g, B, mt, s0, s1, j0, j1, bx0, by0, bx1, by1) {
     g.save();
     trailBand(g, B, 0.97, j0, j1);
-    g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(78,88,66,.26)' : 'rgba(62,78,42,.27)');
+    g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(78,88,66,.17)' : 'rgba(62,78,42,.17)');
     g.fill();
     trailBand(g, B, 0.62, j0, j1);
-    g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(92,104,74,.20)' : 'rgba(74,92,48,.21)');
+    g.fillStyle = segGrad(g, B, s0, s1, mt ? 'rgba(92,104,74,.13)' : 'rgba(74,92,48,.14)');
     g.fill();
     g.restore();
     /* 길을 가로질러 자란 풀포기 — 가장자리가 아니라 안쪽에도 선다 */
@@ -461,7 +461,10 @@
       LAY = LAY.map(function (L, li) {
         var m = /rgba\((\d+),(\d+),(\d+),([.\d]+)\)/.exec(L[1]);
         if (!m) return L;
-        var k = road ? (li < 2 ? .42 : .5) : (li < 2 ? .32 : .44);
+        /* ?v=57: 바탕색을 조금 덜 섞는다 — 32~44%로 섞으면 초록 들판에서 길이
+           거의 같은 초록이 되어 '길의 사연'(젖은 자리·풀 덮인 옛길)이 읽히지 않았다.
+           잿불 들·눈밭에서 베이지가 남지 않을 만큼만(24~34%) 섞는다. */
+        var k = road ? (li < 2 ? .36 : .44) : (li < 2 ? .24 : .34);
         var r = Math.round(+m[1] * (1 - k) + mix[0] * k);
         var gg = Math.round(+m[2] * (1 - k) + mix[1] * k);
         var b = Math.round(+m[3] * (1 - k) + mix[2] * k);
