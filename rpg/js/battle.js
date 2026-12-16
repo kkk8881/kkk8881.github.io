@@ -253,6 +253,13 @@ function turnEnd() {
     for (var act = 0; act < acts && aliveFoes().length; act++) {
       if (act === 1) pushLog(josa(a.name, '이') + ' 빠르게 한 번 더 움직인다!', 'me');
       var tf = foeNow(); if (!tf) break;
+      /* v57: 동료도 적 곁까지 걸어가서 친다 — 닿지 않으면 허공을 치지 않는다 */
+      try {
+        if (window.V57B && V57B.allyGap) {
+          var gmsg = V57B.allyGap(B, B.allies.indexOf(a), tf);
+          if (gmsg) { pushLog(gmsg, 'sys'); continue; }
+        }
+      } catch (e1) { }
       var tnm = tf.name;
       if (a.kind === 'comp') {
         var d = Math.max(1, Math.round((a.atk * 1.1 - tf.def * .5) * (0.9 + Math.random() * .2)));
@@ -333,6 +340,8 @@ function enemyTurn() {
       var raw = f.atk * mult * (B.enraged ? 1.3 : 1) * (0.9 + Math.random() * .2);
       var dmg = Math.max(1, Math.round(raw - pDef() * 0.55));
       var target = pickTarget();
+      /* v57: 근접하는 적은 곁에 선 상대만 친다 — 멀리 선 동료를 때리던 것을 막는다 */
+      try { if (target.kind === 'ally' && window.V57B && V57B.foeReachAlly && !V57B.foeReachAlly(f, target.a)) target = { kind: 'player' }; } catch (e0) { }
       B.evaded = 0;
       if (window.TAC && TAC.foeHit) { try { dmg = TAC.foeHit(f, mv, dmg, target); } catch (e) { } }
       if (target.kind === 'player') {

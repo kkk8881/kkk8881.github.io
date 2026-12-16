@@ -489,7 +489,10 @@
       var y0 = from.y - Math.max(34, fh * .07), y1 = to.y - Math.max(30, fh * .06);
       c.save();
       c.setLineDash([5, 4]);
-      c.strokeStyle = 'rgba(236,90,62,' + (0.38 + 0.34 * pulse).toFixed(3) + ')';
+      /* v57: 전장이 넓어져 적 넷이 저마다 실을 뻗으면 시끄럽다 — 여럿일 때는 옅게 */
+      var many = living(b).length >= 3;
+      c.lineWidth = many ? 1.2 : 1.8;
+      c.strokeStyle = 'rgba(236,90,62,' + ((many ? 0.14 : 0.38) + (many ? 0.14 : 0.34) * pulse).toFixed(3) + ')';
       c.lineWidth = 1.8;
       c.beginPath(); c.moveTo(from.x, y0);
       c.quadraticCurveTo((from.x + to.x) / 2, Math.min(y0, y1) - 16, to.x, y1);
@@ -499,7 +502,7 @@
       var dx = to.x - from.x, dy = y1 - y0, len = Math.max(1, Math.sqrt(dx * dx + dy * dy));
       var ux = dx / len, uy = dy / len;
       var hx = to.x - ux * 9 + (dx === 0 ? 0 : 0), hy = y1 - uy * 9;
-      c.fillStyle = 'rgba(238,92,62,' + (0.55 + 0.35 * pulse).toFixed(3) + ')';
+      c.fillStyle = 'rgba(238,92,62,' + ((many ? 0.3 : 0.55) + (many ? 0.2 : 0.35) * pulse).toFixed(3) + ')';
       c.beginPath();
       c.moveTo(to.x, y1);
       c.lineTo(hx - uy * 5, hy + ux * 5);

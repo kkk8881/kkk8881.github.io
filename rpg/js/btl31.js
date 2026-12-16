@@ -8,8 +8,11 @@
 (function () {
   'use strict';
 
-  /* v40: 전장을 넓혔다 — 11×7 격자(전에는 7×5) */
-  var W = 11, H = 7;
+  /* v40: 전장을 넓혔다 — 11×7 격자(전에는 7×5)
+     v57: 다시 넓혔다 — 15×9 격자. 11×7은 적 넷이 몰리면 서로 붙어 서고
+     내가 돌아설 자리가 모자랐다(주인님 지적). 칸은 화면을 꽉 채우되
+     폰에서도 짚을 만한 크기를 지키도록 원근 폭을 조금 펴 두었다. */
+  var W = 15, H = 9;
   var FIGTREE = 'img/iso/tree-oak.png', FIGPINE = 'img/iso/tree-pine.png', FIGROCK = 'img/iso/rock.png', FIGBUSH = 'img/iso/bush.png';
 
   var TER = {
@@ -47,23 +50,25 @@
 
   /* ── 격자 만들기 ─────────────────────────────── */
   function fresh(B) {
-    var tac = { w: W, h: H, ter: [], hero: { x: 1, y: 3, face: 1 }, allies: [], foes: [], mv: 0, moved0: 0, seen: {} };
+    var tac = { w: W, h: H, ter: [], hero: { x: 1, y: 4, face: 1 }, allies: [], foes: [], mv: 0, moved0: 0, seen: {} };
     for (var y = 0; y < H; y++) { tac.ter[y] = []; for (var x = 0; x < W; x++) tac.ter[y][x] = 'plain'; }
     /* 처음 서는 자리: 나는 왼쪽, 적은 오른쪽.
        v32: 적은 다섯째 열까지만 선다. 맨 오른쪽 한 줄(W-1)은 비워 두어
        첫 수부터 적의 등 뒤로 돌아갈 칸이 늘 있게 한다. */
     var used = {};
-    used['1,3'] = 1;
-    var allySpots = [[0, 2], [0, 3], [0, 4], [1, 1], [1, 5], [0, 1], [0, 5], [1, 0], [1, 6]];
+    used['1,4'] = 1;
+    var allySpots = [[0, 3], [0, 4], [0, 5], [1, 2], [1, 6], [0, 2], [0, 6], [1, 1], [1, 7], [2, 3], [2, 5], [0, 1]];
     (B.allies || []).forEach(function (a, i) {
       var s = allySpots[i % allySpots.length];
       var c = pickFree(tac, used, [s, [1, 2], [1, 4], [0, 3]]);
       tac.allies.push({ x: c.x, y: c.y, face: 1 }); used[key(c.x, c.y)] = 1;
     });
     /* v40: 넓아진 전장의 오른쪽 절반에 적을 세운다 (맨 오른쪽 한 줄은 비워 둔다) */
-    var foeSpots = [[8, 3], [8, 1], [8, 5], [9, 2], [9, 4], [9, 3], [9, 1], [9, 5], [8, 2], [8, 4], [9, 0], [9, 6], [8, 0], [8, 6]];
+    /* v57: 적은 오른쪽 세 줄(11~13열)에 넓게 흩어 세운다 — 맨 오른쪽 한 줄은 등 뒤로 도는 길 */
+    var foeSpots = [[12, 4], [12, 2], [12, 6], [11, 3], [11, 5], [13, 4], [12, 3], [12, 5],
+      [11, 4], [13, 3], [13, 5], [11, 2], [11, 6], [13, 2], [13, 6], [10, 4]];
     (B.foes || [B.foe]).forEach(function (f, i) {
-      var c = pickFree(tac, used, [foeSpots[i % foeSpots.length], [9, 3], [9, 2], [9, 4], [8, 3], [8, 2], [8, 4], [9, 1], [9, 5]]);
+      var c = pickFree(tac, used, [foeSpots[i % foeSpots.length], [12, 4], [11, 4], [12, 3], [12, 5], [13, 4]]);
       tac.foes.push({ x: c.x, y: c.y, face: -1 }); used[key(c.x, c.y)] = 1;
     });
     /* 지형: 시작 자리와 그 둘레는 비워 둔다 */
@@ -75,7 +80,8 @@
     });
     list.forEach(function (pr) {
       /* v40: 칸이 늘어난 만큼 지형도 넉넉히 (예전 5×7에 맞춘 수를 1.9배로) */
-      for (var n = 0; n < Math.round(pr[1] * 1.9); n++) {
+      /* v57: 칸이 77 → 135로 늘어 지형도 그만큼 넉넉히(면적비 1.75) */
+      for (var n = 0; n < Math.round(pr[1] * 3.3); n++) {
         var spot = null;
         for (var t = 0; t < 40; t++) {
           var x2 = Math.floor(Math.random() * W), y2 = Math.floor(Math.random() * H);
@@ -113,11 +119,11 @@
     tac.foes.forEach(function (f) { used[key(f.x, f.y)] = 1; });
     var alive = (B.foes || []);
     while (tac.foes.length < alive.length) {
-      var c = pickFree(tac, used, [[5, 2], [5, 1], [5, 3], [4, 2], [4, 1], [4, 3]]);
+      var c = pickFree(tac, used, [[7, 3], [7, 2], [7, 4], [6, 3], [6, 2], [6, 4]]);
       tac.foes.push({ x: c.x, y: c.y, face: -1 }); used[key(c.x, c.y)] = 1;
     }
     while (tac.allies.length < (B.allies || []).length) {
-      var c2 = pickFree(tac, used, [[0, 1], [0, 3], [1, 0], [1, 4]]);
+      var c2 = pickFree(tac, used, [[0, 1], [0, 3], [0, 5], [1, 0], [1, 8]]);
       tac.allies.push({ x: c2.x, y: c2.y, face: 1 }); used[key(c2.x, c2.y)] = 1;
     }
   }
@@ -246,7 +252,11 @@
     var y = fh * (1 - (0.030 + 0.615 * Math.pow(1 - t, 1.08)));
     /* 사람마다 조금씩 서 있는 자리를 달리해 겹쳐 보이지 않게 한다 */
     if (st) { x += st.dx * span * 0.06; y += st.dy * (fh * 0.04); }
-    return { x: x, y: y, t: t, s: 0.46 + 0.22 * t };
+    /* v57: 칸이 15×9로 늘어 한 칸이 좁아졌다 — 사람·짐승도 그만큼 줄여
+       이웃 칸에 선 둘이 서로 덮지 않게 한다(폰 126px → 90px 남짓).
+       큰 화면은 칸 자체가 넓으므로 조금만 줄인다(220px → 200px). */
+    var kk = (fw >= 700) ? 0.92 : 0.72;
+    return { x: x, y: y, t: t, s: (0.46 + 0.22 * t) * kk };
   }
   function stance(i) { return { dx: ((i % 3) - 1) * 0.9, dy: (i % 2 ? -0.6 : 0.4) }; }
   /* 옆으로 넓은 짐승은 조금 작게 세워 겹침을 줄인다 */
@@ -278,7 +288,7 @@
     var reach = {};
     if (!B.done) {
       if (!B.deployed) {
-        for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < 4; xx++) if (passable(B, xx, yy)) reach[key(xx, yy)] = 1;
+        for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < 5; xx++) if (passable(B, xx, yy)) reach[key(xx, yy)] = 1;
         reach[key(hero.x, hero.y)] = 1;
       } else if (!(B.tac.mv >= 1) && !busy() && !B.waiting) {
         var r = bfs(B, hero.x, hero.y, heroRange(B));
@@ -319,12 +329,12 @@
         c.lineWidth = 1; c.stroke();
         if (reach[key(x, y)]) {
           c.save(); c.clip();
-          c.strokeStyle = 'rgba(168,222,250,.26)'; c.lineWidth = 1.2;
+          c.strokeStyle = 'rgba(168,222,250,.15)'; c.lineWidth = 1.1;
           for (var hx = -fh; hx < fw + fh; hx += 9) {
             c.beginPath(); c.moveTo(hx, fh); c.lineTo(hx + fh, 0); c.stroke();
           }
           c.restore();
-          c.strokeStyle = 'rgba(190,234,255,.66)'; c.lineWidth = 1.3; c.stroke();
+          c.strokeStyle = 'rgba(190,234,255,.46)'; c.lineWidth = 1.2; c.stroke();
         }
         /* v44: 내가 선 칸 — 예전에는 크림색 테두리만 둘러 칸 안이 비어 보였고(검은 네모),
            칸 크기가 어긋나면 빈 상자처럼 떠 보였다. 이제 따뜻한 빛을 깔고 결을 옅게 그린다. */
@@ -645,7 +655,7 @@
       return;
     }
     if (!B.deployed) {
-      if (gx > 3) { toast('처음에는 왼쪽 네 줄 안에 선다'); return; }
+      if (gx > 4) { toast('처음에는 왼쪽 다섯 줄 안에 선다'); return; }
       var p0 = pathOf(bfs(B, hero.x, hero.y, 9), gx, gy);
       if (!p0) return;
       doWalk(B, p0, sc, function () { afterMove(B, sc, B.tac.hero); });
@@ -814,8 +824,9 @@
   function enemyPlans(B) {
     var out = [], taken = {};
     (B.foes || []).forEach(function (f, i) {
-      if (f.hp <= 0) return;
       var fo = B.tac.foes[i]; if (!fo) return;
+      /* v57: 쓰러진 적이 누워 있는 칸도 찬 칸으로 센다 — 예전에는 그 칸이 비어
+         보여 다른 적이 그 자리로 걸어 들어가 두 마리가 겹쳤다. */
       taken[key(fo.x, fo.y)] = 1;
     });
     (B.foes || []).forEach(function (f, i) {
@@ -1082,6 +1093,18 @@
           var d = (mx - cx) * (mx - cx) + (my - cy) * (my - cy);
           if (!best || d < best.d) best = { x: x, y: y, d: d };
         }
+      }
+      if (!best) {
+        /* v57: 칸이 15×9로 촘촘해져 폰에서는 점이 칸 밖으로 살짝 비껴가기 쉽다.
+           그때는 가장 가까운 칸 하나를 골라 준다(칸 폭의 0.9배 안). */
+        var near = null, lim = (r.width / W) * 0.9;
+        for (var y2 = 0; y2 < H; y2++) for (var x2 = 0; x2 < W; x2++) {
+          var q2 = cellQuad(x2, y2, r.width, r.height);
+          var c2x = (q2[0].x + q2[2].x) / 2, c2y = (q2[0].y + q2[2].y) / 2;
+          var d2 = Math.hypot(mx - c2x, my - c2y);
+          if (d2 < lim && (!near || d2 < near.d)) near = { x: x2, y: y2, d: d2 };
+        }
+        if (near) best = near;
       }
       if (best) { ev.preventDefault(); ACT.tacMove(best.x, best.y); }
     }, true);

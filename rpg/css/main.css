@@ -4090,3 +4090,11 @@ html.scenemode #tmBtn,html.scenemode .tmbtn{display:none!important}
   .btl2 .btlenv i{font-size:9px;padding:1px 5px}
   .btl2 .btlenv{max-width:68%;top:20px}
 }
+
+/* ── v57: 전장 살피기 — 이동·위협 표식과 단추 ────────────────── */
+.btl2 .tacstat i.on.movenow{color:#ffe7b4;border-color:rgba(214,176,100,.6);background:rgba(58,44,16,.8)}
+.btl2 .tacstat i.on.moved{color:#b6a67e;border-color:rgba(120,104,72,.55);background:rgba(30,26,18,.8)}
+.btl2 .tacstat i.on.scoutchip{color:#ffdca8;border-color:rgba(240,180,96,.75);background:rgba(76,44,12,.86)}
+.btl2 .tacstat i.on.danger{color:#ffcdc0;border-color:rgba(232,96,68,.8);background:rgba(86,22,12,.88);font-weight:600}
+.btl2 .hline .v57scoutbtn{color:#f0d8a4;border-color:rgba(214,178,110,.45)}
+.btl2 .hline .v57scoutbtn:hover{background:rgba(74,58,28,.9)}

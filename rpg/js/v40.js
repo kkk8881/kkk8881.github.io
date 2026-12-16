@@ -131,7 +131,20 @@
     if (!V40.auto) { tr('off'); return; }
     if (!B || B.done || !B.tac) { V40.stopAuto(); return; }
     if (B._pendingEnemy || B._pendingFoe || B._tacWalk || B._tacAnim) { retry(500); return; }
-    if (B.waiting) { retry(500); return; }
+    if (B.waiting) {
+      /* v57: 자동 전투가 동료 차례에서 멈춰 서 있던 것을 고친다 —
+         동료가 있으면 그 동료를 움직이고, 없으면 한 수를 넘긴다. */
+      var ai = -1;
+      (B.allies || []).forEach(function (a, i) {
+        if (ai >= 0) return;
+        if (a.hp <= 0 || a.acted || a.kind === 'guest' || a.retreated) return;
+        ai = i;
+      });
+      if (ai >= 0) { try { ACT.allyAct(ai); } catch (e) { tr('allyErr ' + e); } }
+      else { try { ACT.btlWait(); } catch (e) { } }
+      retry(900);
+      return;
+    }
     var t = pickTarget(B);
     if (!t) { retry(700); return; }
     B.target = t.i;
@@ -140,7 +153,7 @@
       var h0 = heroSpot(B);
       var cell = null, cd = 999;
       for (var yy = 0; yy < (B.tac.h || 7); yy++) {
-        for (var xx = 0; xx < 4; xx++) {
+        for (var xx = 0; xx < 5; xx++) {
           if (!(window.TAC && TAC.pass ? TAC.pass(xx, yy) : true)) continue;
           var dd2 = Math.abs(xx - t.fo.x) + Math.abs(yy - t.fo.y);
           if (dd2 < cd) { cd = dd2; cell = { x: xx, y: yy }; }
@@ -189,7 +202,13 @@
     }
     /* 닿지 않는다: 갈 수 있는 칸 가운데 가장 좋은 자리로 —
        가까움 + 엄폐물 + 불 곁 피하기까지 본다 */
-    if ((B.tac.mv || 0) >= 1) { retry(900); return; }
+    if ((B.tac.mv || 0) >= 1) {
+      /* v57: 이번 수에 더 걸을 수 없는데 닿는 적도 없으면 한 수를 넘긴다.
+         예전에는 여기서 되풀이만 해 자동 전투가 그 자리에 멈춰 섰다. */
+      try { ACT.btlWait(); } catch (e) { tr('waitErr ' + e); }
+      retry(900);
+      return;
+    }
     var best = null, bestScore = -1e9, reach = null;
     try { reach = window.TAC && TAC.reach ? TAC.reach() : null; } catch (e) { reach = null; }
     if (reach) {
@@ -231,7 +250,8 @@
     for (var i = 0; i < spots.length; i++) {
       var s = spots[i];
       var k = s.x + ',' + s.y;
-      if (s.x < 0 || s.y < 0 || s.x > 10 || s.y > 6) continue;
+      var gw = (B.tac && B.tac.w) ? B.tac.w - 1 : 14, gh = (B.tac && B.tac.h) ? B.tac.h - 1 : 8;
+      if (s.x < 0 || s.y < 0 || s.x > gw || s.y > gh) continue;
       if (!reach[k]) continue;
       try { if (window.TAC && TAC.pass && !TAC.pass(s.x, s.y)) continue; } catch (e) { }
       return s;
