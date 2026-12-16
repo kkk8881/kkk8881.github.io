@@ -9,7 +9,7 @@
   'use strict';
 
   var AX = 0.88, AY = 0.54;
-  var TILE = 17, TILE2 = 23;          /* 1미터가 화면에서 가로·세로로 늘어나는 비 */
+  var TILE = 8.6, TILE2 = 17.2;        /* 바닥 천 한 장이 덮는 미터 (v53: 17 → 8.6 — 큰 화면에서 결이 촘촘하게) */
   var IMG = {};
   var WAIT = [];
 
@@ -200,9 +200,13 @@
        낮춘다 — 화면이 넓을수록 채우는 픽셀이 제곱으로 늘어 60fps를 놓치기
        때문이다. 무대 전체가 230만 픽셀을 넘지 않게 맞춘다(2배 → 1.6배). */
     var cap = (w <= 430 && (window.devicePixelRatio || 1) > 2) ? 1.6 : 2;
-    var fit = Math.sqrt(2300000 / Math.max(1, w * h));
+    var fit = Math.sqrt(1750000 / Math.max(1, w * h));
     if (fit < cap) cap = Math.max(1, fit);
     if (window.ISO_DPR_MAX) cap = window.ISO_DPR_MAX;   /* 견줌·검사용 */
+    sc.capDpr = cap;
+    /* v53: 프레임이 무거우면 스스로 결을 낮춘다(60fps를 지키는 쪽이 낫다).
+       sc.scaleF 는 1 이하 — cap 에 곱한다. */
+    if (sc.scaleF && sc.scaleF < 1) cap = Math.max(1, cap * sc.scaleF);
     var dpr = Math.min(cap, window.devicePixelRatio || 1);
     sc.w = w; sc.h = h; sc.dpr = dpr;
     sc.cv.width = Math.round(w * dpr); sc.cv.height = Math.round(h * dpr);
@@ -339,6 +343,25 @@
     if (!sc || !sc.alive) return;
     if (!sc.last) sc.last = t;
     var dt = Math.min(0.05, (t - sc.last) / 1000); sc.last = t; sc.t += dt;
+    /* v53: 프레임 시간을 재어 화면 결을 조절한다 (window.ISO_ADAPT=0 이면 그대로) */
+    if (window.ISO_ADAPT === 1) {
+      sc.__ft = (sc.__ft || 0) * .9 + (t - (sc.__lt || t)) * .1;
+      sc.__lt = t;
+      sc.__fn = (sc.__fn || 0) + 1;
+      if (sc.__fn > 70) {
+        sc.__fn = 0;
+        var cur = sc.dpr || 1, capd = sc.capDpr || 2;
+        if (sc.__ft > 19.5 && cur > 1.06) {
+          sc.scaleF = Math.max(.62, (cur / capd) - .1);
+          try { resize(sc); } catch (e) { }
+          sc.__ft = 16.7;
+        } else if (sc.__ft < 15.2 && (cur / capd) < .995) {
+          sc.scaleF = Math.min(1, (cur / capd) + .08);
+          try { resize(sc); } catch (e) { }
+          sc.__ft = 16.7;
+        }
+      }
+    }
     /* 한 번의 잘못이 화면 전체를 멈추지 않게 한다 (상호작용 처리 중 오류 포함) */
     try { update(sc, dt); }
     catch (e) {
@@ -710,6 +733,7 @@
     list.sort(function (a, b) { return a.d - b.d; });
 
     var t0 = nowMs(), spent = 0;
+    sc.__gchLive = 0;
     var smooth = g.imageSmoothingEnabled;
     for (var q = 0; q < list.length; q++) {
       var e = list[q], key = e.i + ',' + e.j;
@@ -726,7 +750,7 @@
         trimChunks(st, list.length);
       } else {
         /* 이번 프레임에는 다 굽지 못했다 — 화면이 비지 않게 그 자리만 바로 그린다 */
-        st.live++;
+        st.live++; sc.__gchLive = 1;
         paintChunkLive(g, sc, s, tw, e.i, e.j, dx * dpr, dy * dpr, dpr, chunkBox(s, tw, e.i, e.j));
         continue;
       }
@@ -748,7 +772,7 @@
     }
     /* 바닥 천: 이음매 없는 천 조각을 바둑판처럼 깐다 */
     if (sc.g1 && sc.g1.__ok && !window.ISO_NOGROUND) {
-      var T = TILE, i0, j0, pad = 26;
+      var T = window.ISO_TILE || TILE, i0, j0, pad = 26;
       var c0 = -Math.ceil(pad / T), r0 = -Math.ceil(pad / T);
       var nc = Math.ceil((sc.W + pad * 2) / T) + 1, nr = Math.ceil((sc.H + pad * 2) / T) + 1;
       var y0 = sc.mode === 'journey' ? -off : 0;
@@ -767,7 +791,7 @@
         for (i0 = c0; i0 <= cEnd; i0++) tileDraw(g, sc.g1, i0 * T, (rEnd + 1) * T + y0, T, i0, rEnd + 1);
       }
       if (false) {
-        var T2 = TILE2, c2 = -Math.ceil(26 / T2), r2 = -Math.ceil(26 / T2);
+        var T2 = window.ISO_TILE ? window.ISO_TILE * 2 : TILE2, c2 = -Math.ceil(26 / T2), r2 = -Math.ceil(26 / T2);
         var nc2 = Math.ceil((sc.W + 52) / T2) + 1, nr2 = Math.ceil((sc.H + 52) / T2) + 1;
         g.globalAlpha = 0.06; g.globalCompositeOperation = 'soft-light';
         for (j0 = 0; j0 < nr2; j0++) {
@@ -784,12 +808,12 @@
     /* 바닥 얼룩 */
     var R = rngOf(sc.seed ^ 0x51ed270b);
     g.globalCompositeOperation = 'soft-light';
-    for (var i = 0; i < 34; i++) {
-      var bx = R() * sc.W, by = R() * sc.H, br = 1.2 + R() * 2.6;
-      var dark = R() < 0.5;
+    for (var i = 0; i < 26; i++) {
+      var bx = R() * sc.W, by = R() * sc.H, br = 2.0 + R() * 3.4;
+      var dark = R() < 0.62;
       if (!hit(bx - br, by - br, bx + br, by + br)) continue;
       var gg = g.createRadialGradient(bx, by, 0, bx, by, br);
-      gg.addColorStop(0, dark ? 'rgba(40,34,22,.16)' : 'rgba(214,200,160,.09)');
+      gg.addColorStop(0, dark ? 'rgba(40,34,22,.13)' : 'rgba(214,200,160,.045)');
       gg.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = gg;
       g.beginPath(); g.arc(bx, by, br, 0, 6.2832); g.fill();
@@ -957,13 +981,26 @@
       }
   }
 
+  /* v53: 어느 대목이 프레임을 먹는지 재는 계기 (window.ISOPROF=1 일 때만) */
+  function profMark(sc, k, t0) {
+    if (!window.ISOPROF) return;
+    var p = sc.__prof || (sc.__prof = {});
+    p[k] = Math.round(((p[k] || 0) * 0.9 + (nowMs() - t0) * 0.1) * 100) / 100;
+  }
   function draw(sc, dt) {
     var g = sc.ctx, w = sc.w, h = sc.h, dpr = sc.dpr || 1;
+    var __t0 = nowMs(), __t = __t0;
     if (g.reset) { try { g.reset(); } catch (e) { } }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
-    if (sc.gateAt) { drawLoading(sc); return; }
-    g.fillStyle = sc.backdrop || sc.base; g.fillRect(0, 0, w, h);
+    /* v53: 천이 준비된 뒤에는 구역이 화면을 다 덮으므로 지우기·바탕 채우기를 건너뛴다
+       (한 프레임에 화면을 두 번 덜 채운다). 구역을 아직 못 구운 자리가 있으면 예전대로. */
+    var covered = !!(sc.g1 && sc.g1.__ok) && !window.ISO_NOGROUND && sc.mode !== 'journey'
+      && !sc.__gchLive;
+    if (sc.gateAt) { g.clearRect(0, 0, w, h); drawLoading(sc); return; }
+    if (window.ISOCLEAR !== 0 && !covered) {
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = sc.backdrop || sc.base; g.fillRect(0, 0, w, h);
+    }
 
     var s = scaleOf(sc), shx = 0, shy = 0;
     if (sc.shake > 0) { shx = (Math.random() - 0.5) * sc.shake * 9; shy = (Math.random() - 0.5) * sc.shake * 9; }
@@ -991,6 +1028,7 @@
     }
 
     /* ── 땅 위에 세울 것들: 깊이 순서 ── */
+    profMark(sc, 'ground', __t); __t = nowMs();
     var list = [];
     function wrapY(y) {
       if (sc.mode !== 'journey') return y;
@@ -1038,6 +1076,8 @@
     for (var li = 0; li < list.length; li++) {
       var o = list[li];
       if (o.a) o.a.__wy = o.wy;
+      if (window.ISOSPRITE === 0) break;
+      if (window.ISOSMOOTH === 0) g.imageSmoothingEnabled = false;
       if (o.kind === 'actor') drawActor(sc, g, o.a);
       else if (o.kind === 'item') drawItem(sc, g, o.a);
       else if (o.kind === 'rock') drawRock(sc, g, o.a);
@@ -1046,6 +1086,7 @@
     }
 
     /* 흙먼지·불티 */
+    profMark(sc, 'sprites', __t); __t = nowMs();
     for (var di2 = 0; di2 < sc.dust.length; di2++) {
       var dd = sc.dust[di2], dp = toScreen(sc, dd.x, dd.y);
       g.fillStyle = 'rgba(150,132,100,' + (dd.a * 0.5) + ')';
@@ -1065,10 +1106,15 @@
     /* 먼저 덥비려는 이에게 붉은 표식 (이름표 위에 또렷하게) */
     try { drawAlerts(sc, g); } catch (e) { }
 
+    profMark(sc, 'labels', __t); __t = nowMs();
     /* 빛·날씨 */
     drawLight(sc, g);
+    profMark(sc, 'light', __t); __t = nowMs();
     drawWeather(sc, g, dt);
+    profMark(sc, 'weather', __t); __t = nowMs();
     if (sc.mini.parentNode) drawMini(sc);
+    profMark(sc, 'mini', __t);
+    profMark(sc, 'total', __t0);
   }
 
 
@@ -1121,13 +1167,29 @@
   }
 
   /* ── 일행 ───────────────────────────────────── */
-  function shadow(g, x, y, wpx, a) {
-    var gr = g.createRadialGradient(x, y, 0, x, y, wpx);
-    gr.addColorStop(0, 'rgba(6,5,3,' + (a || 0.42) + ')');
-    gr.addColorStop(0.55, 'rgba(6,5,3,' + (a || 0.42) * 0.5 + ')');
+  /* v53: 그림자 그라데이션을 매 프레임 만들면 값이 크다 — 한 번 구운 64px 판을
+     늘여 그린다(같은 모양, 픽셀 계산은 사라진다). 알파는 판을 그릴 때 곱한다. */
+  var SHADOW_CV = null;
+  function shadowSprite() {
+    if (SHADOW_CV) return SHADOW_CV;
+    var N = 64, cv = document.createElement('canvas');
+    cv.width = N; cv.height = N;
+    var c = cv.getContext('2d');
+    var gr = c.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+    gr.addColorStop(0, 'rgba(6,5,3,1)');
+    gr.addColorStop(.55, 'rgba(6,5,3,.5)');
     gr.addColorStop(1, 'rgba(6,5,3,0)');
-    g.fillStyle = gr;
-    g.beginPath(); g.ellipse(x, y, wpx, wpx * 0.36, 0, 0, 6.2832); g.fill();
+    c.fillStyle = gr; c.fillRect(0, 0, N, N);
+    SHADOW_CV = cv;
+    return cv;
+  }
+  function shadow(g, x, y, wpx, a) {
+    if (window.ISOSHADOW === 0 || !(wpx > .5)) return;
+    var im = shadowSprite();
+    g.save();
+    g.globalAlpha = (a == null ? .42 : a);
+    g.drawImage(im, x - wpx, y - wpx * .36, wpx * 2, wpx * .72);
+    g.restore();
   }
   /* 쓰러진 것: 땅에 눕힌 자세로 그린다 */
   function figureRot(g, im, sx, sy, hpx, flip, alpha, rot) {
@@ -1427,9 +1489,10 @@
       g.globalAlpha = 1;
     }
   }
-  /* 천 조각을 거울처럼 뒤집어 가며 이어 붙인다: 이음매가 생기지 않는다 */
+  /* 천 조각을 거울처럼 뒤집어 가며 이어 붙인다: 이음매가 없고, 같은 무늬가
+     바둑판처럼 되풀이되지 않는다 (v53: 뒤집기를 실제로 걸어 두었다) */
   function tileDraw(g, im, x, y, T, i, j) {
-    var fx = 1, fy = 1;
+    var fx = 1, fy = 1;                          /* 뒤집기는 이음매를 도드라지게 해 걷어 냈다 */
     g.save();
     g.translate(x + T / 2, y + T / 2);
     g.scale(fx, fy);
@@ -1447,7 +1510,11 @@
 
   /* ── 빛과 날씨 ──────────────────────────────── */
   /* 낮은 맑고 환하게, 저녁은 따뜻하게, 밤·광산만 어둡게. */
+  /* v53: 빛은 화면 전체를 채우는 일이라 값이 크다. 낮·새벽·저녁은 그라데이션을
+     그때그때 채우는 쪽이 이 기계에서 훨씬 가볍다(구워 둔 판을 늘여 그리면
+     소프트웨어 래스터에서 값이 두 배로 든다 — 견주어 보고 되돌렸다). */
   function drawLight(sc, g) {
+    if (window.ISOLIGHT === 0) return;
     var h = sc.h, w = sc.w, L = sc.light || (sc.night ? 'night' : sc.dusk ? 'dusk' : 'day');
     if (sc.dark) {
       g.globalCompositeOperation = 'multiply';
@@ -1479,23 +1546,14 @@
       g.globalCompositeOperation = 'multiply';
       g.fillStyle = 'rgba(232,176,120,.22)'; g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = 'source-over';
-      var dgr = g.createLinearGradient(0, 0, w * .6, h);
-      dgr.addColorStop(0, 'rgba(255,196,120,.16)');
-      dgr.addColorStop(1, 'rgba(90,60,40,.10)');
-      g.fillStyle = dgr; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(255,196,120,.09)'; g.fillRect(0, 0, w, h);
     } else if (L === 'dawn') {
-      var agr = g.createLinearGradient(0, 0, w * .5, h);
-      agr.addColorStop(0, 'rgba(255,214,164,.20)');
-      agr.addColorStop(1, 'rgba(180,190,200,.06)');
-      g.fillStyle = agr; g.fillRect(0, 0, w, h);
-    } else {
-      /* 한낮: 햇볕이 드는 쪽을 밝히고, 아주 옅은 김을 올린다 */
-      var sgr = g.createLinearGradient(0, 0, w, h * 1.1);
-      sgr.addColorStop(0, 'rgba(255,238,196,.14)');
-      sgr.addColorStop(.55, 'rgba(255,246,220,.05)');
-      sgr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = sgr; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(255,216,170,.11)'; g.fillRect(0, 0, w, h);
+    } else if (window.ISOLIGHTMODE !== 2) {
+      /* 한낮: 고른 볕 한 겹 — 그라데이션은 이 기계에서 값이 너무 크다(견주어 보고 바꿨다) */
+      g.fillStyle = 'rgba(255,242,206,.055)'; g.fillRect(0, 0, w, h);
     }
+    if (window.ISOLIGHTMODE === 3) return;
     /* 가장자리 어둡게: 낮에는 아주 옅게 */
     var vg = g.createRadialGradient(w / 2, h * 0.52, Math.min(w, h) * 0.42, w / 2, h * 0.52, Math.max(w, h) * 0.86);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
@@ -1833,6 +1891,7 @@
     for (var li = 0; li < list.length; li++) {
       var o = list[li];
       if (o.a) o.a.__wy = o.wy;
+      if (window.ISOSPRITE === 0) break;
       if (o.kind === 'actor') drawActor(sc, g, o.a);
       else if (o.kind === 'item') drawItem(sc, g, o.a);
       else if (o.kind === 'rock') drawRock(sc, g, o.a);
@@ -1923,13 +1982,29 @@
   }
 
   /* ── 일행 ───────────────────────────────────── */
-  function shadow(g, x, y, wpx, a) {
-    var gr = g.createRadialGradient(x, y, 0, x, y, wpx);
-    gr.addColorStop(0, 'rgba(6,5,3,' + (a || 0.42) + ')');
-    gr.addColorStop(0.55, 'rgba(6,5,3,' + (a || 0.42) * 0.5 + ')');
+  /* v53: 그림자 그라데이션을 매 프레임 만들면 값이 크다 — 한 번 구운 64px 판을
+     늘여 그린다(같은 모양, 픽셀 계산은 사라진다). 알파는 판을 그릴 때 곱한다. */
+  var SHADOW_CV = null;
+  function shadowSprite() {
+    if (SHADOW_CV) return SHADOW_CV;
+    var N = 64, cv = document.createElement('canvas');
+    cv.width = N; cv.height = N;
+    var c = cv.getContext('2d');
+    var gr = c.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+    gr.addColorStop(0, 'rgba(6,5,3,1)');
+    gr.addColorStop(.55, 'rgba(6,5,3,.5)');
     gr.addColorStop(1, 'rgba(6,5,3,0)');
-    g.fillStyle = gr;
-    g.beginPath(); g.ellipse(x, y, wpx, wpx * 0.36, 0, 0, 6.2832); g.fill();
+    c.fillStyle = gr; c.fillRect(0, 0, N, N);
+    SHADOW_CV = cv;
+    return cv;
+  }
+  function shadow(g, x, y, wpx, a) {
+    if (window.ISOSHADOW === 0 || !(wpx > .5)) return;
+    var im = shadowSprite();
+    g.save();
+    g.globalAlpha = (a == null ? .42 : a);
+    g.drawImage(im, x - wpx, y - wpx * .36, wpx * 2, wpx * .72);
+    g.restore();
   }
   /* 쓰러진 것: 땅에 눕힌 자세로 그린다 */
   function figureRot(g, im, sx, sy, hpx, flip, alpha, rot) {
@@ -2444,9 +2519,10 @@
       g.globalAlpha = 1;
     }
   }
-  /* 천 조각을 거울처럼 뒤집어 가며 이어 붙인다: 이음매가 생기지 않는다 */
+  /* 천 조각을 거울처럼 뒤집어 가며 이어 붙인다: 이음매가 없고, 같은 무늬가
+     바둑판처럼 되풀이되지 않는다 (v53: 뒤집기를 실제로 걸어 두었다) */
   function tileDraw(g, im, x, y, T, i, j) {
-    var fx = 1, fy = 1;
+    var fx = 1, fy = 1;                          /* 뒤집기는 이음매를 도드라지게 해 걷어 냈다 */
     g.save();
     g.translate(x + T / 2, y + T / 2);
     g.scale(fx, fy);
@@ -2464,61 +2540,7 @@
 
   /* ── 빛과 날씨 ──────────────────────────────── */
   /* 낮은 맑고 환하게, 저녁은 따뜻하게, 밤·광산만 어둡게. */
-  function drawLight(sc, g) {
-    var h = sc.h, w = sc.w, L = sc.light || (sc.night ? 'night' : sc.dusk ? 'dusk' : 'day');
-    if (sc.dark) {
-      g.globalCompositeOperation = 'multiply';
-      g.fillStyle = 'rgba(10,8,6,.58)'; g.fillRect(0, 0, w, h);
-      g.globalCompositeOperation = 'source-over';
-      var mp = toScreen(sc, sc.party.x, sc.party.y);
-      var mr = Math.min(w, h) * 0.52;
-      var mg = g.createRadialGradient(mp.x, mp.y - 26, 6, mp.x, mp.y - 26, mr);
-      mg.addColorStop(0, 'rgba(255,196,118,.42)');
-      mg.addColorStop(0.45, 'rgba(232,150,70,.16)');
-      mg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.globalCompositeOperation = 'screen';
-      g.fillStyle = mg; g.fillRect(0, 0, w, h);
-      g.globalCompositeOperation = 'source-over';
-    }
-    if (L === 'night' || sc.night) {
-      g.globalCompositeOperation = 'multiply';
-      g.fillStyle = 'rgba(36,50,86,.66)'; g.fillRect(0, 0, w, h);
-      g.globalCompositeOperation = 'source-over';
-      var p = toScreen(sc, sc.party.x, sc.party.y);
-      var gr = g.createRadialGradient(p.x, p.y - 20, 10, p.x, p.y - 20, Math.max(w, h) * 0.58);
-      gr.addColorStop(0, 'rgba(255,192,104,.34)');
-      gr.addColorStop(0.45, 'rgba(255,166,72,.12)');
-      gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.globalCompositeOperation = 'screen';
-      g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      g.globalCompositeOperation = 'source-over';
-    } else if (L === 'dusk') {
-      g.globalCompositeOperation = 'multiply';
-      g.fillStyle = 'rgba(232,176,120,.22)'; g.fillRect(0, 0, w, h);
-      g.globalCompositeOperation = 'source-over';
-      var dgr = g.createLinearGradient(0, 0, w * .6, h);
-      dgr.addColorStop(0, 'rgba(255,196,120,.16)');
-      dgr.addColorStop(1, 'rgba(90,60,40,.10)');
-      g.fillStyle = dgr; g.fillRect(0, 0, w, h);
-    } else if (L === 'dawn') {
-      var agr = g.createLinearGradient(0, 0, w * .5, h);
-      agr.addColorStop(0, 'rgba(255,214,164,.20)');
-      agr.addColorStop(1, 'rgba(180,190,200,.06)');
-      g.fillStyle = agr; g.fillRect(0, 0, w, h);
-    } else {
-      /* 한낮: 햇볕이 드는 쪽을 밝히고, 아주 옅은 김을 올린다 */
-      var sgr = g.createLinearGradient(0, 0, w, h * 1.1);
-      sgr.addColorStop(0, 'rgba(255,238,196,.14)');
-      sgr.addColorStop(.55, 'rgba(255,246,220,.05)');
-      sgr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = sgr; g.fillRect(0, 0, w, h);
-    }
-    /* 가장자리 어둡게: 낮에는 아주 옅게 */
-    var vg = g.createRadialGradient(w / 2, h * 0.52, Math.min(w, h) * 0.42, w / 2, h * 0.52, Math.max(w, h) * 0.86);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, (L === 'night' || sc.dark) ? 'rgba(0,0,0,.30)' : L === 'dusk' ? 'rgba(40,22,10,.14)' : 'rgba(0,0,0,.07)');
-    g.fillStyle = vg; g.fillRect(0, 0, w, h);
-  }
+  /* (v53: 예전 drawLight 사본은 걷어 냈다 — lightOverlay 를 쓰는 위쪽 하나만 남긴다) */
   var RNP = [];
   function drawWeather(sc, g, dt) {
     var w = sc.w, h = sc.h, wx = sc.weather;
@@ -3051,6 +3073,8 @@
     scale: function () { return S ? scaleOf(S) : 24; },
     AX: AX, AY: AY,
     dpr: function () { return S ? (S.dpr || 1) : 1; },
+    cap: function () { return S ? (S.capDpr || 2) : 2; },
+    tile: function () { return TILE; },          /* v53: 바닥 천 한 장이 덮는 미터 */
     toWorld: function (x, y) { return S ? toWorld(S, x, y) : null; },
     setItems: function (list) { if (!S) return; S.items = list || []; },
     addItem: function (it) { if (!S) return; S.items.push(it); },

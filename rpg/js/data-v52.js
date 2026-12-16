@@ -81,8 +81,8 @@ window.V52D = {
      종류: rock 바위 · crack 갈라진 틈 · ember 불씨 · ash 재더미 · bone 뼈 ·
            mote 떠도는 빛 · shard 조각 · spore 포자 */
   DECO: {
-    hell: { cell: 3.6, n: [1, 3], kinds: [['rock', .30], ['crack', .28], ['ash', .24], ['ember', .18]],
-      rock: ['#6b6459', '#8b8375', '#413c34'], crack: ['#2a1a14', '#e0682a'], ember: '#ffb04a' },
+    hell: { cell: 3.6, n: [1, 3], kinds: [['rock', .46], ['crack', .24], ['ember', .30]],
+      rock: ['#4a3f37', '#5c4e42', '#2a221d'], crack: ['#2a1a14', '#e0682a'], ember: '#ffb04a' },
     underworld: { cell: 4.6, n: [0, 2], kinds: [['bone', .34], ['rock', .26], ['ash', .24], ['crack', .16]],
       rock: ['#6a6a66', '#8a8a84', '#3e3e3a'], crack: ['#20202a', '#7f92a8'], ember: '#b9c7d6' },
     abyss: { cell: 4.0, n: [0, 2], kinds: [['shard', .38], ['rock', .30], ['crack', .32]],

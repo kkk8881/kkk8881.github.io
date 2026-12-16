@@ -82,9 +82,9 @@
       g.stroke();
       if (dash) g.setLineDash([]);
     }
-    line(.30, 'rgba(232,116,44,.055)');          /* 아주 옅은 열기 */
-    line(.085, 'rgba(26,16,12,.62)');            /* 갈라진 틈 */
-    line(.028, glow ? 'rgba(226,104,46,.40)' : 'rgba(180,190,200,.22)');
+    line(.26, 'rgba(232,116,44,.040)');          /* 아주 옅은 열기 */
+    line(.07, 'rgba(24,15,11,.55)');             /* 갈라진 틈 */
+    line(.022, glow ? 'rgba(226,104,46,.30)' : 'rgba(180,190,200,.18)');
   }
 
   /* 바닥의 결 — 그림 위에 얹히는 납작한 것들이라, 붓그림처럼 조용해야 한다.
@@ -103,14 +103,14 @@
       g.beginPath(); g.ellipse(x - r * .14, y - r * .12, r * .30, r * .13, 0, 0, 6.2832); g.fill();
     } else if (kind === 'ash') {
       /* 재더미·그을린 자리 — 아주 옅게 */
-      g.fillStyle = 'rgba(208,200,188,' + (.028 + r2 * .035).toFixed(3) + ')';
-      g.beginPath(); g.ellipse(x, y, r * (1.7 + r3), r * (.8 + r3 * .6), 0, 0, 6.2832); g.fill();
+      g.fillStyle = 'rgba(204,196,184,' + (.016 + r2 * .020).toFixed(3) + ')';
+      g.beginPath(); g.ellipse(x, y, r * (1.15 + r3 * .6), r * (.55 + r3 * .35), 0, 0, 6.2832); g.fill();
       if (r2 > .62) {
         g.fillStyle = 'rgba(24,17,13,.085)';
         g.beginPath(); g.ellipse(x + r * .25, y - r * .16, r * .72, r * .34, 0, 0, 6.2832); g.fill();
       }
     } else if (kind === 'crack') {
-      crack(g, x, y, r * (2.6 + r2 * 3.2), r3 * 6.2832, P.crack, (P.crack && P.crack[1]) || '#e0682a');
+      crack(g, x, y, r * (1.5 + r2 * 1.8), r3 * 6.2832, P.crack, (P.crack && P.crack[1]) || '#e0682a');
     } else if (kind === 'ember') {
       var n = 1 + ((r2 * 3) | 0);
       for (var i = 0; i < n; i++) {

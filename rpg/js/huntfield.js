@@ -93,6 +93,8 @@
           miniCol: p.k === 'mob' ? 'rgba(214,116,92,.9)' : p.k === 'hunt' ? 'rgba(224,190,120,.9)' : 'rgba(150,200,160,.9)'
         });
       } else {
+        /* v53: 특수 고장은 그 땅의 채집물만 선다 — 지도가 남긴 약초밭·광맥 자리는 건너뛴다 */
+        if (window.V53 && V53.gatherOf && V53.gatherOf(region) && p.k !== 'lair') return;
         var pr = PROP[p.k]; if (!pr) return;
         items.push({
           key: p.k + '|' + i, kind: p.k, id: '', x: x, y: y, src: pr.src, h: pr.h, stand: 1.3,
@@ -155,24 +157,34 @@
       ));
       placed.push([tx, ty]);
       if (isRock) {
-        actors.push({ kind: 'rock', src: 'img/' + srcs + '.png', x: tx, y: ty, h: 0.9 + R() * 0.7, dir: 1, a: 0.96, solid: 1, solidR: .8 });
+        /* v53: 지옥의 돌은 잿빛 회색 바위가 아니라 화산 바위 */
+        var hsrc = (region === 'hell') ? 'img/iso/hell-rock.png' : ('img/' + srcs + '.png');
+        actors.push({ kind: 'rock', src: hsrc, x: tx, y: ty, h: (region === 'hell' ? 1.1 + R() * 1.1 : 0.9 + R() * 0.7), dir: 1, a: 0.96, solid: 1, solidR: .8 });
         continue;
       }
       var pine = /pine|prop-tree/.test(srcs) && R() < .55;
+      /* v53: 지옥의 돌 자리는 화산 바위로 서고 베지 않는다 */
+      var isHellRock = (region === 'hell');
       items.push({
-        key: 'tree|' + t, kind: 'tree', id: '', x: tx, y: ty, src: 'img/' + srcs + '.png',
-        h: 4.2 + R() * 3.2, stand: 1.5, label: pine ? '소나무' : '참나무', sub: '벌목 · 도끼로 벤다',
-        tone: '#dfe9c8', miniCol: 'rgba(120,150,96,.8)', tree: pine ? 1 : 0, solid: 1, solidR: .5
+        key: 'tree|' + t, kind: isHellRock ? 'rock' : 'tree', id: '', x: tx, y: ty, src: 'img/' + srcs + '.png',
+        h: isHellRock ? (2.2 + R() * 1.8) : (4.2 + R() * 3.2), stand: 1.5,
+        label: isHellRock ? '화산 바위' : (pine ? '소나무' : '참나무'),
+        sub: isHellRock ? '잿불이 밴 돌' : '벌목 · 도끼로 벤다',
+        tone: '#dfe9c8', miniCol: isHellRock ? 'rgba(120,86,68,.9)' : 'rgba(120,150,96,.8)',
+        tree: pine ? 1 : 0, solid: 1, solidR: .5
       });
     }
     /* 덤불·바위·이끼: 숲 바닥을 채운다 */
-    for (var b = 0; b < (isForest ? 240 : 62); b++) {
+    /* v53: 다른 세계의 땅에는 덤불이 자라지 않는다 (재밭에 초록 덤불이 서던 것) */
+    var bareWorld = !!(window.V53 && V53.gatherOf && V53.gatherOf(region));
+    for (var b = 0; b < (bareWorld ? 0 : (isForest ? 240 : 62)); b++) {
       var bx2 = 2 + R() * (W - 4), by2 = 2 + R() * (H - 4);
       if (Math.abs(bx2 - roadX(by2)) < 2.6) continue;
       actors.push({ kind: 'bush', src: 'img/iso/bush.png', x: bx2, y: by2, h: 0.7 + R() * 0.7, dir: 1, a: 0.92 });
     }
+    var rockSrc = (window.V53 && V53.hellProps && region === 'hell') ? 'img/iso/hell-rock.png' : 'img/iso/rock.png';
     for (var rk2 = 0; rk2 < (isForest ? 26 : 14); rk2++) {
-      actors.push({ kind: 'rock', src: 'img/iso/rock.png', x: 3 + R() * (W - 6), y: 3 + R() * (H - 6), h: 0.5 + R() * 0.9, dir: 1, a: .95 });
+      actors.push({ kind: 'rock', src: rockSrc, x: 3 + R() * (W - 6), y: 3 + R() * (H - 6), h: 0.5 + R() * 0.9, dir: 1, a: .95 });
     }
     /* ── 채집물: 약초·열매·버섯을 곳곳에 ───────────── */
     function gameSpot(kind, n, h) {
@@ -190,11 +202,38 @@
       }
     }
     var gset = (r.gathers || {});
-    gameSpot('herb', isForest ? 17 : 11, 0.65);
-    if (gset.food || /forest|plains|village|domain/.test(region)) gameSpot('food', isForest ? 11 : 8, 0.7);
-    if (/forest|swamp/.test(region) || R() < .5) gameSpot('mushroom', isForest ? 9 : 4, 0.5);
-    if (gset.ore || gset.stone) items.push({ key: 'ore|g0', kind: 'ore', id: '', x: W * 0.20, y: H * 0.62, src: PROP.ore.src, h: PROP.ore.h, stand: 1.2, label: PROP.ore.n, sub: PROP.ore.act, tone: '#e9d9b4', miniCol: 'rgba(190,200,180,.9)' });
-    if (gset.wood) items.push({ key: 'wood|g0', kind: 'wood', id: '', x: W * 0.78, y: H * 0.34, src: PROP.wood.src, h: PROP.wood.h, stand: 1.2, label: PROP.wood.n, sub: PROP.wood.act, tone: '#e9d9b4', miniCol: 'rgba(190,210,170,.85)' });
+    /* v53: 특수 고장이면 그 땅의 채집물만 세운다 (재밭에 초록 약초밭이 돋지 않게) */
+    var VG = (window.V53 && V53.gatherOf) ? V53.gatherOf(region) : null;
+    if (VG) {
+      var spots = V53.gatherSpots(region, W, H, roadX);
+      for (var vi = 0; vi < spots.length; vi++) {
+        var sp0 = spots[vi], vp = V53.propOf(region, sp0.kind);
+        if (!vp) continue;
+        placed.push([sp0.x, sp0.y]);
+        items.push({
+          key: sp0.kind + '|g' + vi, kind: sp0.kind, id: '', x: sp0.x, y: sp0.y, src: vp.src,
+          h: vp.h, stand: 1.05, label: vp.n, sub: vp.act, tone: '#e9d9b4',
+          miniCol: 'rgba(178,214,150,.9)', vreg: region
+        });
+      }
+    }
+    if (!VG) gameSpot('herb', isForest ? 17 : 11, 0.65);
+    if (!VG) {
+      if (gset.food || /forest|plains|village|domain/.test(region)) gameSpot('food', isForest ? 11 : 8, 0.7);
+      if (/forest|swamp/.test(region) || R() < .5) gameSpot('mushroom', isForest ? 9 : 4, 0.5);
+      if (gset.ore || gset.stone) items.push({ key: 'ore|g0', kind: 'ore', id: '', x: W * 0.20, y: H * 0.62, src: PROP.ore.src, h: PROP.ore.h, stand: 1.2, label: PROP.ore.n, sub: PROP.ore.act, tone: '#e9d9b4', miniCol: 'rgba(190,200,180,.9)' });
+      if (gset.wood) items.push({ key: 'wood|g0', kind: 'wood', id: '', x: W * 0.78, y: H * 0.34, src: PROP.wood.src, h: PROP.wood.h, stand: 1.2, label: PROP.wood.n, sub: PROP.wood.act, tone: '#e9d9b4', miniCol: 'rgba(190,210,170,.85)' });
+    }
+    /* v53: 지옥 들판에는 화산 바위·뾰족바위·불타는 균열을 땅에 세운다 */
+    var HP = (window.V53 && V53.hellSpots) ? V53.hellSpots(region, W, H) : [];
+    for (var hi = 0; hi < HP.length; hi++) {
+      var hs = HP[hi];
+      actors.push({
+        kind: hs.vent ? 'vent' : 'rock', src: hs.src, x: hs.x, y: hs.y, h: hs.h,
+        dir: R() < .5 ? 1 : -1, a: .98, solid: hs.solid, solidR: hs.solidR,
+        vent: hs.vent, miniCol: hs.miniCol, hellprop: hs.kind
+      });
+    }
     var water = null;
     if (r.fish || /port|coast|swamp|lake/.test(region)) water = [{ x: W * 0.78, y: H * 0.22, r: 9 + R() * 4 }];
 
@@ -673,6 +712,26 @@
   var SPOT_ITEM = { herb: 'herb', food: 'berry', mushroom: 'mushroom', ore: 'ore', wood: 'wood' };
   function gatherSpot(it) {
     var k = it.kind, item = SPOT_ITEM[k] || 'herb';
+    /* v53: 그 땅의 채집물은 그 땅의 것을 거둔다 (잿불 광석 → 불씨돌) */
+    var vy = (window.V53 && it.vreg && V53.yieldOf) ? V53.yieldOf(it.vreg, k) : null;
+    if (vy) {
+      var main = vy[0], extra = vy[1], p0 = vy[2] || 0;
+      if (!ITEMS[main]) main = 'herb';
+      if ((G.fatigue || 0) >= 96) { toast('기력이 바닥나 손이 안 움직인다 · 쉬어야 한다'); return; }
+      var tier0 = (G.tools && G.tools[k === 'ore' ? 'mine' : 'gather']) || 1;
+      var cnt = 1 + (Math.random() < .3 + tier0 * .1 ? 1 : 0);
+      var got0 = [];
+      for (var q = 0; q < cnt; q++) { addItem(main, 1); got0.push(itemName(main)); }
+      if (extra && ITEMS[extra] && Math.random() < p0) { addItem(extra, 1); got0.push(itemName(extra)); }
+      G.fatigue = cl((G.fatigue || 0) + 2, 0, 100);
+      try { if (window.masteryUp) masteryUp(k === 'ore' ? 'mine' : 'gather'); } catch (e) { }
+      try { questProgress('gather', main, 1); } catch (e) { }
+      toast(got0.join(', ') + '을(를) 거뒀다');
+      it.gone = 1;
+      try { ISO.removeItem(it.key); } catch (e) { }
+      refreshSide();
+      return;
+    }
     if (!ITEMS[item]) item = 'herb';
     if ((G.fatigue || 0) >= 96) { toast('기력이 바닥나 손이 안 움직인다 · 쉬어야 한다'); return; }
     var tier = (G.tools && G.tools[k === 'ore' ? 'mine' : 'gather']) || 1;
@@ -744,6 +803,19 @@
         }
         tickMobs(s, dt);
         tickClash(s, dt);
+        /* v53: 불타는 균열 가까이에 있으면 그 자리에서만 불티가 오른다 */
+        if (s.__ventT == null) s.__ventT = 0;
+        s.__ventT += dt;
+        if (s.__ventT > 0.22) {
+          s.__ventT = 0;
+          var px0 = s.party.x, py0 = s.party.y;
+          for (var vi2 = 0; vi2 < s.actors.length; vi2++) {
+            var va = s.actors[vi2];
+            if (!va.vent) continue;
+            if (Math.abs(va.x - px0) > 14 || Math.abs(va.y - py0) > 14) continue;
+            try { ISO.spark(va.x + (Math.random() - .5) * .8, va.y + (Math.random() - .5) * .5, .25, '#ffb060', 1, .6); } catch (e) { }
+          }
+        }
         /* 습격: 몬스터는 관문으로, 경비병은 몬스터에게 달려간다 */
         for (var k = 0; k < s.actors.length; k++) {
           var a = s.actors[k];
@@ -793,7 +865,7 @@
   function sideHtml(region, r, d, mode) {
     var vName = (window.V52 && V52.fieldName) ? V52.fieldName(region) : null;
     var mobs = d.items.filter(function (i) { return i.mob; });
-    var props = d.items.filter(function (i) { return PROP[i.kind]; });
+    var props = d.items.filter(function (i) { return PROP[i.kind] || i.vreg; });
     /* 같은 이름의 짐승·채집물은 한 줄로 묶는다 (같은 이름이 여러 번 뜨던 목록) */
     var px = ISO.scene() ? ISO.scene().party : { x: d.W / 2, y: d.H / 2 };
     function groupsOf(list, keyOf) {
@@ -829,14 +901,16 @@
           '<span class="go">벤다</span></button>';
       }).join('');
     }
-    var prGroups = groupsOf(props, function (t) { return t.kind; });
+    var prGroups = groupsOf(props, function (t) { return t.label || t.kind; });
     var prs = prGroups.map(function (g) {
       var t = g.first;
+      var vp0 = (t.vreg && window.V53) ? V53.propOf(t.vreg, t.kind) : null;
+      var P0 = vp0 || PROP[t.kind] || { src: t.src, n: t.label || '거둘 것', act: '거둔다' };
       var left = t.kind === 'lair' ? 0 : (window.nodeLeft ? nodeLeft(region, t.kind) : 3);
       return '<button class="isorow sm" onclick="ACT.hfGoItem(\'' + es(t.key) + '\')">' +
-        '<img src="' + PROP[t.kind].src + '" alt="">' +
-        '<span class="nm">' + es(PROP[t.kind].n) + '<i>' + (t.kind === 'lair' ? '들어가 본다' : '남은 자리 ' + left + (g.items.length > 1 ? ' · 이 근처 ' + g.items.length + '곳' : '')) + '</i></span>' +
-        '<span class="go">' + es(PROP[t.kind].act) + '</span></button>';
+        '<img src="' + P0.src + '" alt="">' +
+        '<span class="nm">' + es(P0.n) + '<i>' + (t.kind === 'lair' ? '들어가 본다' : (vp0 ? P0.act : '남은 자리 ' + left) + (g.items.length > 1 ? ' · 이 근처 ' + g.items.length + '곳' : '')) + '</i></span>' +
+        '<span class="go">' + es(P0.act) + '</span></button>';
     }).join('');
     var mx = Math.round(cl((G.hp || 0) / Math.max(1, (window.eff ? eff().hp : 100)) * 100, 0, 100));
     return '<aside class="isoside">' +
@@ -1053,7 +1127,7 @@
     if (it.kind === 'stump') { toast('그루터기다 · 여기서 나무를 베었다'); return; }
     if (it.kind === 'loot') { takeLoot(it); return; }
     if (it.kind === 'clashwin') { openEngage(it); return; }
-    if (PROP[it.kind]) { gatherSpot(it); return; }
+    if (PROP[it.kind] || it.vreg) { gatherSpot(it); return; }
   }
   /* 진 쪽이 남긴 전리품을 거둔다 */
   function takeLoot(it) {

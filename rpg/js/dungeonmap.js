@@ -629,12 +629,16 @@
     mobs.forEach(function (id) { var p = spots[idx++]; m.spots.push({ k: 'mob', id: id, x: p[0], y: p[1] }); });
     hunts.forEach(function (id) { var p = spots[idx++]; m.spots.push({ k: 'hunt', id: id, x: p[0], y: p[1] }); });
     wild.forEach(function (id) { var p = spots[idx++]; m.spots.push({ k: 'wild', id: id, x: p[0], y: p[1] }); });
-    // 자원
+    // 자원 — v53: 특수 고장은 그 땅의 채집물(잿불 광석·망혼 버섯…)이 따로 서므로
+    //       여기서 약초밭·광맥 자리를 만들지 않는다
     var gathers = r.gathers || {};
-    if (gathers.herb) m.spots.push({ k: 'herb', x: 90, y: 300 });
-    if (gathers.wood) m.spots.push({ k: 'wood', x: 300, y: 60 });
-    if (gathers.ore || gathers.stone) m.spots.push({ k: 'ore', x: 40, y: 160 });
-    if (gathers.food) m.spots.push({ k: 'food', x: 200, y: 250 });
+    var vg = (window.V53 && V53.gatherOf) ? V53.gatherOf(region) : null;
+    if (!vg) {
+      if (gathers.herb) m.spots.push({ k: 'herb', x: 90, y: 300 });
+      if (gathers.wood) m.spots.push({ k: 'wood', x: 300, y: 60 });
+      if (gathers.ore || gathers.stone) m.spots.push({ k: 'ore', x: 40, y: 160 });
+      if (gathers.food) m.spots.push({ k: 'food', x: 200, y: 250 });
+    }
     // 굴·은신처
     m.spots.push({ k: 'lair', x: 330, y: 300 });
     // 나무·바위
