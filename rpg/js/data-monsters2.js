@@ -90,6 +90,9 @@
     if (!chance(.35)) { foe.variant = null; return foe; }
     var v = pick(VAR);
     foe.variant = v.id;
+    /* v55: 변이 이름을 붙이기 전의 이름을 남긴다 — 차례 막대처럼 좁은 자리에서는
+       이 이름을 쓴다(붙은 이름은 전장 이름표·기록에 그대로 남는다) */
+    if (!foe.baseName) foe.baseName = foe.name;
     var vn = (v.alt && v.alt[foe.family]) || (v.alt && v.alt['*']) || v.name;
     foe.name = vn + ' ' + foe.name;
     foe.maxHp = Math.round(foe.maxHp * (v.mult.hp || 1));

@@ -201,9 +201,11 @@
        때문이다. 무대 전체가 230만 픽셀을 넘지 않게 맞춘다(2배 → 1.6배). */
     var cap = (w <= 430 && (window.devicePixelRatio || 1) > 2) ? 1.6 : 2;
     /* v54: 마을 건물을 구워 두어 마을 한 판이 가벼워졌다 — 큰 화면에서 결을
-       더 올려도 60fps가 지켜진다(1440@2배에서 1.34 → 1.65배). 2배를 그대로 쓰면
-       열 프레임에 한 번씩 33ms로 떨어져(마을·숲 실측) 예산은 여기서 멈춘다. */
-    var fit = Math.sqrt((window.ISO_PIX_BUDGET || 2400000) / Math.max(1, w * h));
+       더 올려도 60fps가 지켜진다(1440@2배에서 1.34 → 1.65배).
+       v55: 나무·사람·몬스터 그림까지 구워 두어(2,700,000 기기픽셀) 1.65 → 1.75배로
+       올렸다. 2배(2.0)는 이 기계에서 숲의 나무가 덮는 픽셀(프레임당 1,200만) 때문에
+       열 프레임에 서너 번 33ms로 떨어진다(실측) — 그 자리에서 멈춘다. */
+    var fit = Math.sqrt((window.ISO_PIX_BUDGET || 2700000) / Math.max(1, w * h));
     if (fit < cap) cap = Math.max(1, fit);
     if (window.ISO_DPR_MAX) cap = window.ISO_DPR_MAX;   /* 견줌·검사용 */
     sc.capDpr = cap;
@@ -343,6 +345,7 @@
 
   /* ── 프레임 ─────────────────────────────────── */
   function frame(sc, t) {
+    SPB_FRAME = 0;
     if (!sc || !sc.alive) return;
     if (!sc.last) sc.last = t;
     var dt = Math.min(0.05, (t - sc.last) / 1000); sc.last = t; sc.t += dt;
@@ -2070,7 +2073,7 @@
   }
   function figure(g, im, sx, sy, hpx, flip, alpha, lean, sq, lift) {
     if (!im || !im.__ok || !hpx) return;
-    var wpx = hpx * (im.naturalWidth / im.naturalHeight);
+    var wpx = hpx * ((im.naturalWidth || im.width) / (im.naturalHeight || im.height));
     g.save();
     g.translate(sx + (lift || 0), sy);
     if (flip < 0) g.scale(-1, 1);
@@ -2080,20 +2083,74 @@
     g.drawImage(im, -wpx / 2, -hpx, wpx, hpx);
     g.restore();
   }
+  /* ── v55: 나무·사람·몬스터 그림 굽기 캐시 ────────────────────
+     붓그림 한 장을 매 프레임 화면 크기로 줄여 그리면, 큰 화면(1440@2배)에서
+     숲 한 판의 나무 300그루만으로 프레임이 무너졌다(실측: 스프라이트 6~9ms,
+     열에 한 번 33ms). 건물과 같은 이치로 **기기 픽셀 크기 그대로 한 번 구워**
+     두고 다음부터는 1:1로 붙이면 다시 줄이는 값이 사라진다.
+     나무 키는 무작위라 크기가 조금씩 다르다 — 3.2% 눈금으로 반올림해 굽고
+     그 크기로 그리므로(최대 1.6% 차) 눈에 띄지 않는다. 굽는 값이 한 프레임에
+     몰리지 않게 프레임마다 몇 장까지만 굽고, 그 밖에는 그린 그대로 그린다. */
+  var SPB = {}, SPB_N = 0, SPB_PX = 0, SPB_HIT = 0, SPB_MISS = 0, SPB_FRAME = 0;
+  function spbCfg() {
+    try { if (window.V55 && V55.spriteCfg) return V55.spriteCfg() || {}; } catch (e) { }
+    return (window.V55D && window.V55D.SPRITE) || {};
+  }
+  function sprBake(src, im, hpxCss) {
+    if (window.ISOSPRITEFIG === 0 || !im || !src) return null;
+    var dpr = (S && S.dpr) || 1;
+    var cfg = spbCfg();
+    var minDev = cfg.minDev == null ? 26 : cfg.minDev;
+    var step = cfg.step || 1.032;
+    var budget = cfg.budget || 12000000;
+    var hdev = hpxCss * dpr;
+    if (!isFinite(hdev) || hdev < minDev) return null;
+    var pow = Math.pow(step, Math.round(Math.log(hdev) / Math.log(step)));
+    var qh = Math.round(pow * 4) / 4;                    /* 0.25 픽셀 눈금 */
+    var key = src + '|' + qh;
+    var c = SPB[key];
+    if (c && c.im === im) { c.n = ++SPB_N; SPB_HIT++; return c; }
+    if (SPB_FRAME >= 10) return null;                    /* 한 프레임에 열 장까지만 굽는다 */
+    var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    if (!w || !h) return null;
+    var W = Math.max(8, Math.round(qh * w / h)), H = Math.max(8, Math.round(qh));
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var gg = cv.getContext('2d');
+    try { gg.imageSmoothingEnabled = true; gg.imageSmoothingQuality = 'high'; } catch (e) { }
+    try { gg.drawImage(im, 0, 0, W, H); } catch (e2) { return null; }
+    cv.__ok = 1;                                         /* 그림 있는 것으로 친다 */
+    if (c) SPB_PX -= c.px;
+    c = { cv: cv, px: W * H, n: ++SPB_N, im: im, qh: H };
+    SPB[key] = c; SPB_PX += c.px; SPB_MISS++; SPB_FRAME++;
+    while (SPB_PX > budget && SPB_N > 12) {
+      var oldK = null, oldN = Infinity;
+      for (var kk in SPB) if (SPB[kk].n < oldN) { oldN = SPB[kk].n; oldK = kk; }
+      if (!oldK) break;
+      SPB_PX -= SPB[oldK].px; delete SPB[oldK]; SPB_N--;
+    }
+    return c;
+  }
   /* v30: 한 장 그림을 다리·상체로 나누어 걷고 뛰는 몸짓으로 그린다 */
   function fig30(g, im, src, sx, sy, hpx, flip, alpha, o) {
     if (!im || !im.__ok || !hpx) return;
     o = o || {};
+    /* v55: 굽는 판이 있으면 그 판으로 1:1로 그린다 (없으면 예전 그대로) */
+    var bk = sprBake(src, im, hpx);
+    var use = bk ? bk.cv : im;
+    var hp = bk ? (bk.qh / ((S && S.dpr) || 1)) : hpx;
     if (window.MOTION) {
       try {
-        window.MOTION.fig(g, im, {
-          src: src, x: sx, y: sy, hpx: hpx, flip: flip, alpha: alpha == null ? 1 : alpha,
+        window.MOTION.fig(g, use, {
+          src: src, x: sx, y: sy, hpx: hp, flip: flip, alpha: alpha == null ? 1 : alpha,
           ph: o.ph || 0, moving: !!o.moving, running: !!o.running, lean: o.lean || 0,
-          actP: o.actP, t: (S ? S.t : 0)
+          actP: o.actP, t: (S ? S.t : 0),
+          rig: bk ? window.MOTION.rigOf(src, im) : null
         });
         return;
       } catch (e) { }
     }
+    if (bk) { figure(g, bk.cv, sx, sy, hp, flip, alpha, o.lean || 0); return; }
     figure(g, im, sx, sy, hpx, flip, alpha, o.lean || 0);
   }
   function partyFigures(sc) {
@@ -3166,6 +3223,11 @@
     scene: function () { return S; },
     get: function () { return S; },
     img: img, preload: preload,
+    /* v55: 나무·사람·몬스터 그림 구운 판의 상태 (검사·성능 확인용) */
+    sprBakeStats: function () {
+      var n = 0, k; for (k in SPB) n++;
+      return { n: n, px: SPB_PX, hit: SPB_HIT, miss: SPB_MISS, mb: Math.round(SPB_PX * 4 / 1048576 * 10) / 10 };
+    },
     toScreen: function (x, y) { return S ? toScreen(S, x, y) : null; },
     scale: function () { return S ? scaleOf(S) : 24; },
     AX: AX, AY: AY,

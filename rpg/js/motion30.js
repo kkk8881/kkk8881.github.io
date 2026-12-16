@@ -118,7 +118,9 @@
     if (!im || o.hpx == null) return;
     var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
     if (!w || !h) return;
-    var rig = rigOf(o.src, im);
+    /* v55: 그림 구운 판(baked canvas)에는 원본의 몸짓값을 그대로 넘긴다 —
+       다리 나뉨·발 중심은 그림 크기에 대한 비율이라 굽은 판에도 그대로 맞는다 */
+    var rig = o.rig || rigOf(o.src, im);
     var hpx = o.hpx, wpx = hpx * w / h;
     var flip = o.flip == null ? 1 : o.flip;
     var alpha = o.alpha == null ? 1 : o.alpha;

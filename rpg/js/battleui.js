@@ -208,7 +208,7 @@
     (B.foes || [B.foe]).forEach(function (f, i) {
       var on = B.target === i;
       chips.push('<span class="chip foe' + (f.hp <= 0 ? ' dead' : '') + (on && f.hp > 0 ? ' picked' : '') + '" onclick="A(\'btlTarget\',' + i + ')">' +
-        '<i class="mini"><img src="' + monFig(f.art) + '" alt=""></i><b>' + esc(f.shortName || f.name) + '</b>' +
+        '<i class="mini"><img src="' + monFig(f.art) + '" alt=""></i><b>' + esc(f.baseName || f.shortName || f.name) + '</b>' +
         (f.hp > 0 ? '<i class="cfhp"><s style="width:' + Math.round(f.hp / f.maxHp * 100) + '%"></s></i>' : '') + '</span>');
     });
     chips.push('<span class="chip round"><i class="mini rnd">↻</i><b>새 수</b></span>');
