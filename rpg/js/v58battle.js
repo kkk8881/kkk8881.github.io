@@ -506,8 +506,11 @@
     var h = Math.min(a.y + a.h, b2.y + b2.h) - Math.max(a.y, b2.y);
     return (w > 0 && h > 0) ? w * h : 0;
   }
+  /* ?v=62: 체력 막대(.ubars)는 비켜 세우지 않는다 — 제 몸 위에 붙어 있어야
+     한다(주인님 검수: 위쪽 가운데에 막대 하나가 몸과 떨어져 혼자 떠 보였다).
+     자리만 재어 두고(fix) 밀지는 않는다. */
   var MARK = [
-    { sel: '.ubars', vx: '--brx', vy: '--bry' },
+    { sel: '.ubars', vx: '--brx', vy: '--bry', fix: 1 },
     { sel: '.stagchip', vx: '--mcx', vy: '--mcy' },
     { sel: '.tgtmark', vx: '--tgx', vy: '--tgy' },
     { sel: '.utag', vx: '--utx', vy: '--uty' },
@@ -563,6 +566,8 @@
     var placed = [], moved = 0;
     var stepY = 14, stepX = Math.round(clamp(cell * .7, 7, 18));
     items.forEach(function (o) {
+      /* 막대는 제자리 그대로 — 밀지 않고 자리만 차지하게 둔다 */
+      if (o.fix) { placed.push(o.base); return; }
       /* 옆으로 먼저 비켜 보고, 그다음 아래로, 마지막에 위로 (위로 밀면 이름표가
          그만큼 또 밀려 올라가 이름표가 몸에서 떨어져 보인다) */
       var cands = [[0, 0]];

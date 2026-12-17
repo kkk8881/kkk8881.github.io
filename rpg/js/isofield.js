@@ -38,6 +38,12 @@
 
   var S = null;
 
+  /* ── ?v=62 검사용 스위치 ──────────────────────
+     바닥에 무엇이 그려지는지 하나씩 꺼 보고 확인할 수 있게 한다.
+     window.ISO_SKIP = {road:1, joints:1, ...} 로 끄고, 바닥 구역 캐시를
+     버린다(API.resetGround). 평소에는 아무것도 하지 않는다. */
+  function sk62(k) { try { return !!(window.ISO_SKIP && window.ISO_SKIP[k]); } catch (e) { return false; } }
+
   /* ── 걸음걸이 ────────────────────────────────
      발은 '지난 시간'이 아니라 '실제로 움직인 거리'로 내딛는다.
      그래서 빨리 걸어도 느리게 걸어도 발이 땅을 미끄러지지 않고,
@@ -777,7 +783,7 @@
       return !(x1 < bx0 || x0 > bx1 || y1 < by0 || y0 > by1);
     }
     /* 바닥 천: 이음매 없는 천 조각을 바둑판처럼 깐다 */
-    if (sc.g1 && sc.g1.__ok && !window.ISO_NOGROUND) {
+    if (sc.g1 && sc.g1.__ok && !window.ISO_NOGROUND && !sk62('tiles')) {
       var T = window.ISO_TILE || TILE, i0, j0, pad = 26;
       var c0 = -Math.ceil(pad / T), r0 = -Math.ceil(pad / T);
       var nc = Math.ceil((sc.W + pad * 2) / T) + 1, nr = Math.ceil((sc.H + pad * 2) / T) + 1;
@@ -829,10 +835,10 @@
       g.restore();
     }
     /* 아주 큰 얼룩 둘 — 바탕이 고르게 보이지 않게 깔아만 둔다 */
-    for (var w0 = 0; w0 < 2; w0++) {
+    for (var w0 = 0; w0 < 2 && !sk62('blot'); w0++) {
       blot(R() * sc.W, R() * sc.H, 13 + R() * 10, 8 + R() * 7, R() * 3.1416, R() < 0.5, 0.045);
     }
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < (sk62('blot') ? 0 : 12); i++) {
       var bx = R() * sc.W, by = R() * sc.H, br = 2.4 + R() * 4.0;
       var dark = R() < 0.6, rot = R() * 3.1416, asp = 0.42 + R() * 0.58;
       blot(bx, by, br, br * asp, rot, dark, dark ? 0.085 : 0.034);
@@ -843,7 +849,7 @@
     g.globalCompositeOperation = 'source-over';
 
     /* 길 */
-    if (sc.road && sc.road.length > 1 && !sc.mine) {
+    if (sc.road && sc.road.length > 1 && !sc.mine && !sk62('road')) {
       var rb = sc.__roadBox;
       if (!rb) {
         var rx0 = 1e9, ry0 = 1e9, rx1 = -1e9, ry1 = -1e9;
@@ -902,10 +908,10 @@
     }
     /* ?v=61: 오솔길·산길은 돌바닥보다 먼저 깐다. 뒤에 깔면 길 띠가 광장 위를
        가로지르는 회색 직선으로 남았다(주인님 검수 지적). 이제 돌바닥이 덮는다. */
-    if (sc.paintGround) { try { sc.paintGround(g, sc, box); } catch (e) { } }
+    if (sc.paintGround && !sk62('trail')) { try { sc.paintGround(g, sc, box); } catch (e) { } }
 
     /* 돌길·마당 (마을) */
-    if (sc.pave && sc.pave.length) {
+    if (sc.pave && sc.pave.length && !sk62('pave')) {
       var gb = hexRgb(sc.base || '#6d7448');
       for (var ci = 0; ci < sc.pave.length; ci++) {
         var pv = sc.pave[ci];
@@ -933,29 +939,39 @@
         g.beginPath(); g.rect(qx0, qy0, qx1 - qx0, qy1 - qy0); g.clip();
         g.fillStyle = paveTint(pv.kind);
         g.fillRect(qx0, qy0, qx1 - qx0, qy1 - qy0);
-        if (pim && pim.__ok) {
+        if (pim && pim.__ok && !sk62('pavetex')) {
+          /* ?v=62: 광장을 가로지던 옅은 회색 띠의 정체는 **돌 결 조각을 칸마다
+             제각기 흔들어(±0.22m) 붙이던 것**이었다. 이웃한 조각의 결이
+             0.4m씩 어긋나 7.4m마다 한 줄로 이가 맞지 않는 자리가 생겼고,
+             그 자리가 회색 띠로 보였다(겹을 하나씩 꺼 보아 확인 — 흔들기를
+             끄면 띠가 사라졌다).
+             이제 바닥 천과 같은 방식(tileDraw)으로 붙인다: 조각 둘레를 반대편
+             가장자리로 감아 겹쳐 그리므로 이음매가 남지 않고, 흔들기·뒤집기도
+             쓰지 않는다. 규칙적으로 되풀이되는 느낌은 칸마다 아주 옅은 얼룩을
+             얹어 풀어 준다(아래). */
           var PT = pv.kind === 'plank' ? 3.0 : 7.4;
           var ax = Math.floor(qx0 / PT) * PT, ay = Math.floor(qy0 / PT) * PT;
           for (var py2 = ay; py2 < qy1; py2 += PT) {
             for (var px2 = ax; px2 < qx1; px2 += PT) {
               g.globalAlpha = 1;
-              /* 돌 하나하나를 제각기 뒤집어 규칙적인 바둑판 무늬를 없앤다 */
               var gi2 = Math.round(px2 / PT), gj2 = Math.round(py2 / PT);
-              var hv2 = (((gi2 * 73856093) ^ (gj2 * 19349663)) >>> 0);
-              var fx2 = (hv2 & 1) ? -1 : 1, fy2 = (hv2 & 2) ? -1 : 1;
-              var jx2 = ((hv2 >> 3) % 100) / 100 * PT * 0.06 - PT * 0.03;
-              var jy2 = ((hv2 >> 9) % 100) / 100 * PT * 0.06 - PT * 0.03;
-              g.save();
-              g.translate(px2 + PT / 2 + jx2, py2 + PT / 2 + jy2);
-              g.scale(fx2, fy2);
-              g.drawImage(pim, -PT / 2, -PT / 2, PT + 0.1, PT + 0.1);
-              g.restore();
-              if (hv2 % 7 === 0) {
-                g.fillStyle = 'rgba(24,18,10,.10)';
-                g.fillRect(px2, py2, PT + 0.1, PT + 0.1);
-              } else if (hv2 % 11 === 0) {
-                g.fillStyle = 'rgba(255,238,204,.07)';
-                g.fillRect(px2, py2, PT + 0.1, PT + 0.1);
+              tileDraw(g, pim, px2, py2, PT, gi2, gj2);
+              /* 칸마다 다른 결 — 가장자리가 뭉개진 옅은 얼룩(눈에 띄는 네모가
+                 남지 않게 가운데만 진하고 둘레로 사라진다) */
+              if (!sk62('paveblob')) {
+                var hv2 = (((gi2 * 73856093) ^ (gj2 * 19349663)) >>> 0);
+                var k2 = (hv2 >> 7) % 100 / 100;
+                if (k2 > .42) {
+                  var dk2 = k2 > .74;
+                  var bg2 = g.createRadialGradient(px2 + PT * .5, py2 + PT * .5, 60, px2 + PT * .5, py2 + PT * .5, PT * .62);
+                  var col2 = dk2 ? '24,18,10' : '255,238,204';
+                  var a02 = (dk2 ? .085 : .055) * (0.55 + k2 * .6);
+                  bg2.addColorStop(0, 'rgba(' + col2 + ',' + a02.toFixed(3) + ')');
+                  bg2.addColorStop(.62, 'rgba(' + col2 + ',' + (a02 * .42).toFixed(3) + ')');
+                  bg2.addColorStop(1, 'rgba(' + col2 + ',0)');
+                  g.fillStyle = bg2;
+                  g.fillRect(px2 - PT * .12, py2 - PT * .12, PT * 1.24, PT * 1.24);
+                }
               }
             }
           }
@@ -963,7 +979,7 @@
           /* 볕이 드는 밝은 결 — 사람 마을의 결이다. 부락(어두운 땅)은
              걷어내고 검은 재로 눌러 준다 (v42) */
           g.fillStyle = sc.darkGround ? 'rgba(10,8,6,.26)' : 'rgba(255,236,196,.10)';
-          g.fillRect(pv.x, pv.y, pv.w, pv.h);
+          if (!sk62('pavewash')) g.fillRect(pv.x, pv.y, pv.w, pv.h);
         }
         /* ?v=61: 가장자리를 잔디에 폅는다 — 변을 1.15m 마디로 나눠 마디마다
            폅는 폭(1.5~2.8m)과 진하기를 달리하고, 경계에 풀포기·잔돌을 걸쳐
@@ -1012,7 +1028,7 @@
         }
         /* 세로 변(왼/오른) — dir: -1 왼쪽, +1 오른쪽 */
         function edgeV(ex, ey0, ey1, dir) {
-          if (sc.backdrop) return;
+          if (sc.backdrop || sk62('feather')) return;
           for (var yy = ey0; yy < ey1 - .02; yy += 1.15) {
             var hh2 = Math.min(1.15, ey1 - yy), my = yy + hh2 * .5;
             var seed = h61(ex * 5.3 + my * 11.7);
@@ -1027,7 +1043,7 @@
         }
         /* 가로 변(위/아래) — dir: -1 위, +1 아래 */
         function edgeH(ey, ex0, ex1, dir) {
-          if (sc.backdrop) return;
+          if (sc.backdrop || sk62('feather')) return;
           for (var xx = ex0; xx < ex1 - .02; xx += 1.15) {
             var hw2 = Math.min(1.15, ex1 - xx), mx = xx + hw2 * .5;
             var seed = h61(ey * 7.1 + mx * 13.3);
@@ -1052,7 +1068,7 @@
        맞닿은 자리에 한 줄로 남던 밝은 선을 판 빛깔로 눌러 주고, 그 위에
        잔돌을 조금 흩어 곧은 선이 눈에 띄지 않게 한다. */
     (function joints61() {
-      if (sc.backdrop || !sc.pave || sc.pave.length < 2) return;
+      if (sc.backdrop || sk62('joints') || !sc.pave || sc.pave.length < 2) return;
       function hx(v) { var t = Math.sin(v * 91.7 + 17.3) * 43758.5453; return t - Math.floor(t); }
       function band61(cx, cy, len, vertical) {
         var half = .82;
@@ -1102,7 +1118,7 @@
     })();
 
     /* 잔돌·풀포기 */
-    for (var di = 0; di < sc.decals.length; di++) {
+    for (var di = 0; di < (sk62('decals') ? 0 : sc.decals.length); di++) {
       var dc = sc.decals[di];
       if (box && !hit(dc.x - dc.r - .2, dc.y - dc.r - .2, dc.x + dc.r + .2, dc.y + dc.r + .2)) continue;
       g.fillStyle = dc.t === 'flower' ? 'rgba(206,186,132,' + dc.a + ')' : 'rgba(20,16,10,' + dc.a + ')';
@@ -1125,7 +1141,7 @@
       }
     }
     /* v52: 바닥 소품(잿빛 바위·화산 균열·불씨·재더미) — 구울 때 한 번만 */
-    if (window.V52 && V52.paintGround) { try { V52.paintGround(g, sc, box); } catch (e) { } }
+    if (window.V52 && V52.paintGround && !sk62('v52')) { try { V52.paintGround(g, sc, box); } catch (e) { } }
   }
 
   /* 발자국: 발이 땅에 닿은 자리에 남아 서서히 옅어진다 (매 프레임 달라진다) */
@@ -1260,15 +1276,15 @@
     if (sc.labels) drawLabels(sc, g);
 
     /* 먼저 덥비려는 이에게 붉은 표식 (이름표 위에 또렷하게) */
-    try { drawAlerts(sc, g); } catch (e) { }
+    try { if (!sk62('alerts')) drawAlerts(sc, g); } catch (e) { }
 
     profMark(sc, 'labels', __t); __t = nowMs();
     /* 빛·날씨 */
-    drawLight(sc, g);
+    if (!sk62('light')) drawLight(sc, g);
     /* ?v=56: 밤에 묻히는 어두운 채집물에 달빛 반사광 (빛을 누른 뒤에 한 겹) */
-    try { drawNightSheen(sc, g); } catch (e) { }
+    try { if (!sk62('light')) drawNightSheen(sc, g); } catch (e) { }
     profMark(sc, 'light', __t); __t = nowMs();
-    drawWeather(sc, g, dt);
+    if (!sk62('weather')) drawWeather(sc, g, dt);
     profMark(sc, 'weather', __t); __t = nowMs();
     if (sc.mini.parentNode) drawMini(sc);
     profMark(sc, 'mini', __t);
@@ -3624,6 +3640,9 @@
     rockAt: function (i, j) { return S ? rockAt(S, i, j) : null; },
     walkToItem: function (it) { if (S && it) { S.pending = it; walkToItem(S, it); } },
     ready: function () { return S ? !S.gateAt : true; },
+    /* ?v=62 검사용: 지금 화면의 판(sc)과 바닥 구역 캐시 */
+    sc: function () { return S; },
+    resetGround: function () { if (S) { S.__gch = null; S.__roadBox = null; S.__roadShape = null; } },
     cellOf: function (x, y) { return S ? cellOf(S, x, y) : null; },
     walkable: function (x, y) { return S ? walkableCell(S, x, y) : false; }
   };
