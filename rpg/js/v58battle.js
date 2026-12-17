@@ -168,7 +168,7 @@
         if (s && s.last && s.last.graze) {
           var L = b.log || [];
           for (var i = L.length - 1; i >= 0 && i >= L.length - 3; i--) {
-            if (L[i] && /^검을 휘둘렀다/.test(L[i].t)) {
+            if (L[i] && /^(?:검을 휘둘렀다|도끼를 내리쳤다|창으로 찔렀다|둔기를 후려쳤다|단검으로 찔렀다|지팡이를 내리쳤다|휘둘러 쳤다)/.test(L[i].t)) {
               L[i].t = L[i].t.replace(' 피해', ' 피해 · 스치고 지나갔다');
               break;
             }

@@ -68,7 +68,10 @@
   }
   function ptOf(el, at) {
     if (!el) return null;
-    if (!LAY || !LAY.parentNode) { if (!layer()) return null; }
+    /* v65: 판이 다시 짜이면 옛 카메라 층은 '떨어진 상자 안'에 남아 parentNode 가 있다 —
+       화면 안에 실제로 붙어 있는지(isConnected)까지 보고 새 층으로 바꾼다.
+       예전에는 옛 층의 자리(0,0)를 빼서 연출이 카메라가 밀린 만큼 어긋났다. */
+    if (!LAY || !LAY.parentNode || !LAY.isConnected) { if (!layer()) return null; }
     var fw = el.querySelector('.figwrap') || el;
     var r = fw.getBoundingClientRect(), lr = LAY.getBoundingClientRect();
     if (!r.width && !r.height) return null;
@@ -168,11 +171,23 @@
     COUNT.shard++;
     push({ k: 'shards', p: p, life: (D().SHARD || {}).life || .66 });
   };
-  /* ⑤ 칼날 호 */
+  /* ⑤ 칼날 호 — ?v=65부터는 무기 갈래마다 다른 호(v65.slash)를 그린다 */
   V62.slash = function (p, opt) {
     if (!p) return;
+    if (window.V65 && V65.slash) { try { return V65.slash(p, opt); } catch (e0) { } }
     COUNT.slash++;
     push({ k: 'slash', p: p, life: (D().HIT || {}).slashLife || .24, crit: !!(opt || {}).crit });
+  };
+  /* ?v=65: 다른 파일(v65)이 같은 FX 엔진에 자기 조각을 얹을 수 있게 연다 */
+  V62.addFx = function (o) { return push(o); };
+  V62.fxList = function () { return FX; };
+  V62.fxAttach = function (o, el) {
+    if (!LAY || !el) return null;
+    el.style.zIndex = '54';
+    el.style.pointerEvents = 'none';
+    LAY.appendChild(el);
+    o.els.push(el);
+    return el;
   };
   /* ⑥ 방패 올림 — 올림 빛이 번지고 방패 면이 앞으로 선다 */
   V62.guard = function (p, opt) {
@@ -268,6 +283,11 @@
   function makeDom(o) {
     o.els = [];
     if (!LAY) return;
+    /* ?v=65: v65 조각(무기별 칼날 호)은 v65가 만든다 */
+    if (o.k && String(o.k).indexOf('v65') === 0) {
+      if (window.V65 && V65.makeDom) { try { V65.makeDom(o); } catch (e65) { } }
+      return;
+    }
     if (o.k === 'arrow') {
       o.el = add(o, arrowDom(o));
     } else if (o.k === 'bolt') {
@@ -505,6 +525,10 @@
     return { x: x + nx * lift, y: y + ny * lift };
   }
   function place(o, u) {
+    if (o.k && String(o.k).indexOf('v65') === 0) {
+      if (window.V65 && V65.place) { try { V65.place(o, u); } catch (e65) { } }
+      return;
+    }
     if (o.k === 'arrow' || o.k === 'bolt') {
       var p = shotAt(o, u), q = shotAt(o, Math.min(1, u + .02));
       var ang = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
@@ -691,7 +715,7 @@
         var s = String(t || ''), b = B();
         if (b && b.tac && !b.done) {
           var DD = D(), m;
-          if ((m = /^검을 휘둘렀다! (.+?)에게 ([\d,]+) 피해/.exec(s)) ||
+          if ((m = (window.V65 && V65.verbRe ? V65.verbRe.exec(s) : /^검을 휘둘렀다! (.+?)에게 ([\d,]+) 피해/.exec(s))) ||
             (m = /^(.+?)의 공격! (.+?)에게 ([\d,]+) 피해/.exec(s)) ||
             (m = /^(.+?)이 .+? 공격했다 · ([\d,]+) 피해/.exec(s))) {
             var nm = m.length >= 4 ? m[2] : m[1];

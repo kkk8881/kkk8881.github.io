@@ -932,8 +932,41 @@
   /* 적 차례가 시작될 때 걸어오게 한다. battle.js 의 enemyTurn 이
      TAC.enter 를 먼저 부르고, 걸을 것이 있으면 애니메이션이 끝난 뒤
      enemyTurn 을 다시 부른다. */
+  /* v65: 장애물을 돌아가는 '실제 거리' — 지형(바위·나무·물)만 보고 너비우선으로 잰다.
+     유닛은 세지 않는다(이번 차례에 비켜설 수 있으므로). 적이 멀리 있거나
+     장애물 뒤에 있을 때 이 거리가 줄어드는 칸으로 꾸준히 다가가는 데 쓴다. */
+  function terrainField(B) {
+    var fd = {}, q = [[B.tac.hero.x, B.tac.hero.y]];
+    fd[key(B.tac.hero.x, B.tac.hero.y)] = 0;
+    function open(x, y) {
+      if (x < 0 || y < 0 || x >= W || y >= H) return false;
+      return !terAt(B, x, y).block;
+    }
+    while (q.length) {
+      var c = q.shift(), d0 = fd[key(c[0], c[1])];
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (dd) {
+        var nx = c[0] + dd[0], ny = c[1] + dd[1];
+        if (!open(nx, ny)) return;
+        if (dd[0] && dd[1] && (!open(c[0] + dd[0], c[1]) || !open(c[0], c[1] + dd[1]))) return;
+        var k = key(nx, ny); if (fd[k] !== undefined) return;
+        fd[k] = d0 + 1; q.push([nx, ny]);
+      });
+    }
+    return fd;
+  }
+  window.TAC = window.TAC || {};
+  window.TAC.terrainField = function () {
+    var B = UI.battle; return (B && B.tac) ? terrainField(B) : null;
+  };
+  /* v65 검사용: 이번 수에 적들이 짠 걸음(장애물 우회 포함)을 들여다본다 */
+  window.TAC.enemyPlansList = function () {
+    var B = UI.battle; if (!B || !B.tac || B.done) return [];
+    try { return enemyPlans(B).map(function (p) { return { i: p.i, steps: (p.path || []).length, flee: !!p.flee, to: (p.path && p.path.length) ? p.path[p.path.length - 1] : null }; }); } catch (e) { return []; }
+  };
   function enemyPlans(B) {
     var out = [], taken = {};
+    var field = null;
+    function fdist() { if (!field) field = terrainField(B); return field; }
     (B.foes || []).forEach(function (f, i) {
       var fo = B.tac.foes[i]; if (!fo) return;
       /* v57: 쓰러진 적이 누워 있는 칸도 찬 칸으로 센다 — 예전에는 그 칸이 비어
@@ -979,13 +1012,42 @@
         if (a.sc !== b2.sc) return b2.sc - a.sc;   /* 점수가 높은 자리 first */
         return a.d - b2.d || a.dd - b2.dd;
       });
-      if (!cand.length || cand[0].sc <= curScore + 6) return;
-      var pickC = null;
-      for (var c = 0; c < cand.length; c++) { if (!taken[cand[c].k]) { pickC = cand[c]; break; } }
-      if (!pickC) return;
-      taken[pickC.k] = 1;
-      var path = pathOf(res, pickC.x, pickC.y);
-      if (path && path.length) out.push({ i: i, fo: fo, path: path });
+      if (cand.length && cand[0].sc > curScore + 6) {
+        var pickC = null;
+        for (var c = 0; c < cand.length; c++) { if (!taken[cand[c].k]) { pickC = cand[c]; break; } }
+        if (pickC) {
+          taken[pickC.k] = 1;
+          var path = pathOf(res, pickC.x, pickC.y);
+          if (path && path.length) { out.push({ i: i, fo: fo, path: path }); return; }
+        }
+      }
+      /* v65: 점수 싸움에서 나아지는 자리가 없으면(적이 멀리 있거나 바위·물 뒤에
+         있어 한 수 걸음으로는 점수가 안 오르면) 그냥 서 있던 것을 고친다.
+         — 결국은 교전해야 한다. 장애물을 돌아가는 실제 거리(terrainField)가
+         줄어드는 칸으로 꾸준히 다가간다. 창(창벽) 앞 정면에서 거리를 재는
+         것(d===2)은 그대로 둔다. */
+      var nearOk = (rng <= 1) ? (d >= 3) : (d > rng);
+      if (!nearOk) return;
+      var fd = fdist();
+      var curFd = fd[key(fo.x, fo.y)];
+      if (curFd == null) return;
+      var bestC = null, bestFd = curFd, bestSc = -1e9, bestD = 999;
+      Object.keys(res.dist).forEach(function (k) {
+        if (k === key(fo.x, fo.y) || taken[k]) return;
+        var ff = fd[k]; if (ff == null || ff >= curFd) return;   /* 엄격히 더 가까운 칸만 */
+        var pp = k.split(','), x = +pp[0], y = +pp[1];
+        var dd2 = Math.abs(x - B.tac.hero.x) + Math.abs(y - B.tac.hero.y);
+        if (dd2 === 0) return;
+        var sc3 = foeCellScore(B, f, x, y, dd2, rng);
+        if (ff < bestFd || (ff === bestFd && (sc3 > bestSc || (sc3 === bestSc && res.dist[k] < bestD)))) {
+          bestFd = ff; bestSc = sc3; bestD = res.dist[k]; bestC = { x: x, y: y, k: k };
+        }
+      });
+      if (bestC) {
+        taken[bestC.k] = 1;
+        var path2 = pathOf(res, bestC.x, bestC.y);
+        if (path2 && path2.length) out.push({ i: i, fo: fo, path: path2 });
+      }
     });
     return out;
   }
@@ -1220,7 +1282,19 @@
   if (!window.__tacClick) {
     window.__tacClick = 1;
     document.addEventListener('click', function (ev) {
-      var cv = ev.target && ev.target.closest ? ev.target.closest('canvas.btlgrid') : null;
+      var et = ev.target;
+      var cv = et && et.closest ? et.closest('canvas.btlgrid') : null;
+      if (!cv && et && et.closest) {
+        /* v65: 내 그림·동료 그림(상자)이 덮은 칸을 짚어도 그 칸으로 걸어간다.
+           v59까지는 그림 상자가 클릭을 삼켜, 빛나는 칸을 눌러도 아무 일이
+           없거나 엉뚱한 칸이 눌렸다(장기전이 멈춘 원인의 하나).
+           적 그림은 그대로 적 고르기(표적)로 둔다. */
+        var un = et.closest('.btl2 .bunits .unit');
+        if (un && (un.classList.contains('ally') || un.classList.contains('me'))) {
+          var c0 = document.querySelector('.btl2 canvas.btlgrid');
+          if (c0) cv = c0;
+        }
+      }
       if (!cv) return;
       var B = UI.battle; if (!B || !B.tac) return;
       var r = cv.getBoundingClientRect();

@@ -17,8 +17,11 @@ function hudHtml() {
   var s = '<div class="hudrow"><div class="hudname">' + esc(G.name) + ' · ' + G.level + '단계' + (G.path === 'soldier' ? ' · ' + rankName() : '') + '</div>' +
     '<div class="hudgold">금화 <b>' + num(G.gold) + '</b></div></div>' +
     '<div class="bars">' + bar('', G.hp, e.hp, '체력 ' + Math.ceil(G.hp) + '/' + e.hp) + bar('mp', G.mp, e.mp, '마력 ' + Math.round(G.mp) + '/' + e.mp) + '</div>' +
-    '<div class="hudtags"><span class="tag">' + (REG[G.place] ? REG[G.place].name : '') + '</span><span class="tag">' + G.day + '일째 ' + G.season + ' · ' + timeName() + '</span><span class="tag">' + G.weather + '</span>' +
-    '<span class="tag ' + (G.hunger < 25 ? 'hot' : '') + '">배부름 ' + Math.round(G.hunger) + '</span>' + (UI.autoAt ? '<span class="tag">자동 저장됨</span>' : '') + '</div>' +
+    /* v65 패치3: 상단 HUD — 장소만 늘 보이고 날짜·날씨·배부름 같은 보조 수치는 '자세히'를 눌러 펼친다 */
+    '<div class="hudtags v65hudtags"><span class="tag">' + (REG[G.place] ? REG[G.place].name : '') + '</span>' +
+    '<button type="button" class="tag v65hudmore" onclick="A(\'v65HudMore\')" aria-expanded="' + (UI.hudMore ? 'true' : 'false') + '">' + (UI.hudMore ? '접기 ▴' : '자세히 ▾') + '</button>' +
+    '<span class="v65hudrest' + (UI.hudMore ? ' on' : '') + '"><span class="tag">' + G.day + '일째 ' + G.season + ' · ' + timeName() + '</span><span class="tag">' + G.weather + '</span>' +
+    '<span class="tag ' + (G.hunger < 25 ? 'hot' : '') + '">배부름 ' + Math.round(G.hunger) + '</span>' + (UI.autoAt ? '<span class="tag">자동 저장됨</span>' : '') + '</span></div>' +
     '<div class="hudtags" style="margin-top:4px"><span class="tag hot" style="flex:1">지금 할 일 · ' + esc(objective()) + '</span></div>';
   return s;
 }
@@ -49,7 +52,8 @@ function renderTitle(sc) {
     '<button class="btn ' + (has ? 'ghost' : 'gold') + ' wide" onclick="A(\'titleNew\')">새로 시작하기</button>' +
     '<button class="btn ghost wide" onclick="A(\'titleTrial\')">연습하기</button>' +
     '</div>' +
-    '<div class="howto"><b>이 게임은</b> 불이 꺼진 뒤의 세계를 걷는 장편 모험입니다.<br><b>손가락으로</b> 화면을 눌러 대사를 넘기고, 숫자 단추로 선택합니다.<br><b>저장은</b> 이 브라우저에 자동으로 되고, 기록 파일로 내보낼 수 있습니다.</div>' +
+    /* v65 패치3: 조작 안내는 접이식(기본 접힘) — 시작 화면 핵심 단추가 먼저 보이게 */
+    '<details class="howto v65howto"><summary>조작법</summary><div class="v65howtoin"><b>이 게임은</b> 불이 꺼진 뒤의 세계를 걷는 장편 모험입니다.<br><b>손가락으로</b> 화면을 눌러 대사를 넘기고, 숫자 단추로 선택합니다.<br><b>저장은</b> 이 브라우저에 자동으로 되고, 기록 파일로 내보낼 수 있습니다.</div></details>' +
     '<div class="foot">세이브 세 자리 · 자동 저장<br>인터넷 없이 혼자 즐기는 이야기</div></div>';
 }
 function emberSvg() {
@@ -62,6 +66,7 @@ function emberSvg() {
   return out;
 }
 ACT.titleNew = function () { go('path'); };
+ACT.v65HudMore = function () { UI.hudMore = !UI.hudMore; try { render(); } catch (e) { } };
 ACT.titleContinue = function () { var s = hasSave('auto') ? 'auto' : 'slot1'; load(s); };
 ACT.titleFree = function () { ACT.titleTrial(); };
 /* 연습하기: 이야기도 없이, 손가락으로 눌러 보는 것부터 익힌다.
@@ -299,7 +304,7 @@ ACT.weakPrompt = function () {
     w.map(function (k) { return '<button class="btn wide mt6" onclick="closeModal();A(\'weakA\',\'' + k + '\')">' + k + '</button>'; }).join('') +
     '<button class="btn ghost wide mt10" onclick="closeModal()">그만두기</button>');
 };
-ACT.bAttack = function () { var B = UI.battle; if (!B || B.done) return; var tf = window.foeNow ? foeNow() : B.foe; if (!tf || tf.hp <= 0) { if (window.aliveFoes && !aliveFoes().length) { winBattle(); return; } toast('표적을 골라라'); return; } var tnm = tf.name; var r = playerDmg(); hurtFoe(r.d); pushLog('검을 휘둘렀다! ' + tnm + '에게 ' + r.d + ' 피해' + (r.crit ? ' (급소!)' : ''), 'me'); if (window.aliveFoes ? !aliveFoes().length : B.foe.hp <= 0) { winBattle(); return; } turnEnd(); };
+ACT.bAttack = function () { var B = UI.battle; if (!B || B.done) return; var tf = window.foeNow ? foeNow() : B.foe; if (!tf || tf.hp <= 0) { if (window.aliveFoes && !aliveFoes().length) { winBattle(); return; } toast('표적을 골라라'); return; } var tnm = tf.name; var r = playerDmg(); hurtFoe(r.d); pushLog(((window.V65 && V65.hitVerb) ? V65.hitVerb() : '검을 휘둘렀다!') + ' ' + tnm + '에게 ' + r.d + ' 피해' + (r.crit ? ' (급소!)' : ''), 'me'); if (window.aliveFoes ? !aliveFoes().length : B.foe.hp <= 0) { winBattle(); return; } turnEnd(); };
 ACT.bGuard = function () { var B = UI.battle; if (!B || B.done) return; B.guard = 1; healMp(5); pushLog('몸을 낮추고 방어했다. 마력 +5', 'me'); turnEnd(); };
 ACT.bFlee = function () { fleeBattle(); };
 ACT.bItem = function () {
@@ -385,7 +390,7 @@ function renderBag(sc) {
       if (it.kind === '먹을 것' || it.kind === '요리') act = '<button class="btn sm" onclick="A(\'eat\',\'' + x.id + '\')">먹기</button>';
       else if (it.gear) act = '<button class="btn sm" onclick="A(\'equip\',\'' + x.id + '\')">장착</button>';
       else if (it.tool) act = '<button class="btn sm" onclick="A(\'useTool\',\'' + x.id + '\')">도구</button>';
-      return '<div class="item"><span class="ic">' + itemIco(it.kind) + '</span><span class="grow"><span class="nm">' + it.name + '</span><span class="ds">' + it.desc + (G.qual[x.id] ? ' · ' + G.qual[x.id] : '') + (G.enh[x.id] ? ' · +' + G.enh[x.id] : '') + '</span></span><span class="ct">' + x.n + '</span>' + act + '</div>';
+      return '<div class="item"><span class="ic">' + itemIco(it.kind, it.id) + '</span><span class="grow"><span class="nm">' + it.name + '</span><span class="ds">' + it.desc + (G.qual[x.id] ? ' · ' + G.qual[x.id] : '') + (G.enh[x.id] ? ' · +' + G.enh[x.id] : '') + '</span></span><span class="ct">' + x.n + '</span>' + act + '</div>';
     }).join('') : '<div class="empty">비어 있다</div>') +
     '<button class="btn ghost wide mt10" onclick="go(\'region\')">돌아간다</button></div>';
 }
@@ -675,7 +680,7 @@ function renderShop(sc) {
   sc.innerHTML = '<div class="pad"><div class="sechead"><span>' + r.name + ' 상점</span></div>' +
     '<div class="row" style="gap:6px;margin-bottom:10px"><button class="pill ' + (tab === '사기' ? 'gold' : '') + '" onclick="UI.shopTab=\'사기\';render()">사기</button><button class="pill ' + (tab === '팔기' ? 'gold' : '') + '" onclick="UI.shopTab=\'팔기\';render()">팔기</button><button class="btn sm" onclick="A(\'sellAll\')">재료 모두 팔기</button></div>' +
     list.map(function (x) {
-      return '<div class="item"><span class="ic">' + itemIco(x.it.kind) + '</span><span class="grow"><span class="nm">' + x.it.name + '</span><span class="ds">' + x.it.desc + '</span></span><span class="ct">' + priceOf(x.id, tab === '사기') + '</span>' +
+      return '<div class="item"><span class="ic">' + itemIco(x.it.kind, x.it.id) + '</span><span class="grow"><span class="nm">' + x.it.name + '</span><span class="ds">' + x.it.desc + '</span></span><span class="ct">' + priceOf(x.id, tab === '사기') + '</span>' +
         '<button class="btn sm" onclick="A(\'' + (tab === '사기' ? 'buy' : 'sell') + '\',\'' + x.id + '\')">' + (tab === '사기' ? '사기' : '팔기') + '</button></div>';
     }).join('') + '<button class="btn ghost wide mt10" onclick="go(\'region\')">돌아간다</button></div>';
 }

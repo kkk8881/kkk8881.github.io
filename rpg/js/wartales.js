@@ -102,12 +102,14 @@
   }
   function renderParty(sc) {
     var list = companions();
-    var cap = 40 + (G.level || 1) * 4;
-    var wt = bagWeight();
+    /* v65 패치1: 일행 화면의 무게·한도도 가방(weight.js)과 같은 함수로 잰다.
+       (예전에는 이 화면만 물건 값으로 무게를 어림해 44.8/44 처럼 서로 다른 값이 났다) */
+    var cap = window.bagCapMax ? Math.round(bagCapMax()) : 40 + (G.level || 1) * 4;
+    var wt = window.bagWeight ? bagWeight() : 0;
     var h = '<div class="pad"><div class="actline">일행</div>' +
       '<h2 style="font-size:21px;color:var(--gold3);margin-top:2px">' + esc(G.name) + '의 무리 · ' + list.length + '명</h2>' +
       '<div class="small">함께 걷는 사람과 짐승. 진지에서 쉬면 기백과 체력이 돌아온다.</div>' +
-      '<div class="wtbar"><span>짐</span><div class="track"><i style="width:' + r1(cl(wt / cap * 100, 0, 100)) + '%"></i></div><span>' + r1(wt) + ' / ' + cap + '</span></div>';
+      '<div class="wtbar" data-v65wt="party"><span>짐</span><div class="track"><i style="width:' + r1(cl(wt / cap * 100, 0, 100)) + '%"></i></div><span>' + Math.round(wt) + ' / ' + Math.round(cap) + '</span></div>';
     list.forEach(function (c) {
       h += '<div class="ptcard"><div class="ptface">' + (c.me ? '<img src="img/map/char-hero.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 16%">' : portraitFor(c)) + '</div>' +
         '<div class="ptmain"><div class="ptname">' + esc(c.name) + ' · ' + esc(c.job) + '</div>' +
@@ -124,11 +126,7 @@
     sc.innerHTML = h;
   }
   VIEWS.party = renderParty;
-  function bagWeight() {
-    var w = 0, n = 0;
-    for (var k in G.bag) { if (!G.bag[k]) continue; var it = ITEMS[k]; w += (it && it.price ? Math.max(1, it.price / 8) : 1) * G.bag[k]; n += G.bag[k]; }
-    return Math.round(w * 10) / 10;
-  }
+  /* v65 패치1: 이 파일만의 어림 무게(bagWeight)는 걷어 냈다 — window.bagWeight(weight.js)가 유일한 계산 */
 
   /* ══ 제작법: 작업대 화면 ═════════════════════
      칸 격자판 대신, 무엇을 어디서 만드는지 한눈에 보이게 정리한다. */
@@ -172,7 +170,7 @@
       '</div>' +
       '<div class="sechead"><span>만들 것</span><i style="opacity:.6">지금 ' + made + '가지 가능 · ' + can.length + '가지 보임</i></div>' +
       (can.length ? can.map(function (c) {
-        return '<div class="item"><span class="ic">' + (window.itemIco ? itemIco(c.it.kind) : '◆') + '</span>' +
+        return '<div class="item"><span class="ic">' + (window.itemIco ? itemIco(c.it.kind, c.it.id) : '◆') + '</span>' +
           '<span class="grow"><span class="nm">' + esc(c.it.name) + '</span><span class="ds">' + c.st.html + (c.r.gold ? ' · ' + c.r.gold + '금화' : '') + '</span></span>' +
           '<button class="btn sm ' + (c.st.ok ? 'gold' : 'ghost') + '" onclick="A(\'craft\',\'' + c.r.out + '\')">만들기</button></div>';
       }).join('') : '<div class="empty">재료가 모자라다 · 숲에서 나무를 베고 들에서 약초를 캐자</div>') +

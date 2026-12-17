@@ -121,7 +121,7 @@
     var w = bagWeight(), cap = bagCapMax(), p = cl(w / Math.max(1, cap) * 100, 0, 100);
     var cls = w > cap ? 'over' : (w > cap * .8 ? 'near' : '');
     var bag = BAGS[G.bagType];
-    return '<div class="card wtcard ' + cls + '">' +
+    return '<div class="card wtcard ' + cls + '" data-v65wt="bag">' +
       '<div class="row between"><b>무게 ' + num(w) + ' / ' + num(cap) + '</b><span class="pill ' + (cls === 'over' ? 'hot' : cls === 'near' ? 'gold' : '') + '">' +
       (cls === 'over' ? '너무 무겁다' : cls === 'near' ? '꽤 무겁다' : '가볍다') + '</span></div>' +
       '<div class="wtbar"><i style="width:' + Math.min(100, p) + '%"></i></div>' +

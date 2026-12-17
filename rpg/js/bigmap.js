@@ -962,6 +962,31 @@
 
   /* ── 이름표 (HTML) ─────────────────────────── */
   function labelHost() { return document.getElementById('bmLabels') || document.getElementById('jvLabels'); }
+  /* v65 패치4: 글자 너비를 실제 글꼴에 맞춰 잰다 — 한글은 1.0×글자크기,
+     숫자·라틴은 0.6×, 빈칸 0.34× 에 자간(나라 이름 4px, 현재 위치 .5px)을 더한다.
+     예전에는 '글자수×1.02×크기' 하나로 어림해, 자간이 넓은 나라 이름이 실제보다
+     좁게 잡혀 충돌 검사를 통과하고도 겹쳐 보였다. */
+  function lblW(txt, fs, cls) {
+    var t = String(txt || ''), w = 0;
+    var ls = cls === 'nat' ? 4 : cls === 'me' ? 0.5 : 0.2;
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charCodeAt(i);
+      w += (c >= 0xAC00 && c <= 0xD7A3) ? fs * 1.0 : (c === 32 ? fs * 0.34 : fs * 0.62);
+    }
+    return w + ls * t.length;
+  }
+  /* 다음 목표 지역 — 이야기가 가리키는 곳(없으면 상단 목표가 가리키는 곳) */
+  function goalPlace() {
+    try { var n = (window.curNode ? curNode() : null); if (n && n.place) return n.place; } catch (e) { }
+    try {
+      if (window.V45 && V45.loop) {
+        var L = V45.loop(), fn = (L.next && L.next.fn) || '';
+        var m = /go\('(\w+)'\)/.exec(fn) || /travel','(\w+)'/.exec(fn);
+        if (m) return m[1];
+      }
+    } catch (e2) { }
+    return null;
+  }
   function drawLabels(vb) {
     var host = labelHost(); if (!host) return;
     if (!vb) vb = viewBox();
@@ -972,17 +997,24 @@
     var seen = seenSet();
     var me = BYID[G.place] || BYID.village;
     var used = [];
-    var cap = z < 1.25 ? (window.innerWidth < 600 ? 4 : 14) : (z < 2.2 ? (window.innerWidth < 600 ? 6 : 26) : 70);
+    /* v65 패치4: 기본 줌 상한을 조금 낮추되(겹침 감소) 현재 위치·목표·주요 도시는 늘 보인다.
+       확대하면(lvl 낮은 곳까지) 숨겨졌던 이름이 나타난다. */
+    var cap = z < 1.25 ? (window.innerWidth < 600 ? 4 : 12) : (z < 2.2 ? (window.innerWidth < 600 ? 6 : 24) : 70);
     if (UI.view === 'journey') cap = window.innerWidth < 600 ? 4 : 7;
+    var GOALP = goalPlace();
     BIG.forEach(function (r) {
-      if (!seen[r.id] && r.id !== G.place) return;
-      var isMe = r.id === G.place;
-      var lvl = isMe ? 3 : (r.town ? (r.old ? 2 : 1) : 0);
-      if (lvl === 0 && z < 2.2) return;
+      if (!seen[r.id] && r.id !== G.place && r.id !== GOALP) return;
+      var isMe = r.id === G.place, isGoal = (r.id === GOALP && !isMe);
+      var lvl = isMe || isGoal ? 3 : (r.town ? (r.old ? 2 : 1) : 0);
+      if (lvl === 0 && z < 1.55) return;
       if (UI.view === 'journey' && lvl === 0) return;
       if (lvl === 1 && z < .98) return;
       if (lvl === 2 && z < .78) return;
-      items.push({ id: r.id, x: r.x, y: r.y, txt: r.name, cls: isMe ? 'me' : (r.town ? 'town' : 'site'), pri: isMe ? 100 : (r.old ? 78 : (r.town ? (r.kind === 'town' || r.kind === 'port' ? 60 : 48) : 20)), w: r.name.length * 12.5 + 8, h: 17 });
+      var cls = isMe ? 'me' : isGoal ? 'goal' : (r.town ? 'town' : 'site');
+      var major = !!(r.town && r.old);
+      items.push({ id: r.id, x: r.x, y: r.y, txt: r.name, cls: cls,
+        pri: isMe ? 100 : isGoal ? 99 : (major ? 80 : (r.town ? (r.kind === 'town' || r.kind === 'port' ? 62 : 50) : 20)),
+        always: isMe || isGoal || major, w: lblW(r.name, 12.5, cls) + 8, h: 17 });
     });
     /* 나라 이름: 자유 도시 연방과 무법의 땅은 늘 지도에 적어 둔다 */
     if (z < 3.2) {
@@ -990,42 +1022,46 @@
         var A = null;
         for (var ai = 0; ai < NAT_ANCHORS.length; ai++) if (NAT_ANCHORS[ai].nation === n[0]) A = NAT_ANCHORS[ai];
         if (!A) return;
-        items.push({ x: A.x, y: A.y - 70, txt: n[1], cls: 'nat', pri: 96, w: n[1].length * 15 + 12, h: 19, col: n[0] === 'jayu' ? '#a8e0cd' : '#d8a08a' });
+        items.push({ x: A.x, y: A.y - 70, txt: n[1], cls: 'nat', pri: 79, w: lblW(n[1], 14, 'nat') + 12, h: 19, col: n[0] === 'jayu' ? '#a8e0cd' : '#d8a08a' });
       });
     }
     if (G.journey && G.journey.path && (UI.view === 'journey')) {
       var jj = G.journey;
       var f0 = BYID[jj.from], t0 = BYID[jj.to];
-      if (t0) items.push({ x: t0.x, y: t0.y, txt: seenSet()[t0.id] ? t0.name : '안개 너머', cls: 'town', pri: 95, w: 9 * 13, h: 17 });
-      if (f0) items.push({ x: f0.x, y: f0.y, txt: f0.name, cls: 'site', pri: 90, w: f0.name.length * 12, h: 17 });
+      if (t0) items.push({ x: t0.x, y: t0.y, txt: seenSet()[t0.id] ? t0.name : '안개 너머', cls: 'town', pri: 95, always: 1, w: lblW(seenSet()[t0.id] ? t0.name : '안개 너머', 12.5, 'town') + 8, h: 17 });
+      if (f0) items.push({ x: f0.x, y: f0.y, txt: f0.name, cls: 'site', pri: 90, always: 1, w: lblW(f0.name, 11, 'site') + 8, h: 17 });
     }
     items.sort(function (p, q) { return q.pri - p.pri; });
     var placed = 0;
     items.forEach(function (it) {
-      if (placed >= cap) return;
+      if (!it.always && placed >= cap) return;
       var p = project(it.x, it.y, vb);
       if (p.x < -60 || p.x > b.w + 60 || p.y < -30 || p.y > b.h + 30) return;
-      var fs = it.cls === 'nat' ? 14 : it.cls === 'me' ? 14 : it.cls === 'town' ? 12.5 : 11;
+      var fs = it.cls === 'nat' ? 14 : (it.cls === 'me' || it.cls === 'goal') ? 14 : it.cls === 'town' ? 12.5 : 11;
       if (window.innerWidth < 600) fs = Math.max(9, fs - 2.5);
-      var tw = it.txt.length * fs * 1.02 + 14;
-      var cands = it.cls === 'me' ? [[0, 18]] : [[0, -26], [0, 12], [tw * .55 + 6, -8], [-tw * .55 - 6, -8]];
-      var box = null;
+      var tw = lblW(it.txt, fs, it.cls) + 16;
+      var cands = it.cls === 'me' ? [[0, 18], [0, -26], [tw * .55 + 6, -8], [-tw * .55 - 6, -8], [0, 40], [tw * .55 + 6, 26], [-tw * .55 - 6, 26]]
+        : [[0, -26], [0, 12], [tw * .55 + 6, -8], [-tw * .55 - 6, -8], [0, -44], [tw * .9, 10], [-tw * .9, 10], [0, 34], [tw * .9, -26], [-tw * .9, -26], [tw * 1.3 + 8, -8], [-tw * 1.3 - 8, -8], [0, -62], [0, 50], [tw * 1.5 + 10, 10], [-tw * 1.5 - 10, 10], [tw * 1.5 + 10, -26], [-tw * 1.5 - 10, -26], [0, 68], [0, -80]];
+      var box = null, firstBox = null;
       for (var ci = 0; ci < cands.length && !box; ci++) {
         var bx = p.x - tw / 2 + cands[ci][0], by = p.y + cands[ci][1];
         if (bx < 2) bx = 2;
         if (bx + tw > b.w - 2) bx = b.w - tw - 2;
         if (by < 2) by = 2;
         if (by + fs + 6 > b.h - 2) by = b.h - fs - 8;
-        var cand = { x: bx - 5, y: by - 4, w: tw + 10, h: fs + 12 };
+        var cand = { x: bx - 5, y: by - 4, w: tw + 12, h: fs + 12 };
+        if (ci === 0) firstBox = cand;
         var bad = used.some(function (q) { return !(cand.x + cand.w < q.x || q.x + q.w < cand.x || cand.y + cand.h < q.y || q.y + q.h < cand.y); });
         if (!bad) box = cand;
       }
+      /* 현재 위치·목표·주요 도시는 자리가 비켜도 늘 보인다(겹치면 다른 이름이 양보한다) */
+      if (!box && it.always) box = firstBox;
       if (!box) return;
       if (box.x < 2) box.x = 2;
       if (box.x + box.w > b.w - 2) box.x = b.w - box.w - 2;
       if (box.y < 2) box.y = 2;
       if (box.y + box.h > b.h - 2) box.y = b.h - box.h - 2;
-      if (it.cls !== 'me') placed++;
+      if (!it.always) placed++;
       used.push(box);
       var d = document.createElement('div');
       d.className = 'bmlbl ' + it.cls;

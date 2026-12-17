@@ -4347,3 +4347,121 @@ body.inbattle #toast{top:92px!important;bottom:auto!important}
 /* ?v=64: 판이 다시 짜여 새로 만들어진 유닛 상자는 transition 없이 제자리에 선다.
    (왼쪽 아래·오른쪽 아래 구석에서 미끄러져 들어오던 것 — btl31.setElPos) */
 .btl2.tac .unit.v64fresh{transition:none!important}
+
+/* ── v65: 근접 타격감(무기별 칼날 호 · 움찔) · 전장 위 자세 ─────────── */
+
+/* 무기별 칼날 호 조각 — v62 의 카메라 층(.btlcam)에 바로 붙는다 */
+.btl2 .btlcam .v65arc{pointer-events:none}
+.btl2 .btlcam .v65arc.k-arc{filter:drop-shadow(0 0 3px rgba(255,220,170,.5))}
+.btl2 .btlcam .v65arc.k-thrust{filter:drop-shadow(0 0 3px rgba(190,225,255,.55))}
+
+/* 맞은 이의 짧은 움찔거림 — 치인 쪽으로 5px 밀렸다가 돌아오고, 그 순간 밝아진다 */
+@keyframes v65recoil{
+  0%{transform:translate3d(0,0,0) rotate(0deg)}
+  22%{transform:translate3d(var(--v65kx,5px),-2px,0) rotate(var(--v65kr,2.4deg))}
+  56%{transform:translate3d(calc(var(--v65kx,5px) * -.32),1px,0) rotate(calc(var(--v65kr,2.4deg) * -.35))}
+  100%{transform:translate3d(0,0,0) rotate(0deg)}
+}
+@keyframes v65flash{
+  0%{filter:brightness(1)}
+  20%{filter:brightness(1.7) saturate(.62) drop-shadow(0 0 8px rgba(255,226,180,.9))}
+  100%{filter:brightness(1)}
+}
+.btl2.tac .unit.v65flinch .figwrap{animation:v65recoil .22s cubic-bezier(.22,.8,.3,1) var(--v65del,0s) 1}
+.btl2.tac .unit.v65flinch img.fig{animation:v65flash .2s ease-out var(--v65del,0s) 1}
+
+/* ══ 전장 위 자세 — 글자 딱지 없이 몸으로 읽는다 (v61 정돈 원칙 유지) ══ */
+/* ① 적의 '방패 올림' — 가슴 앞에 푸른 방패 면이 서서 숨쉬듯 밝아진다 */
+@keyframes v65guardBreath{0%,100%{opacity:.74}50%{opacity:1}}
+.btl2.tac .unit.foe.v59guard .figwrap:before,
+.btl2.tac .unit.me.v65guard .figwrap:before{
+  content:''; position:absolute; left:50%; top:13%; width:64%; height:54%;
+  transform:translateX(calc(-50% + var(--v65gx, 1) * 16%)); z-index:2; pointer-events:none;
+  border-radius:50% 50% 46% 46% / 42% 42% 58% 58%;
+  background:radial-gradient(ellipse at 50% 32%, rgba(224,240,255,.54) 0%, rgba(130,180,255,.32) 48%, rgba(90,140,240,.04) 86%);
+  border:2px solid rgba(170,212,255,.92);
+  box-shadow:0 0 10px rgba(120,170,255,.78), inset 0 0 10px rgba(190,222,255,.44);
+  animation:v65guardBreath 2.1s ease-in-out infinite;
+}
+.btl2.tac .unit.foe.v59guard img.fig,
+.btl2.tac .unit.me.v65guard img.fig{filter:drop-shadow(0 0 6px rgba(120,170,255,.82))}
+
+/* ② 나의 '창벽' — 든 창이 몸 곁에 곧게 서고 창끝에 찬 빛이 돈다 */
+@keyframes v65wallGlow{
+  0%,100%{opacity:.78;filter:drop-shadow(0 0 5px rgba(170,215,255,.8))}
+  50%{opacity:1;filter:drop-shadow(0 0 9px rgba(196,232,255,1))}
+}
+.btl2.tac .unit.me.v65wall .figwrap:before{
+  content:''; position:absolute; left:64%; top:-24%; width:9%; height:142%; z-index:2; pointer-events:none;
+  transform-origin:50% 90%; transform:rotate(calc(var(--v65wd,1) * 13deg));
+  background:linear-gradient(to bottom, #f7eed6 0%, #d3bd90 22%, #9a8159 62%, #5d4b33 100%);
+  clip-path:polygon(50% 0, 84% 9%, 66% 12%, 61% 100%, 39% 100%, 34% 12%, 16% 9%);
+  animation:v65wallGlow 1.9s ease-in-out infinite;
+}
+.btl2.tac .unit.me.v65wall img.fig{filter:drop-shadow(0 0 7px rgba(150,205,255,.66))}
+
+/* ③ 나의 '겨루기' — 검날을 세워 받아 낼 자세 */
+.btl2.tac .unit.me.v65parry .figwrap:before{
+  content:''; position:absolute; left:64%; top:-16%; width:5%; height:118%; z-index:2; pointer-events:none;
+  transform-origin:50% 92%; transform:rotate(calc(var(--v65wd,1) * -18deg));
+  background:linear-gradient(to bottom, #ffffff 0%, #dfe6f2 40%, #8d97a8 100%);
+  clip-path:polygon(50% 0, 74% 8%, 62% 10%, 58% 100%, 42% 100%, 38% 10%, 26% 8%);
+  filter:drop-shadow(0 0 5px rgba(220,236,255,.9));
+}
+
+/* ④ 체력 막대 옆 자세 빛점 — 5px는 작아 읽기 어려웠다. 7px로 키우고 옅게 숨쉰다 */
+.btl2.tac .unit.foe.v59guard .ubars:after,
+.btl2.tac .unit.foe.v59wait .ubars:after{width:7px;height:7px;right:-9px;animation:v65dotPulse 1.8s ease-in-out infinite}
+@keyframes v65dotPulse{0%,100%{transform:translateY(-50%) scale(.9)}50%{transform:translateY(-50%) scale(1.15)}}
+
+/* ⑤ 내 그림·동료 그림 상자가 덮은 칸도 그 칸으로 걸어간다 (btl31 클릭 처리와 한 벌)
+     — 그림 상자가 빛나는 칸의 탭을 삼키던 것(v59까지)을 없앤다. 적 그림은 표적으로 둔다 */
+.btl2.tac .bunits .unit.ally,
+.btl2.tac .bunits .unit.me{pointer-events:none!important}
+
+/* ── v65fix: 이실장 패치 1~4 스타일 ──────────────────────────────── */
+
+/* 패치3: 시작 화면 — 조작 안내는 접이식(기본 접힘), 좁은 화면에서 핵심 단추가 먼저 보이게 */
+details.v65howto{margin-top:12px;text-align:left;max-width:420px;width:100%}
+details.v65howto > summary{cursor:pointer;list-style:none;font-size:12.5px;color:#d8c39f;padding:8px 12px;
+  background:#16110c;border:1px solid #3a2e22;border-radius:10px;text-align:center}
+details.v65howto > summary::-webkit-details-marker{display:none}
+details.v65howto[open] > summary{border-radius:10px 10px 0 0}
+details.v65howto .v65howtoin{font-size:12.5px;line-height:1.65;color:#c9b49a;background:#16110c;
+  border:1px solid #3a2e22;border-top:0;border-radius:0 0 12px 12px;padding:10px 12px}
+@media (max-height:800px), (max-width:380px){
+  .title{padding-top:12px;padding-bottom:12px}
+  .title h1{font-size:29px}
+  .title .saga{margin-bottom:4px;font-size:13px}
+  .title .lead{margin:8px 0 14px;font-size:13px;line-height:1.6}
+  .title .btns{gap:7px}
+  .title .btns .btn{min-height:44px;padding:9px 12px;font-size:15px}
+  .title .foot{margin-top:10px}
+}
+
+/* 패치3: 상단 HUD — 보조 수치(날짜·날씨·배부름 등)는 '자세히'로 접는다 */
+.v65hudrest{display:none}
+.v65hudrest.on{display:contents}
+.v65hudmore{cursor:pointer;font:inherit;font-size:11px;line-height:inherit}
+
+/* 패치2: 전투 — 규칙 단추·접히는 규칙 판·첫 전투 사전 안내·되돌리기·사유 */
+.btl2 .btlfield .v65rulesbtn{position:absolute;left:5px;top:4px;z-index:14;font:inherit;font-size:10px;line-height:1.2;
+  color:#e6d3b3;background:rgba(16,12,9,.82);border:1px solid rgba(122,92,58,.55);border-radius:4px;padding:2px 7px;cursor:pointer}
+.btl2 .btlfield .v65rules{position:absolute;left:5px;top:26px;z-index:15;max-width:min(86%,300px);
+  background:rgba(14,11,8,.94);border:1px solid rgba(122,92,58,.6);border-radius:5px;padding:6px 8px;
+  font-size:10.5px;line-height:1.5;color:#e8d7b6;pointer-events:auto}
+.btl2 .btlfield .v65rules b{display:block;color:#ffe3b0;margin-bottom:2px}
+.btl2 .btlfield .v65rules span{display:block}
+.btl2 .btlfieldin .v65hintbanner{position:absolute;left:50%;top:34px;transform:translateX(-50%);z-index:16;
+  max-width:92%;padding:5px 10px;border-radius:6px;background:rgba(22,16,10,.93);
+  border:1px solid rgba(233,196,122,.65);color:#ffe9c4;font-size:10.5px;line-height:1.45;
+  box-shadow:0 4px 14px rgba(0,0,0,.55);pointer-events:none;text-align:center}
+.btl2 .btlfieldin .v65hintbanner b{color:#ffd98c}
+.btl2 .btlfield .v65undo{position:absolute;right:6px;bottom:4px;z-index:14;font:inherit;font-size:10.5px;
+  color:#ffe6b8;background:rgba(40,28,14,.92);border:1px solid rgba(214,176,100,.7);border-radius:5px;padding:3px 9px;cursor:pointer}
+.btl2 .btlpanel .v65atkwhy{margin:2px 2px 0;font-size:10px;line-height:1.3;color:#f0c08a;text-align:center}
+
+/* 패치3: 마을 — 자주 쓰는 곳 / 접히는 그 외 시설 · 곁이야기 */
+.v65facs > .v65flab{font-size:10.5px;color:#b9a482;letter-spacing:.3px;margin:2px 0 2px 2px}
+.v65facs > .v31more{margin-top:4px}
+.v65others{display:flex;flex-direction:column;gap:6px}
