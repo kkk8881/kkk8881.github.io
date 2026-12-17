@@ -296,6 +296,25 @@
     V57.wallCut.__v58 = 1;
   }
 
+  /* 단계가 오를 때 기술 점수를 받았다고 한 줄 알려 준다 */
+  if (window.gainExp && !window.gainExp.__v58) {
+    var _ge = window.gainExp;
+    window.gainExp = function () {
+      var before = (window.G && G.level) || 1;
+      var r = _ge.apply(null, arguments);
+      try {
+        if (window.G && G.level > before) {
+          V58.clearRank();
+          var st = V58.state();
+          var got = (G.level - before) + (Math.floor(G.level / 5) - Math.floor(before / 5)) * ((D().PT || {}).bonus || 1);
+          if (got > 0) toast('기술 점수 ' + got + '점을 받았다 · 일행 화면에서 재능을 찍는다');
+        }
+      } catch (e) { }
+      return r;
+    };
+    window.gainExp.__v58 = 1;
+  }
+
   /* ══ 4. 화면 — 재능 찍기 ════════════════════════════════ */
   var GROUPS = ['몸', '발', '손', '무기'];
   var GLINE = { '몸': '몸을 지키고 버티는 결', '발': '걸음과 눈썰미', '손': '때리고 겨루는 솜씨', '무기': '무기마다 다른 전문화' };
