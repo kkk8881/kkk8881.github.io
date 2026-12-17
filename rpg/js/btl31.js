@@ -485,6 +485,9 @@
     if (!B.tac) fresh(B);
     sync(B);
     var root = sc.querySelector('.btl2'); if (root) root.classList.add('tac');
+    /* v58: 전술 줄을 전장 크기를 재기 전에 넣는다 — 나중에 넣으면 전장이 줄어
+       사람·이름표가 옛 크기로 놓여 몸에서 떠 보인다 */
+    try { if (window.V58B && V58B.preRow) V58B.preRow(sc, B); } catch (e58) { }
     var fw = box.clientWidth || 360, fh = box.clientHeight || 420;
 
     /* 격자·물건 층 */

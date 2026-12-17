@@ -530,33 +530,41 @@
         el.style.setProperty(m.vx, '0px'); el.style.setProperty(m.vy, '0px');
         var r = rest(el);
         if (!r.w || !r.h) return;
-        items.push({ el: el, vx: m.vx, vy: m.vy, base: r, ui: ui, mi: mi, prio: prio * 10 + mi });
+        items.push({ el: el, vx: m.vx, vy: m.vy, base: r, ui: ui, mi: mi, unit: u, prio: prio * 10 + mi });
       });
     });
     if (!items.length) return 0;
-    /* 피해야 할 것: 적 이름표와 전장 아래 띠 */
+    /* 피해야 할 것: 몸 위에 붙은 이름(작은 이름표)만. 큰 적 이름표(.btlnames)는
+       그 층이 따로 위에 얹히고 스스로 막대를 피해 자리를 잡으므로, 여기서 또
+       피하게 하면 이름표와 막대가 서로 밀어내며 위로 흘러간다(★ v58에서 확인). */
     var obstacles = [];
-    Array.prototype.forEach.call(sc.querySelectorAll('.btl2 .btlnames .unm'), function (e) {
-      if (getComputedStyle(e).display === 'none') return;
-      var r = rest(e); if (r.w) obstacles.push(r);
-    });
     Array.prototype.forEach.call(sc.querySelectorAll('.btl2 .unit .untop'), function (e) {
       if (getComputedStyle(e).display === 'none') return;
       var r = rest(e); if (r.w) obstacles.push(r);
+    });
+    /* 남의 몸(그림)도 피한다 — 막대·딱지가 앞사람 몸에 반쯤 가리던 것을 줄인다 */
+    var bodies = [];
+    Array.prototype.forEach.call(sc.querySelectorAll('.btl2 .bunits .unit'), function (u) {
+      var fw2 = u.querySelector('.figwrap'); if (!fw2) return;
+      var r = rest(fw2); if (r.w > 4 && r.h > 4) bodies.push({ r: r, u: u });
     });
     var fb = rest(box);
     items.sort(function (a, b2) { return (a.prio - b2.prio) || (a.base.x - b2.base.x); });
     var placed = [], moved = 0;
     var stepY = 14, stepX = Math.round(clamp(cell * .7, 7, 18));
     items.forEach(function (o) {
+      /* 옆으로 먼저 비켜 보고, 그다음 아래로, 마지막에 위로 (위로 밀면 이름표가
+         그만큼 또 밀려 올라가 이름표가 몸에서 떨어져 보인다) */
       var cands = [[0, 0]];
-      var lv = [1, 2, 3, 4];
-      lv.forEach(function (k) {
-        cands.push([0, -stepY * k]);
-        cands.push([0, stepY * k]);
+      [1, 2, 3, 4].forEach(function (k) {
+        cands.push([stepX * k, 0]); cands.push([-stepX * k, 0]);
       });
       [1, 2, 3].forEach(function (k) {
-        cands.push([stepX * k, 0]); cands.push([-stepX * k, 0]);
+        cands.push([0, stepY * k]);
+        cands.push([stepX * k, stepY * k]); cands.push([-stepX * k, stepY * k]);
+      });
+      [1, 2].forEach(function (k) {
+        cands.push([0, -stepY * k]);
         cands.push([stepX * k, -stepY * k]); cands.push([-stepX * k, -stepY * k]);
       });
       var best = [0, 0], bestScore = 1e9, bestRect = null;
@@ -571,6 +579,10 @@
         var score = Math.abs(nx) * 1.4 + Math.abs(ny) * 1.0;
         obstacles.forEach(function (q) { if (hit2(r, q)) score += 900 + area2(r, q); });
         placed.forEach(function (q) { if (hit2(r, q)) score += 1200 + area2(r, q); });
+        bodies.forEach(function (bd) {
+          if (bd.u === o.unit) return;                 /* 제 몸 위는 괜찮다 */
+          if (hit2(r, bd.r)) score += 420 + area2(r, bd.r) * .5;
+        });
         if (score < bestScore) { bestScore = score; best = [nx, ny]; bestRect = r; }
       });
       o.el.style.setProperty(o.vx, best[0] + 'px');
@@ -625,35 +637,45 @@
     };
     TAC.afterLayout.__v58 = 1;
   }
+  /* 전술 줄 — 전장 크기를 재기 전(btl31.lay 초입)에 넣는다 */
+  V58B.preRow = function (sc, b) {
+    if (!sc) return;
+    var panel = sc.querySelector('.btl2 .btlpanel');
+    if (!panel) return;
+    var old = panel.querySelector('.v58acts');
+    if (b && b.done) { if (old) old.parentNode.removeChild(old); return; }
+    var h = V58B.tacticsHtml(b);
+    if (!h) { if (old) old.parentNode.removeChild(old); return; }
+    var row = old;
+    if (!row) {
+      var d = document.createElement('div');
+      d.innerHTML = h;
+      row = d.firstChild;
+      var grid = panel.querySelector('.hgrid');
+      var host = panel.querySelector('.hline');
+      if (grid && grid.parentNode === panel) panel.insertBefore(row, grid);
+      else if (host && host.parentNode === panel) panel.insertBefore(row, host.nextSibling);
+      else panel.appendChild(row);
+    } else {
+      row.innerHTML = h.replace(/^<div[^>]*>/, '').replace(/<\/div>$/, '');
+    }
+    /* 설명은 일지 줄에 띄운다 */
+    if (!row.__v58bound) {
+      row.__v58bound = 1;
+      row.addEventListener('mouseover', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('.v58act') : null;
+        if (!btn) return;
+        var dd = btn.getAttribute('data-d');
+        var help = panel.querySelector('#btlhelp');
+        if (help && dd) help.textContent = dd;
+      });
+    }
+  };
   V58B.lay = function (sc, b) {
     if (!sc || !b) return;
     var box = sc.querySelector('.btl2 .btlfieldin'); if (!box) return;
-    var old = box.querySelector('.v58acts');
-    if (old) old.parentNode.removeChild(old);
     if (!b.done) {
-      var h = V58B.tacticsHtml(b);
-      if (h) {
-        var panel = sc.querySelector('.btl2 .btlpanel');
-        var grid = panel && panel.querySelector('.hgrid');
-        var host = panel && panel.querySelector('.hline');
-        if (panel) {
-          var d = document.createElement('div');
-          d.innerHTML = h;
-          var row = d.firstChild;
-          if (grid && grid.parentNode === panel) panel.insertBefore(row, grid);
-          else if (host && host.parentNode === panel) panel.insertBefore(row, host.nextSibling);
-          else panel.appendChild(row);
-          /* 설명은 일지 줄에 띄운다 */
-          Array.prototype.forEach.call(row.querySelectorAll('.v58act'), function (btn) {
-            var dd = btn.getAttribute('data-d');
-            var help = panel.querySelector('#btlhelp');
-            var show = function () { if (help && dd) help.textContent = dd; };
-            btn.addEventListener('mouseenter', show);
-            btn.addEventListener('touchstart', show, { passive: true });
-            btn.addEventListener('focus', show);
-          });
-        }
-      }
+      try { V58B.preRow(sc, b); } catch (e0) { }
       /* 지금 걸린 자세를 띠에 적는다 */
       var st = sc.querySelector('.btl2 .tacstat');
       if (st) {
@@ -672,6 +694,9 @@
       }
     }
     try { V58B.layoutMarks(sc); } catch (e4) { }
+    /* 막대·딱지를 옮긴 뒤 이름표를 다시 놓는다 — 이름표가 마지막 막대 자리를
+       보고 제자리를 잡아야 몸에서 떨어져 뜨지 않는다 */
+    try { if (window.TAC && TAC.plates) TAC.plates(); } catch (e4b) { }
     try {
       if (sc.__v58t) clearTimeout(sc.__v58t);
       sc.__v58t = setTimeout(function () { try { V58B.layoutMarks(document.getElementById('screen')); } catch (e5) { } }, 360);
