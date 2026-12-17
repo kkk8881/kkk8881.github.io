@@ -72,10 +72,14 @@
     var fw = el.querySelector('.figwrap') || el;
     var r = fw.getBoundingClientRect(), lr = LAY.getBoundingClientRect();
     if (!r.width && !r.height) return null;
+    /* ?v=64: 높이를 '상자의 0.42'로 고정하지 않고 **그 그림 안에서 가슴·방패가
+       있는 자리**를 잰다(V64.anchorY). ?v=63까지는 0.42/0.46 이라 배꼽·허리께에
+       떴다 — 그림마다 머리끝·발끝이 차지하는 몫이 달라 한 값으로는 맞출 수 없다. */
+    var f = (window.V64 && V64.anchorY) ? V64.anchorY(el) : (at == null ? .42 : at);
     return {
       x: r.left + r.width * .5 - lr.left,
-      y: r.top + r.height * (at == null ? .42 : at) - lr.top,
-      h: r.height, w: r.width
+      y: r.top + r.height * f - lr.top,
+      h: r.height, w: r.width, at: f
     };
   }
   function heroPt(at) { return ptOf(unitEl('me'), at); }
@@ -180,6 +184,13 @@
   };
 
   /* ══ 3. 조각 만들기 (DOM) ════════════════════════════════ */
+  /* ?v=64: 무작위 값은 연출마다 한 번만 뽑아 둔다 — 판이 다시 짜여 조각을
+     새로 붙여도 불티가 공중에서 자리를 바꾸지 않는다(깜빡임의 한 원인). */
+  function rv(o, i, lo, hi) {
+    var A = o._rv || (o._rv = []);
+    if (A[i] == null) A[i] = lo + Math.random() * (hi - lo);
+    return A[i];
+  }
   function add(o, el) {
     if (!LAY) return null;
     el.style.zIndex = '54';            /* 사람(12~52) 위, 전장 띠 아래 */
@@ -278,15 +289,16 @@
       o.el = add(o, fl);
       /* 불티 */
       var n = (D().HIT || {}).sparks || 10;
+      var si0 = 0;
       for (var i = 0; i < n; i++) {
-        var sz = 2.2 + Math.random() * 2.6;
+        var sz = rv(o, si0++, 2.2, 4.8);
         var sp = mk('i', 'v62spark', 'position:absolute;left:0;top:0;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) +
           'px;border-radius:50%;will-change:transform,opacity;background:' + hexA(i % 3 ? (el2.c || '#ffcf8a') : (el2.c2 || '#fff'), .95) +
           ';box-shadow:0 0 4px ' + hexA(el2.c || '#ffcf8a', .8));
         sp.style.marginLeft = (-sz / 2) + 'px'; sp.style.marginTop = (-sz / 2) + 'px';
-        sp._a = Math.random() * Math.PI * 2;
-        sp._v = 45 + Math.random() * (big ? 150 : 110);
-        sp._d = Math.random() * .07;
+        sp._a = rv(o, si0++, 0, Math.PI * 2);
+        sp._v = rv(o, si0++, 45, 45 + (big ? 150 : 110));
+        sp._d = rv(o, si0++, 0, .07);
         add(o, sp);
       }
       /* 고리 */
@@ -328,14 +340,15 @@
       arc.style.width = as + 'px'; arc.style.height = as + 'px';
       arc.style.marginLeft = (-as / 2) + 'px'; arc.style.marginTop = (-as / 2) + 'px';
       o.el2 = add(o, arc);
+      var si1 = 0;
       for (var k2 = 0; k2 < 8; k2++) {
-        var s2 = 2 + Math.random() * 2.4;
+        var s2 = rv(o, si1++, 2, 4.4);
         var sp2 = mk('i', 'v62spark', 'position:absolute;left:0;top:0;width:' + s2.toFixed(1) + 'px;height:' + s2.toFixed(1) +
           'px;border-radius:50%;will-change:transform,opacity;background:' + (k2 % 2 ? 'rgba(255,244,214,.95)' : 'rgba(190,222,255,.95)'));
         sp2.style.marginLeft = (-s2 / 2) + 'px'; sp2.style.marginTop = (-s2 / 2) + 'px';
-        sp2._a = Math.atan2(o.d.y, o.d.x) + (Math.random() - .5) * 1.6;
-        sp2._v = 60 + Math.random() * 130;
-        sp2._d = Math.random() * .05;
+        sp2._a = Math.atan2(o.d.y, o.d.x) + rv(o, si1++, -.8, .8);
+        sp2._v = rv(o, si1++, 60, 190);
+        sp2._d = rv(o, si1++, 0, .05);
         add(o, sp2);
       }
     } else if (o.k === 'guard') {
@@ -363,16 +376,17 @@
       o.el3 = add(o, gface);
     } else if (o.k === 'shards') {
       var n3 = (D().SHARD || {}).n || 8;
+      var si3 = 0;
       for (var k3 = 0; k3 < n3; k3++) {
         var sz3 = (D().SHARD || {}).size || 3;
         var sh3 = mk('i', 'v62shard', 'position:absolute;left:0;top:0;width:' + (sz3 * 1.6).toFixed(1) + 'px;height:' + (sz3 * 1.6).toFixed(1) +
           'px;will-change:transform,opacity;background:' + (k3 % 2 ? '#b0a892' : '#807868') +
           ';clip-path:polygon(0 0,100% 30%,60% 100%)');
         sh3.style.marginLeft = (-sz3) + 'px'; sh3.style.marginTop = (-sz3) + 'px';
-        sh3._a = -Math.PI * (.15 + Math.random() * .7);
-        sh3._v = 45 + Math.random() * 95;
-        sh3._r = Math.random() * 360;
-        sh3._vr = (Math.random() - .5) * 540;
+        sh3._a = -Math.PI * rv(o, si3++, .15, .85);
+        sh3._v = rv(o, si3++, 45, 140);
+        sh3._r = rv(o, si3++, 0, 360);
+        sh3._vr = rv(o, si3++, -270, 270);
         add(o, sh3);
       }
     } else if (o.k === 'slash') {
@@ -443,6 +457,39 @@
     FX = [];
     dropLayer();
   }
+  /* ?v=64: 판이 다시 짜이면(render) 카메라 층이 새로 만들어지면서 그 안의 연출
+     조각이 통째로 사라진다 — 다음 프레임에 다시 붙지만 그 **한 프레임**이
+     화면에 비어진다(깜빡임). render()가 끝난 그 자리에서 곧바로 다시 붙여,
+     화면에 그려지기 전에 되돌린다. */
+  V62.reattach = function () {
+    if (!FX.length) return { n: 0, active: 0 };
+    var L = layer();
+    var n = 0;
+    for (var i = 0; i < FX.length; i++) {
+      var o = FX[i];
+      for (var j = 0; j < (o.els || []).length; j++) {
+        if (LAY && o.els[j].parentNode === LAY) n++;
+      }
+    }
+    return { n: n, active: FX.length, layer: !!L };
+  };
+  /* 검사용: 지금 살아 있는 연출 조각이 모두 **화면에 있는 카메라 층**에 붙어
+     있는가. LAY는 판을 다시 짠 뒤 옛 층을 가리킬 수 있으므로, 화면에서 다시
+     찾아 견준다(보이지 않는 옛 층에 붙은 것은 '붙은 것'으로 세지 않는다). */
+  V62.fxCheck = function () {
+    var sc = scr(), cam = sc ? sc.querySelector('.btl2 .btlfieldin .btlcam') : null;
+    var els = 0, at = 0, detached = 0, doc = 0;
+    for (var i = 0; i < FX.length; i++) {
+      var o = FX[i];
+      for (var j = 0; j < (o.els || []).length; j++) {
+        var e = o.els[j];
+        els++;
+        if (cam && e.parentNode === cam) at++;
+        else { detached++; if (e.isConnected) doc++; }
+      }
+    }
+    return { active: FX.length, els: els, attached: at, detached: detached, otherDoc: doc, layer: !!LAY, cam: !!cam };
+  };
   function setT(el, x, y, rot, sc2, op) {
     if (!el) return;
     el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)' +

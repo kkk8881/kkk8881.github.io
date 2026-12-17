@@ -459,6 +459,16 @@
     return allies[idx] || null;
   }
   function setElPos(el, p, fw, fh, foe, sc2) {
+    /* ?v=64: 판이 다시 짜여 유닛 상자가 **새로 만들어질 때**는 자리를 정하기 전에
+       이미 한 번 그려져(자리 재기·getBoundingClientRect) 왼쪽 아래(0,0)가 '출발점'으로
+       잠혀 버린다. 그 위에 제자리를 적으면 CSS transition(left/bottom .19s)이 그
+       구석에서 제자리까지 미끄러지는 장면이 된다(주인님: "적 캐릭은 좌측 아래,
+       내 캐릭터는 우측 아래에서 자리 잡는다"). 처음 놓는 상자는 transition 을
+       끄고 곧바로 제자리에 세운 뒤, 다음 프레임에 다시 켠다. */
+    var first = !el.__v64set;
+    if (first && !window.V64_FRESH_OFF) {
+      try { el.style.transition = 'none'; el.classList.add('v64fresh'); } catch (e) { }
+    }
     el.style.left = (p.x / fw * 100).toFixed(2) + '%';
     el.style.bottom = (100 - p.y / fh * 100).toFixed(2) + '%';
     var k = p.s * (sc2 || 1);
@@ -467,6 +477,20 @@
        원래 크기를 제자리에 적어 둔다 */
     try { el.setAttribute('data-hk', k.toFixed(3)); } catch (e) { }
     el.style.zIndex = 12 + Math.round(p.t * 40);
+    if (first) {
+      el.__v64set = 1;
+      if (!window.V64_FRESH_OFF) {
+        /* 제자리로 확정시켜 두고(되돌리기 전에 한 번 재 둔다) 다음 프레임에 transition 복구 */
+        try { el.getBoundingClientRect(); } catch (e) { }
+        var rel = function () {
+          try {
+            el.classList.remove('v64fresh');
+            if (el.style.transition === 'none') el.style.transition = '';
+          } catch (e) { }
+        };
+        if (window.requestAnimationFrame) requestAnimationFrame(rel); else setTimeout(rel, 16);
+      }
+    }
   }
   function walk(sc, B, kind, idx, path, cb) {
     var el = unitEl(sc, kind, idx);

@@ -60,7 +60,9 @@
     var fwEl = el ? (el.querySelector('.figwrap') || el) : null;
     var hh = fwEl ? fwEl.getBoundingClientRect().height : 0;
     if (!(hh > 10)) hh = fh * .11;
-    return { x: p.x, y: p.y - hh * (at == null ? .46 : at), h: hh, w: hh * .48 };
+    /* ?v=64: 자리를 칸으로 잡을 때도 같은 '가슴·방패 몫'을 쓴다 */
+    var f = (window.V64 && V64.anchorY && el) ? V64.anchorY(el) : (at == null ? .46 : at);
+    return { x: p.x, y: p.y - hh * f, h: hh, w: hh * .48, at: f };
   }
   function bodyPt(kind, i, at) {
     /* 화면에 실제로 서 있는 자리(DOM)를 먼저 — 칸 계산은 그림이 아직
