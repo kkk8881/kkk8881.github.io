@@ -12,7 +12,17 @@
      v57: 다시 넓혔다 — 15×9 격자. 11×7은 적 넷이 몰리면 서로 붙어 서고
      내가 돌아설 자리가 모자랐다(주인님 지적). 칸은 화면을 꽉 채우되
      폰에서도 짚을 만한 크기를 지키도록 원근 폭을 조금 펴 두었다. */
-  var W = 15, H = 9;
+  /* v59: 22×14 넓은 전장 — 카메라가 현재 차례를 따라가며 손가락으로 훑는다 */
+  var W = 22, H = 14;
+  function worldDims(box) {
+    var vw = box.clientWidth || 360, vh = box.clientHeight || 420;
+    var big = (vw >= 700 || window.innerWidth >= 1000);
+    var ww = Math.round(vw * (big ? 1.60 : 1.90));
+    var wh = Math.round(vh * 1.55);
+    box.__ww = ww; box.__wh = wh; box.__vw = vw; box.__vh = vh;
+    box.style.setProperty('--ww', ww + 'px'); box.style.setProperty('--wh', wh + 'px');
+    return { w: ww, h: wh, vw: vw, vh: vh, big: big };
+  }
   var FIGTREE = 'img/iso/tree-oak.png', FIGPINE = 'img/iso/tree-pine.png', FIGROCK = 'img/iso/rock.png', FIGBUSH = 'img/iso/bush.png';
 
   var TER = {
@@ -50,14 +60,14 @@
 
   /* ── 격자 만들기 ─────────────────────────────── */
   function fresh(B) {
-    var tac = { w: W, h: H, ter: [], hero: { x: 1, y: 4, face: 1 }, allies: [], foes: [], mv: 0, moved0: 0, seen: {} };
+    var tac = { w: W, h: H, ter: [], hero: { x: 4, y: 7, face: 1 }, allies: [], foes: [], mv: 0, moved0: 0, seen: {} };
     for (var y = 0; y < H; y++) { tac.ter[y] = []; for (var x = 0; x < W; x++) tac.ter[y][x] = 'plain'; }
     /* 처음 서는 자리: 나는 왼쪽, 적은 오른쪽.
        v32: 적은 다섯째 열까지만 선다. 맨 오른쪽 한 줄(W-1)은 비워 두어
        첫 수부터 적의 등 뒤로 돌아갈 칸이 늘 있게 한다. */
     var used = {};
-    used['1,4'] = 1;
-    var allySpots = [[0, 3], [0, 4], [0, 5], [1, 2], [1, 6], [0, 2], [0, 6], [1, 1], [1, 7], [2, 3], [2, 5], [0, 1]];
+    used['4,7'] = 1;
+    var allySpots = [[2, 6], [2, 8], [3, 5], [3, 9], [2, 5], [2, 9], [1, 5], [1, 9], [1, 4], [1, 10], [2, 4], [2, 10]];
     (B.allies || []).forEach(function (a, i) {
       var s = allySpots[i % allySpots.length];
       var c = pickFree(tac, used, [s, [1, 2], [1, 4], [0, 3]]);
@@ -65,10 +75,10 @@
     });
     /* v40: 넓아진 전장의 오른쪽 절반에 적을 세운다 (맨 오른쪽 한 줄은 비워 둔다) */
     /* v57: 적은 오른쪽 세 줄(11~13열)에 넓게 흩어 세운다 — 맨 오른쪽 한 줄은 등 뒤로 도는 길 */
-    var foeSpots = [[12, 4], [12, 2], [12, 6], [11, 3], [11, 5], [13, 4], [12, 3], [12, 5],
-      [11, 4], [13, 3], [13, 5], [11, 2], [11, 6], [13, 2], [13, 6], [10, 4]];
+    var foeSpots = [[14, 7], [14, 5], [14, 9], [13, 6], [13, 8], [15, 7], [15, 5], [15, 9],
+      [13, 7], [13, 4], [13, 10], [16, 6], [16, 8], [14, 4], [14, 10], [16, 7]];
     (B.foes || [B.foe]).forEach(function (f, i) {
-      var c = pickFree(tac, used, [foeSpots[i % foeSpots.length], [12, 4], [11, 4], [12, 3], [12, 5], [13, 4]]);
+      var c = pickFree(tac, used, [foeSpots[i % foeSpots.length], [14, 7], [14, 5], [14, 9], [15, 7], [13, 7]]);
       tac.foes.push({ x: c.x, y: c.y, face: -1 }); used[key(c.x, c.y)] = 1;
     });
     /* 지형: 시작 자리와 그 둘레는 비워 둔다 */
@@ -81,7 +91,7 @@
     list.forEach(function (pr) {
       /* v40: 칸이 늘어난 만큼 지형도 넉넉히 (예전 5×7에 맞춘 수를 1.9배로) */
       /* v57: 칸이 77 → 135로 늘어 지형도 그만큼 넉넉히(면적비 1.75) */
-      for (var n = 0; n < Math.round(pr[1] * 3.3); n++) {
+      for (var n = 0; n < Math.round(pr[1] * 6.4); n++) {
         var spot = null;
         for (var t = 0; t < 40; t++) {
           var x2 = Math.floor(Math.random() * W), y2 = Math.floor(Math.random() * H);
@@ -119,11 +129,11 @@
     tac.foes.forEach(function (f) { used[key(f.x, f.y)] = 1; });
     var alive = (B.foes || []);
     while (tac.foes.length < alive.length) {
-      var c = pickFree(tac, used, [[7, 3], [7, 2], [7, 4], [6, 3], [6, 2], [6, 4]]);
+      var c = pickFree(tac, used, [[14, 7], [14, 6], [14, 8], [13, 7], [15, 7], [15, 6]]);
       tac.foes.push({ x: c.x, y: c.y, face: -1 }); used[key(c.x, c.y)] = 1;
     }
     while (tac.allies.length < (B.allies || []).length) {
-      var c2 = pickFree(tac, used, [[0, 1], [0, 3], [0, 5], [1, 0], [1, 8]]);
+      var c2 = pickFree(tac, used, [[3, 7], [3, 6], [3, 8], [2, 7], [4, 7]]);
       tac.allies.push({ x: c2.x, y: c2.y, face: 1 }); used[key(c2.x, c2.y)] = 1;
     }
   }
@@ -252,10 +262,10 @@
     var y = fh * (1 - (0.030 + 0.615 * Math.pow(1 - t, 1.08)));
     /* 사람마다 조금씩 서 있는 자리를 달리해 겹쳐 보이지 않게 한다 */
     if (st) { x += st.dx * span * 0.06; y += st.dy * (fh * 0.04); }
-    /* v57: 칸이 15×9로 늘어 한 칸이 좁아졌다 — 사람·짐승도 그만큼 줄여
-       이웃 칸에 선 둘이 서로 덮지 않게 한다(폰 126px → 90px 남짓).
-       큰 화면은 칸 자체가 넓으므로 조금만 줄인다(220px → 200px). */
-    var kk = (fw >= 700) ? 0.92 : 0.72;
+    /* v59: 22×14 전장을 카메라로 확대해 보므로 칸이 다시 시원하다 —
+       사람·짐승도 원래 크기감(폰 80px 안팎)을 되찾는다. 큰 화면도 비슷한 비율. */
+    var big = (window.innerWidth >= 1000);
+    var kk = big ? 1.0 : 0.98;
     return { x: x, y: y, t: t, s: (0.46 + 0.22 * t) * kk };
   }
   function stance(i) { return { dx: ((i % 3) - 1) * 0.9, dy: (i % 2 ? -0.6 : 0.4) }; }
@@ -270,8 +280,9 @@
   /* ── 그림 그리기 ─────────────────────────────── */
   function paint(B, sc) {
     var cv = sc.querySelector('.btl2 canvas.btlgrid'); if (!cv) return;
-    var box = cv.parentNode;
-    var fw = box.clientWidth || 360, fh = box.clientHeight || 420;
+    var cam = cv.parentNode;
+    var box = (cam && cam.closest ? cam.closest('.btl2 .btlfieldin') : null) || (sc.querySelector('.btl2 .btlfieldin'));
+    var ws = worldDims(box); var fw = ws.w, fh = ws.h;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(fw * dpr); cv.height = Math.round(fh * dpr);
     cv.style.width = fw + 'px'; cv.style.height = fh + 'px';
@@ -329,12 +340,12 @@
         c.lineWidth = 1; c.stroke();
         if (reach[key(x, y)]) {
           c.save(); c.clip();
-          c.strokeStyle = 'rgba(168,222,250,.15)'; c.lineWidth = 1.1;
+          c.strokeStyle = 'rgba(168,222,250,.085)'; c.lineWidth = 1;
           for (var hx = -fh; hx < fw + fh; hx += 9) {
             c.beginPath(); c.moveTo(hx, fh); c.lineTo(hx + fh, 0); c.stroke();
           }
           c.restore();
-          c.strokeStyle = 'rgba(190,234,255,.46)'; c.lineWidth = 1.2; c.stroke();
+          c.strokeStyle = 'rgba(190,234,255,.36)'; c.lineWidth = 1.1; c.stroke();
         }
         /* v44: 내가 선 칸 — 예전에는 크림색 테두리만 둘러 칸 안이 비어 보였고(검은 네모),
            칸 크기가 어긋나면 빈 상자처럼 떠 보였다. 이제 따뜻한 빛을 깔고 결을 옅게 그린다. */
@@ -447,16 +458,38 @@
     var el = unitEl(sc, kind, idx);
     var box = sc.querySelector('.btl2 .btlfieldin') || sc.querySelector('.btl2 .btlfield');
     if (!el || !box || !path || !path.length) { if (cb) cb(); return; }
-    var fw = box.clientWidth || 360, fh = box.clientHeight || 420;
-    el.style.transition = 'left .19s linear, bottom .19s linear';
+    /* 걸을 때 판 크기를 다시 재지 않는다 — 이 사이 패널이 접히면 격자 그림과
+       판 크기가 어긋나 V44 가 전장을 다시 그려 걷던 몸이 사라진다. */
+    var fw = box.__ww || 0, fh = box.__wh || 0;
+    if (!fw || !fh) { var ws0 = worldDims(box); fw = ws0.w; fh = ws0.h; }
+    /* v59: 한 칸씩 몸을 돌려 걸어간다 — 칸 사이를 부드럽게 이어 걷고(230ms),
+       걷는 동안 걸음 결이 흔들린다. 카메라도 걷는 사람을 따라간다. */
+    el.style.transition = 'left .23s cubic-bezier(.35,.05,.25,1), bottom .23s cubic-bezier(.35,.05,.25,1)';
+    el.classList.add('walking');
     var i = 0;
+    var prev = kind === 'foe' ? (B.tac.foes[idx] || null) : (kind === 'hero' ? B.tac.hero : (B.tac.allies[idx] || null));
+    var px = prev ? prev.x : null, py = prev ? prev.y : null;
     function step() {
-      if (i >= path.length) { if (cb) cb(); return; }
+      if (i >= path.length) {
+        el.classList.remove('walking');
+        if (window.V59F && V59F.endWalk) { try { V59F.endWalk(sc, B, kind, idx); } catch (e0) { } }
+        if (cb) cb(); return;
+      }
       var c = path[i++];
+      if (px != null) {
+        var dx = c.x - px;
+        if (dx !== 0) {
+          var flip = (kind === 'foe') ? (dx > 0) : (dx < 0);
+          el.classList.toggle('v59flip', flip);
+          if (kind === 'foe') el.style.setProperty('--stepdx', dx > 0 ? '1' : '-1');
+        }
+      }
+      px = c.x; py = c.y;
       if (window.sfx) { try { sfx('걸음'); } catch (e) { } }
       setElPos(el, pt(c.x + 0.5, c.y + 0.5, fw, fh), fw, fh, kind === 'foe');
       if (kind === 'foe') placeName(sc, idx, pt(c.x + 0.5, c.y + 0.5, fw, fh), fw, fh);
-      setTimeout(step, 185);
+      if (window.V59F && V59F.followCell) { try { V59F.followCell(c.x, c.y, sc, kind); } catch (e1) { } }
+      setTimeout(step, 230);
     }
     step();
   }
@@ -465,12 +498,13 @@
   /* 적 이름은 사람 그림과 다른 층에 따로 그린다.
      같은 층에 두면 앞에 선 늑대 몸에 이름이 가려진다 (v32). */
   function nameLayer(box) {
+    var cam = box.querySelector('.btlcam') || box;
     var L = box.querySelector('.btlnames');
     if (!L) {
       L = document.createElement('div'); L.className = 'btlnames';
       L.setAttribute('aria-hidden', 'true');
-      box.appendChild(L);
-    }
+      cam.appendChild(L);
+    } else if (L.parentNode !== cam) cam.appendChild(L);
     return L;
   }
   function placeName(sc, i, p, fw, fh) {
@@ -488,19 +522,29 @@
     /* v58: 전술 줄을 전장 크기를 재기 전에 넣는다 — 나중에 넣으면 전장이 줄어
        사람·이름표가 옛 크기로 놓여 몸에서 떠 보인다 */
     try { if (window.V58B && V58B.preRow) V58B.preRow(sc, B); } catch (e58) { }
-    var fw = box.clientWidth || 360, fh = box.clientHeight || 420;
+    var ws = worldDims(box); var fw = ws.w, fh = ws.h;
+
+    /* v59: 카메라 층 — 격자·물건·사람·이름표가 이 안에서 함께 움직인다.
+       배경(btlbg)과 안내 띠는 화면에 붙어 있다. */
+    var cam = box.querySelector('.btlcam');
+    if (!cam) {
+      cam = document.createElement('div'); cam.className = 'btlcam';
+      var bg0 = box.querySelector('.btlbg');
+      if (bg0 && bg0.nextSibling) box.insertBefore(cam, bg0.nextSibling);
+      else box.appendChild(cam);
+    }
+    cam.style.width = fw + 'px'; cam.style.height = fh + 'px';
+    var bu0 = box.querySelector('.bunits'); if (bu0 && bu0.parentNode !== cam) cam.appendChild(bu0);
 
     /* 격자·물건 층 */
-    var old = box.querySelector('.btlgrid'); if (old) old.parentNode.removeChild(old);
-    var oldP = box.querySelector('.btlprops'); if (oldP) oldP.parentNode.removeChild(oldP);
+    var old = cam.querySelector('.btlgrid'); if (old) old.parentNode.removeChild(old);
+    var oldP = cam.querySelector('.btlprops'); if (oldP) oldP.parentNode.removeChild(oldP);
     var cv = document.createElement('canvas');
     cv.className = 'btlgrid'; cv.setAttribute('aria-hidden', 'true');
     var pv = document.createElement('div');
     pv.className = 'btlprops'; pv.setAttribute('aria-hidden', 'true');
     pv.innerHTML = propsHtml(B, fw, fh);
-    var bg = box.querySelector('.btlbg');
-    if (bg && bg.nextSibling) { box.insertBefore(cv, bg.nextSibling); box.insertBefore(pv, cv.nextSibling); }
-    else { box.insertBefore(cv, box.firstChild); box.insertBefore(pv, cv.nextSibling); }
+    cam.insertBefore(cv, cam.firstChild); cam.insertBefore(pv, cv.nextSibling);
 
     /* 사람·짐승 자리 */
     var hst = { dx: 0, dy: 0 };
@@ -586,7 +630,7 @@
       box.appendChild(sv);
     }
 
-    if (!B.tac.hinted && !B.done) {
+    if (!B.tac.hinted && !B.done && !window.V59F) {
       B.tac.hinted = 1;
       setTimeout(function () { try { toast('빛나는 칸을 눌러 자리를 잡는다 · 적의 등 뒤에서 치면 크게 들어간다'); } catch (e) { } }, 260);
     }
@@ -606,6 +650,8 @@
     paint(B, sc);
     /* v32: 이름표·막대 겹침 회피와 사거리·사기 겹그림 (btl32.js) */
     if (window.TAC && TAC.afterLayout) { try { TAC.afterLayout(sc, B); } catch (e) { } }
+    /* v59: 카메라 위치 잡기 · 손가락 끌기 · 전장 위 정보 띠 */
+    if (window.V59F && V59F.onLayout) { try { V59F.onLayout(sc, B, ws); } catch (e59) { } }
   }
 
   /* ── 명령: 칸으로 걸어간다 ───────────────────── */
@@ -620,6 +666,14 @@
   }
   function afterMove(B, sc, c) {
     /* 옮긴 자리에서 무엇이 달라졌는지 알려 준다 */
+    try {
+      var tf = B.tac.foes[B.target || 0];
+      if (tf) {
+        var nf = tf.x >= c.x ? 1 : -1;
+        if (B.tac.hero.face !== nf && window.V59F && V59F.faceUnit) V59F.faceUnit(sc, 'hero', 0, nf);
+        B.tac.hero.face = nf;
+      }
+    } catch (ef) { }
     var fr = nearFire(B, c), cv = coverAt(B, c);
     if (fr) {
       var d = 2 + Math.round((hpMax() || 60) * 0.01);
@@ -667,6 +721,8 @@
     if (B.tac.mv >= 1) { toast('이번 수에는 이미 걸었다 · 다음 수에 또 걸을 수 있다'); return; }
     var path = pathOf(bfs(B, hero.x, hero.y, heroRange(B)), gx, gy);
     if (!path) { toast('그 칸까지는 한 수에 닿지 않는다'); return; }
+    /* v59: 근접한 적 곁을 빠져나가면 한 번 맞는다 */
+    if (window.V59F && V59F.zocGuardMove && !V59F.zocGuardMove(B, path, 'hero', 0)) return;
     B.tac.mv = 1;
     doWalk(B, path, sc, function () { afterMove(B, sc, B.tac.hero); });
   };
@@ -685,6 +741,7 @@
       if (!passable(B, s.x, s.y)) continue;
       var path = pathOf(bfs(B, B.tac.hero.x, B.tac.hero.y, heroRange(B)), s.x, s.y);
       if (!path) continue;
+      if (window.V59F && V59F.zocGuardMove && !V59F.zocGuardMove(B, path, 'hero', 0)) return;
       B.tac.mv = 1;
       doWalk(B, path, sc, function () { afterMove(B, sc, B.tac.hero); });
       return;
@@ -764,6 +821,7 @@
         if (!passable(B, s.x, s.y)) continue;
         var path = pathOf(res, s.x, s.y);
         if (!path) continue;
+        if (window.V59F && V59F.zocGuardMove && !V59F.zocGuardMove(B, path, 'hero', 0)) return;
         B.tac.mv = 1; B.deployed = 1;
         doWalk(B, path, sc, function () {
           var fl2 = flankOf(B, foeIdx());
@@ -788,7 +846,9 @@
       if (adjacent(a, fo)) { var fl = flankOf(B, B.target || 0); if (fl.pincer) pushLog('아군이 반대쪽에서 붙었다 · 협공', 'me'); return _allyAct.apply(this, arguments); }
       var sc = document.getElementById('screen');
       var spots = [{ x: fo.x - (fo.face || -1), y: fo.y }, { x: fo.x, y: fo.y + 1 }, { x: fo.x, y: fo.y - 1 }, { x: fo.x + 1, y: fo.y }, { x: fo.x - 1, y: fo.y }];
-      var res = bfs(B, a.x, a.y, 4);
+      /* v59: 동료의 발놀림 — 한 수에 한 칸 더 걸어 적 옆에 붙는다 */
+      var stepAl = 4 + ((window.V59 && V59.allyStep && B.allies && B.allies[i]) ? V59.allyStep(B.allies[i]) : 0);
+      var res = bfs(B, a.x, a.y, stepAl);
       for (var k = 0; k < spots.length; k++) {
         var s = spots[k];
         if (s.x < 0 || s.y < 0 || s.x >= W || s.y >= H) continue;
@@ -796,9 +856,11 @@
         if (!passable(B, s.x, s.y)) continue;
         var path = pathOf(res, s.x, s.y);
         if (!path) continue;
+        if (window.V59F && V59F.zocGuardMove && !V59F.zocGuardMove(B, path, 'ally', i)) return;
         walk(sc, B, 'ally', i, path, function () {
           a.x = s.x; a.y = s.y;
           if (fo) a.face = (fo.x >= a.x) ? 1 : -1;
+          if (window.V59F && V59F.faceUnit) { try { V59F.faceUnit(sc, 'ally', i, a.face); } catch (eaf) { } }
           try { render(); } catch (e) { }
           _allyAct.apply(this, arguments);
         });
@@ -815,7 +877,11 @@
     if (/활|화살|쏜다|던진다|노래|주문|불길|숨결/.test(n)) return 3;
     return 1;
   }
-  function foeStep(f) { return (f.agi || 6) >= 14 ? 3 : 2; }
+  /* v59: 22×14 넓은 전장 — 한 수에 네다섯 칸을 성큼성큼 걷는다 */
+  function foeStep(f) { return (f.agi || 6) >= 14 ? 5 : 4; }
+  function heroSpearWallNow(B) {
+    try { var it = (window.ITEMS || {})[G.equip.weapon]; return !!(it && it.cat === '창'); } catch (e) { return false; }
+  }
   function inReach(B, f) {
     var i = (B.foes || []).indexOf(f), fo = B.tac.foes[i];
     if (!fo) return 0;
@@ -889,9 +955,18 @@
     var h = B.tac.hero, s = 0;
     var shooter = rng > 1;
     if (shooter) {
-      if (dd >= 2 && dd <= rng) s += 90 + (rng - dd) * 4;      /* 사거리 안 · 될수록 멀리 */
-      else if (dd === 1) s += 34;                              /* 붙으면 몸으로라도 */
-      else s += Math.max(0, 46 - (dd - rng) * 12);             /* 닿는 가장 가까운 곳 */
+      if (dd >= 2 && dd <= rng) s += 140 + (rng - dd) * 4;     /* 사거리 안 · 될수록 멀리 */
+      else if (dd === 1) s += 10;                              /* 붙으면 몸으로라도 */
+      else s += Math.max(0, 72 - (dd - rng) * 18);             /* 닿는 가장 가까운 곳 */
+      /* v59: 앞에 칼·방패 동료가 서 있으면 그 뒤에 숨어 쏜다 */
+      var screen = 0;
+      (B.foes || []).forEach(function (o, j) {
+        var oo = B.tac.foes[j]; if (!o || o.hp <= 0 || o === f || !oo) return;
+        if (foeRange(o) > 1) return;
+        if ((oo.x > h.x && oo.x <= x && x - h.x >= 3) || Math.abs(oo.x - x) <= 1) screen = 1;
+      });
+      if (screen) s += 16;
+      if (y < h.y) s += 8;                                      /* 높은 쪽 자리 */
       /* 사이에 바위·나무가 끼면 조준이 어긋난다(내가 쏠 때) → 피한다 */
       try {
         var blk = 0, x0 = x, y0 = y, hx = h.x, hy = h.y;
@@ -907,13 +982,17 @@
         s -= blk * 26;
       } catch (e) { }
     } else {
+      var spear = heroSpearWallNow(B);
       if (dd === 1) {
         s += 100;
         /* 내 등 뒤(내가 보지 않는 쪽)가 제일 좋고, 옆이 그다음 */
         var dxr = x - h.x;
-        if (dxr !== 0 && dxr * (h.face || 1) < 0) s += 42;       /* 등 뒤 */
-        else if (dxr === 0) s += 16;                             /* 옆 */
+        var front = dxr !== 0 && dxr * (h.face || 1) > 0;
+        if (dxr !== 0 && dxr * (h.face || 1) < 0) s += 55;       /* 등 뒤 */
+        else if (dxr === 0) s += 24;                             /* 옆 */
         else s += 4;                                             /* 정면 */
+        /* v59: 창벽 앞 정면은 찔린다 — 방패 든 적이 아니면 주저하고, 옆·뒤를 노린다 */
+        if (spear && front) s -= 42;
         /* 이미 동료(다른 적)가 붙어 있으면 협공 자리 */
         var pincer = 0;
         (B.foes || []).forEach(function (o, j) {
@@ -921,13 +1000,15 @@
           if (!o || o.hp <= 0 || !oo || (oo.x === x && oo.y === y)) return;
           if (dist2(oo, h) === 1) pincer = 1;
         });
-        if (pincer) s += 10;
+        if (pincer) s += 18;
+      } else if (spear && dd === 2) {
+        s += 76;                                                 /* 창끝 밖에서 거리를 잰다 */
       } else {
         s += Math.max(0, 42 - dd * 7);                           /* 붙으러 간다 */
       }
     }
     /* 엄폐물: 바위·나무 곁이면 덜 맞는다 (칼 적이 살짝, 쏘는 적은 크게) */
-    if (coverAt(B, { x: x, y: y })) s += shooter ? 30 : 10;
+    if (coverAt(B, { x: x, y: y })) s += shooter ? 14 : 10;
     /* 모닥불 곁은 불티에 덮인다 */
     if (nearFire(B, { x: x, y: y })) s -= 22;
     /* 흩어져 선다: 다른 적의 자리에 딱 붙지 않는다 */
@@ -957,12 +1038,31 @@
     B._tacAnim = 1; B._pendingFoe = 1;
     try { render(); } catch (e) { }
     var left = plans.length;
+    function finishOne() {
+      if (--left === 0) {
+        B._tacAnim = 0; B._pendingFoe = 0;
+        markFar(B);
+        try { render(); } catch (e) { }
+        setTimeout(function () { try { if (next) next(); } catch (e) { } }, 260);
+      }
+    }
     plans.forEach(function (pl, n) {
       setTimeout(function () {
+        /* v59: 붙어 있던 적이 내 곁을 빠져나가면 한 번 베인다 */
+        var dead = 0;
+        try {
+          if (window.V59F && V59F.foeOpportunity && !V59F.foeOpportunity(B, pl.fo, pl.i, pl.path)) dead = 1;
+        } catch (ez) { }
+        if (dead) {
+          var ff0 = B.foes[pl.i]; if (ff0) { ff0.hp = 0; ff0.down = 1; }
+          finishOne(); return;
+        }
         walk(sc, B, 'foe', pl.i, pl.path, function () {
           var last = pl.path[pl.path.length - 1];
+          if (!last) { finishOne(); return; }
           pl.fo.x = last.x; pl.fo.y = last.y;
           pl.fo.face = (B.tac.hero.x >= pl.fo.x) ? 1 : -1;
+          if (window.V59F && V59F.faceUnit) { try { V59F.faceUnit(sc, 'foe', pl.i, pl.fo.face); } catch (ef) { } }
           if (pl.flee) {
             var ff = B.foes[pl.i];
             if (last.x >= W - 1) {
@@ -972,12 +1072,7 @@
               pushLog('『' + ff.name + '』' + (window.jp ? jp(ff.name, '이') : '이(가)') + ' 등을 보이며 달아난다', 'sys');
             }
           }
-          if (--left === 0) {
-            B._tacAnim = 0; B._pendingFoe = 0;
-            markFar(B);
-            try { render(); } catch (e) { }
-            setTimeout(function () { try { if (next) next(); } catch (e) { } }, 200);
-          }
+          finishOne();
         });
       }, n * 120);
     });
@@ -1147,8 +1242,10 @@
     painted: function () {
       var cv = document.querySelector('.btl2 canvas.btlgrid');
       if (!cv) return null;
-      var box = cv.parentNode;
-      return { fw: cv.__fw || 0, fh: cv.__fh || 0, bw: box ? box.clientWidth : 0, bh: box ? box.clientHeight : 0 };
+      var cam = cv.parentNode;
+      var box = (cam && cam.closest ? cam.closest('.btl2 .btlfieldin') : null) || cam;
+      var bw = box ? (box.__ww || box.clientWidth) : 0, bh = box ? (box.__wh || box.clientHeight) : 0;
+      return { fw: cv.__fw || 0, fh: cv.__fh || 0, bw: bw, bh: bh };
     },
     pass: function (x, y) { var B = UI.battle; return B && B.tac ? passable(B, x, y) : false; },
     dist: function (a, b) { return dist2(a, b); },

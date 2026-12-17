@@ -379,6 +379,8 @@ function enemyTurn() {
         var ad = Math.max(1, Math.round(dmg * (a.def ? .6 : .8)));
         a.hp = Math.max(0, a.hp - ad);
         pushLog(f.name + '의 ' + mv.n + '! ' + josa(a.name, '이') + ' ' + ad + ' 피해를 입었다.', 'foe');
+        /* v59: 동료의 구사일생 — 쓰러질 일격을 한 번 체력 1로 버틴다 */
+        if (a.hp <= 0) { try { if (window.V59B && V59B.allyLastStand) V59B.allyLastStand(a); } catch (e59) { } }
         if (a.hp <= 0) {
           pushLog(josa(a.name, '이') + ' 쓰러졌다.', 'sys');
           if (a.kind === 'beast') { var bb = G.beasts[a.id]; if (bb) { bb.hp = 0; bb.down = 1; } }

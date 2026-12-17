@@ -255,23 +255,9 @@
     };
     window.compStat.__v58 = 1;
   }
-  /* 동료의 타고난 결 — 피해(빠른 적응·무기 전문화) */
+  /* 동료의 재능 보정은 v59 가 온전히 맡는다 (v58 에서는 구사일생·치명적 일격과
+     무기 갈래 구분이 빠져 있었다). 여기서 또 더하면 두 번 셈해진다. */
   if (window.V33 && V33.allyK && !V33.allyK.__v58) {
-    var _ak = V33.allyK;
-    V33.allyK = function (a) {
-      var k = 1;
-      try { k = _ak.apply(null, arguments) || 1; } catch (e) { }
-      try {
-        var id = a && a.id;
-        if (id) {
-          k += .06 * V58.rank(id, 'ppareun');
-          k += .03 * (V58.rank(id, 'w_axe') + V58.rank(id, 'w_mace') + V58.rank(id, 'w_spear')
-            + V58.rank(id, 'w_dagger') + V58.rank(id, 'w_sword'));
-          k += (V58.rank(id, 'chimyeong') ? .04 : 0);
-        }
-      } catch (e2) { }
-      return k;
-    };
     V33.allyK.__v58 = 1;
   }
   /* 동료의 방패 전문가 — 내가 받는 피해를 조금 더 덜어 준다 */

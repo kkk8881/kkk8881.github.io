@@ -879,14 +879,13 @@
   function partyMembers() {
     var mate = [];
     var pf = safeParty();
+    /* v59: 실제로 영입한 동료가 있을 때만 따라온다 — 새 게임엔 나 혼자다 */
     if (pf.length) {
       pf.slice(0, 2).forEach(function (p, i) {
-        mate.push({ src: p.src || 'img/btl/ally-archer.png', h: 1.72, gap: 1.05 + i * 0.85, dir: 1 });
+        mate.push({ src: p.src, h: 1.72, gap: 1.05 + i * 0.85, dir: 1 });
       });
-    } else {
-      mate.push({ src: 'img/btl/ally-archer.png', h: 1.72, gap: 1.05, dir: 1 });
+      mate.push({ src: 'img/npc/sp-handcart.png', h: 0.85, gap: 2.6, dir: 1, cart: 1 });
     }
-    mate.push({ src: 'img/npc/sp-handcart.png', h: 0.85, gap: 2.3, dir: 1, cart: 1 });
     return mate;
   }
   function safeParty() {

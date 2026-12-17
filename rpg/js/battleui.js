@@ -569,6 +569,8 @@
     var tf = (window.foeNow ? foeNow() : B.foe);
     var tnm = tf ? tf.name : '적';
     var d = Math.max(2, Math.round((a.atk || 6) * (0.9 + Math.random() * .2)));
+    /* v59: 동료를 눌러 직접 싸울 때도 같은 재능(빠른 적응·치명적 일격·무기 전문가)이 붙는다 */
+    if (window.V33 && V33.allyK) { try { d = Math.max(1, Math.round(d * V33.allyK(a))); } catch (e59) { } }
     if (window.hurtFoe) hurtFoe(d);
     if (window.pushLog) pushLog(josa(a.name, '이') + ' ' + josa(tnm, '을') + ' 공격했다 · ' + d + ' 피해', 'me');
     if (window.aliveFoes ? !aliveFoes().length : B.foe.hp <= 0) { if (window.winBattle) winBattle(); render(); return; }

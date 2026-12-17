@@ -186,9 +186,16 @@
     var b = B(); if (!b || !b.tac) return null;
     var s = V58B.ensure(b);
     var ACC = D().ACC || {};
+    /* v59: 적이 차례를 미뤄 둔 일격인가 — 명중·피해가 붙는다 (동료를 칠 때도) */
+    var em = null;
+    try { if (window.V59B && V59B.foeHitMod) em = V59B.foeHitMod(f, mv, target); } catch (e59) { }
     /* 맞는 상대가 나일 때만 내 방패·자세가 붙는다 */
-    if (!target || target.kind !== 'player') return null;
+    if (!target || target.kind !== 'player') {
+      if (em && em.hitOnly) return { acc: 100, roll: 1, miss: 0, dmg: Math.max(1, Math.round(dmg * (em.dmgK || 1))) };
+      return null;
+    }
     var acc = ACC.foe || 80, why = '';
+    if (em && em.acc) acc += em.acc;
     var melee = !(window.V57 && V57.foeShoots && V57.foeShoots(f, mv));
     if (s.guard) { acc += ACC.shieldUp || -20; why = '방패 올리기'; }
     if (s.wall && melee) { acc += -8; why = why || '창벽'; }
@@ -226,6 +233,8 @@
       s.lastFoe = { acc: acc, roll: roll, miss: 1 };
       return out;
     }
+    /* v59: 적의 차례 미룸 — 노린 일격은 조금 더 아프다 */
+    if (em && em.dmgK) { dmg = Math.max(1, Math.round(dmg * em.dmgK)); out.dmg = dmg; }
     /* 방패 올리기·창벽·겨루기는 맞아도 덜 아프다 */
     var cut = 0;
     if (s.guard) cut += .35 + (window.V58 ? V58().shieldCutExtra() : 0);
@@ -502,6 +511,7 @@
     { sel: '.stagchip', vx: '--mcx', vy: '--mcy' },
     { sel: '.tgtmark', vx: '--tgx', vy: '--tgy' },
     { sel: '.utag', vx: '--utx', vy: '--uty' },
+    { sel: '.v59est', vx: '--ecx', vy: '--ecy' },
     { sel: '.tacmark', vx: '--tkx', vy: '--tky' }
   ];
   V58B.layoutMarks = function (sc) {
@@ -509,14 +519,14 @@
     if (!sc) return 0;
     var b = B(); if (!b || b.done) return 0;
     var box = sc.querySelector('.btl2 .btlfieldin'); if (!box) return 0;
-    var fw = box.clientWidth || 390, fh = box.clientHeight || 420;
+    var fw = box.__ww || box.clientWidth || 390, fh = box.__wh || box.clientHeight || 420;
     var p0 = null, p1 = null;
     try {
       p0 = TAC.pt(0, 4, fw, fh); p1 = TAC.pt(1, 4, fw, fh);
     } catch (e) { }
     var cell = (p0 && p1) ? Math.abs(p1.x - p0.x) : Math.max(18, fw * 0.062);
-    /* 막대 폭을 칸에 맞춰 줄인다 — 15×9 전장에서 이웃 칸 막대끼리 덮지 않게 */
-    var bw = Math.round(clamp(cell * 2.0, 38, fw >= 700 ? 92 : 60));
+    /* 막대 폭을 칸에 맞춰 줄인다 — v59: 평소에는 간결한 두 줄만 보이게 */
+    var bw = Math.round(clamp(cell * 1.10, 22, window.innerWidth >= 1000 ? 68 : 30));
     var units = Array.prototype.slice.call(sc.querySelectorAll('.btl2 .bunits .unit'));
     var items = [];
     units.forEach(function (u, ui) {

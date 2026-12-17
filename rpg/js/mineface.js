@@ -202,7 +202,11 @@
       items: items, actors: actors, dark: true, darkGround: 1, weights: 1,
       preload: ['img/town/rock_a.webp', 'img/town/rock_b.webp', 'img/town/rock_ore.webp', 'img/town/rock_crystal.webp'],
       ground: null, groundTex: 'cave', groundTex2: 'rock', noMini: false, speed: 2.3,
-      party: { members: [{ src: 'img/btl/ally-guard.png', h: 1.7, gap: 1.1, dir: 1 }] },
+      party: { members: (function () {
+        var mm = [];
+        try { (G.party || []).slice(0, 2).forEach(function (id, i) { var c = (window.COMPS && COMPS[id]) || null; if (c && c.fig) mm.push({ src: c.fig, h: 1.72, gap: 1.1 + i * .85, dir: 1 }); }); } catch (e) { }
+        return mm;   /* v59: 실제 동료가 있을 때만 */
+      })() },
       onItem: function (it) { mineItem(it); }
     });
     ISO.mineGrid({

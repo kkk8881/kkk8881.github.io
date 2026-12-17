@@ -346,8 +346,8 @@
   }
   function walkEl(sc, el, path, cb) {
     var box = sc.querySelector('.btl2 .btlfieldin'); if (!box || !el) { if (cb) cb(); return; }
-    var fw = box.clientWidth || 360, fh = box.clientHeight || 420;
-    el.style.transition = 'left .19s linear, bottom .19s linear';
+    var fw = box.__ww || box.clientWidth || 360, fh = box.__wh || box.clientHeight || 420;
+    el.style.transition = 'left .23s cubic-bezier(.35,.05,.25,1), bottom .23s cubic-bezier(.35,.05,.25,1)';
     var i = 0;
     function step() {
       if (i >= path.length) { if (cb) cb(); return; }
@@ -375,7 +375,9 @@
         var pa = b.tac.allies[i]; if (!pa) return;
         if (nearFoe(b, pa)) return;
         var tgt = nearestFoe(b, pa); if (!tgt) return;
-        var path = pathToNear(b, pa, tgt.fo, 3);
+        /* v59: 동료의 발놀림 — 한 수에 한 칸 더 */
+        var stepAl = 3 + ((window.V59 && V59.allyStep) ? V59.allyStep(a) : 0);
+        var path = pathToNear(b, pa, tgt.fo, stepAl);
         if (!path || !path.length) return;
         var lastK = key(path[path.length - 1].x, path[path.length - 1].y);
         if (claimed[lastK]) return;              /* 다른 동료가 먼저 그 칸을 잡았다 */

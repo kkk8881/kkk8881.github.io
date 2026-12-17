@@ -604,6 +604,8 @@
     var ad = Math.max(1, Math.round(dmg * V44.allyHitK(a, null, b) * (a.def ? .6 : .8)));
     a.hp = Math.max(0, a.hp - ad);
     log(why + ' · ' + J(a.name, '이') + ' ' + ad + ' 피해를 입었다.', 'foe');
+    /* v59: 동료의 구사일생 — 우두머리 강타·연계에도 한 번 버틴다 */
+    if (a.hp <= 0) { try { if (window.V59B && V59B.allyLastStand) V59B.allyLastStand(a); } catch (e59) { } }
     if (a.hp <= 0) {
       log(J(a.name, '이') + ' 쓰러졌다.', 'sys');
       if (window.V33 && V33.moraleAlly) {

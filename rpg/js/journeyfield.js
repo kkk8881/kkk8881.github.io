@@ -262,7 +262,17 @@
       stage: el('jvStage'), mode: 'journey', region: d.region, w: d.W, h: d.H,
       start: { x: d.W / 2, y: 24 }, actors: d.actors, noMini: true,
       night: !!j.night, weather: G.weather, speed: 2.6,
-      party: { mount: j.mean || 'walk', members: [{ src: 'img/btl/ally-archer.png', h: 1.72, gap: 1.1, dir: 1 }, { src: 'img/npc/sp-handcart.png', h: 0.85, gap: 2.3, dir: 1 }] },
+      party: { mount: j.mean || 'walk', members: (function () {
+        var mm = [];
+        try {
+          (G.party || []).slice(0, 2).forEach(function (id, i) {
+            var c = (window.COMPS && COMPS[id]) || null;
+            if (c && c.fig) mm.push({ src: c.fig, h: 1.72, gap: 1.1 + i * .9, dir: 1 });
+          });
+          if (mm.length) mm.push({ src: 'img/npc/sp-handcart.png', h: 0.85, gap: 2.8, dir: 1 });
+        } catch (e) { }
+        return mm;   /* v59: 실제 동료가 있을 때만 */
+      })() },
       road: (function () {
         var pts = [], R = rng('road|' + d.region);
         var x = d.W / 2;

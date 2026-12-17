@@ -251,7 +251,7 @@
         if (c && c.fig) out.push({ src: c.fig, h: 1.72, gap: 1.0 + i * .8, dir: 1 });
       });
     } catch (e) { }
-    if (!out.length) out.push({ src: 'img/btl/ally-archer.png', h: 1.72, gap: 1.0, dir: 1 });
+    /* v59: 실제로 영입한 동료가 있을 때만 따라온다 */
     return out;
   }
 
