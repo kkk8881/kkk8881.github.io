@@ -344,6 +344,14 @@ function enemyTurn() {
       try { if (target.kind === 'ally' && window.V57B && V57B.foeReachAlly && !V57B.foeReachAlly(f, target.a)) target = { kind: 'player' }; } catch (e0) { }
       B.evaded = 0;
       if (window.TAC && TAC.foeHit) { try { dmg = TAC.foeHit(f, mv, dmg, target); } catch (e) { } }
+      /* v58: 명중률 — 방패 올리기·창벽·겨루기·엄폐가 적의 칼을 떨어뜨린다 */
+      if (window.V58B && V58B.enemyHit) {
+        try {
+          var hr = V58B.enemyHit(f, mv, dmg, target);
+          if (hr && hr.miss) { if (hr.line) pushLog(hr.line, 'sys'); continue; }
+          if (hr && hr.dmg != null) dmg = hr.dmg;
+        } catch (e58) { }
+      }
       if (target.kind === 'player') {
         if (B.guard) { dmg = Math.round(dmg * .45); }
         if (B.shield > 0) dmg = Math.round(dmg * .6);
@@ -360,7 +368,12 @@ function enemyTurn() {
         if (mv.t === 'burn') B.status.burn = 3;
         if (mv.t === 'freeze') B.status.freeze = 1;
         if (mv.t === 'drain') { f.hp = Math.min(f.maxHp, f.hp + Math.round(dmg * .5)); }
-        if (G.hp <= 0) { loseBattle(); return; }
+        if (G.hp <= 0) {
+          /* v58: 구사일생 — 한 번은 체력 1로 버틴다 */
+          var stood = 0;
+          try { stood = window.V58B && V58B.lastStand ? V58B.lastStand() : 0; } catch (e59) { }
+          if (!stood) { loseBattle(); return; }
+        }
       } else {
         var a = target.a;
         var ad = Math.max(1, Math.round(dmg * (a.def ? .6 : .8)));
@@ -370,6 +383,8 @@ function enemyTurn() {
           pushLog(josa(a.name, '이') + ' 쓰러졌다.', 'sys');
           if (a.kind === 'beast') { var bb = G.beasts[a.id]; if (bb) { bb.hp = 0; bb.down = 1; } }
           if (a.kind === 'slave') { var ss = G.slaves[a.id]; if (ss) { ss.hp = 1; ss.loyalty = clamp(ss.loyalty - 8, 0, 100); } }
+          /* v58: 아군이 쓰러지면 내 사기가 떨어지고 적은 기세를 올린다 */
+          try { if (window.V58B && V58B.allyDown) V58B.allyDown(a); } catch (e57) { }
         }
       }
     }
