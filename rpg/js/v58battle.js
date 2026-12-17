@@ -623,7 +623,9 @@
     });
     /* 적 이름표도 함께 센다 — 막대·딱지가 이름표를 덮지 않는지 */
     Array.prototype.forEach.call(sc.querySelectorAll('.btl2 .btlnames .unm'), function (p) {
-      if (getComputedStyle(p).display === 'none') return;
+      /* v60: 평소엔 숨겨 둔(투명·안 보임) 이름표는 겹침으로 세지 않는다 */
+      var sp = getComputedStyle(p);
+      if (sp.display === 'none' || sp.visibility === 'hidden' || parseFloat(sp.opacity) === 0) return;
       var r = rest(p); if (!r.w || !r.h) return;
       out.plates = (out.plates || 0) + 1;
       rects.push({ r: r, t: '이름표' });

@@ -262,11 +262,14 @@
     var y = fh * (1 - (0.030 + 0.615 * Math.pow(1 - t, 1.08)));
     /* 사람마다 조금씩 서 있는 자리를 달리해 겹쳐 보이지 않게 한다 */
     if (st) { x += st.dx * span * 0.06; y += st.dy * (fh * 0.04); }
-    /* v59: 22×14 전장을 카메라로 확대해 보므로 칸이 다시 시원하다 —
-       사람·짐승도 원래 크기감(폰 80px 안팎)을 되찾는다. 큰 화면도 비슷한 비율. */
+    /* v60: 원근(먼 곳은 작게)은 아주 미세하게만 — 22×14 전장 어느 칸에 서도
+       아군·적·짐승이 같은 크기로 크고 선명하게 보인다. v59는 0.46~0.68로
+       위아래 차가 48%나 됐고, 여기에 적 자리 겹침 보정이 겹겹이 붙어
+       오른쪽(먼 줄) 적이 점처럼 쪼그라들었다. */
     var big = (window.innerWidth >= 1000);
-    var kk = big ? 1.0 : 0.98;
-    return { x: x, y: y, t: t, s: (0.46 + 0.22 * t) * kk };
+    var U = (window.V60D && V60D.UNIT) || { base: 0.62, slope: 0.045, kkBig: 1.0, kkSmall: 0.98 };
+    var kk = big ? U.kkBig : U.kkSmall;
+    return { x: x, y: y, t: t, s: (U.base + U.slope * t) * kk };
   }
   function stance(i) { return { dx: ((i % 3) - 1) * 0.9, dy: (i % 2 ? -0.6 : 0.4) }; }
   /* 옆으로 넓은 짐승은 조금 작게 세워 겹침을 줄인다 */
@@ -386,7 +389,7 @@
       var tt = B.tac.ter[y][x];
       if (tt === 'plain' || tt === 'water') continue;
       var p = pt(x + 0.5, y + 0.5, fw, fh);
-      var hh = Math.round(88 * p.s);
+      var hh = Math.round(88 * p.s * (((window.V60D && V60D.UNIT) || {}).propK || 0.84));   /* v60: 물건은 사람 크기와 따로 — 예전 크기 그대로 */
       var left = (p.x / fw * 100).toFixed(2), bot = (100 - p.y / fh * 100).toFixed(2);
       var z = 12 + Math.round(p.t * 40);
       var img = tt === 'tree' ? (G && G.season === '겨울' ? FIGPINE : FIGTREE) : tt === 'bush' ? FIGBUSH : FIGROCK;
@@ -452,6 +455,9 @@
     el.style.bottom = (100 - p.y / fh * 100).toFixed(2) + '%';
     var k = p.s * (sc2 || 1);
     el.style.setProperty('--h', 'calc(var(' + (foe ? '--hF' : '--hA') + ') * ' + k.toFixed(3) + ')');
+    /* v60: 겹침 보정(V44.foeSpread)이 제 크기를 몇 번이고 곱해 줄이지 않도록
+       원래 크기를 제자리에 적어 둔다 */
+    try { el.setAttribute('data-hk', k.toFixed(3)); } catch (e) { }
     el.style.zIndex = 12 + Math.round(p.t * 40);
   }
   function walk(sc, B, kind, idx, path, cb) {
@@ -486,7 +492,7 @@
       }
       px = c.x; py = c.y;
       if (window.sfx) { try { sfx('걸음'); } catch (e) { } }
-      setElPos(el, pt(c.x + 0.5, c.y + 0.5, fw, fh), fw, fh, kind === 'foe');
+      setElPos(el, pt(c.x + 0.5, c.y + 0.5, fw, fh), fw, fh, kind === 'foe', kind === 'foe' ? artScale((B.foes[idx] || {}).art) : 1);
       if (kind === 'foe') placeName(sc, idx, pt(c.x + 0.5, c.y + 0.5, fw, fh), fw, fh);
       if (window.V59F && V59F.followCell) { try { V59F.followCell(c.x, c.y, sc, kind); } catch (e1) { } }
       setTimeout(step, 230);

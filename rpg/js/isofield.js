@@ -2641,7 +2641,11 @@
   }
 
   /* ── 이름표 ─────────────────────────────────── */
-  /* 가까이 있는 것만, 겹치지 않게 한두 개씩만 띄운다 */
+  /* 가까이 있는 것만, 겹치지 않게 한두 개씩만 띄운다
+     v60: 시장 좌판처럼 붐비는 곳에서 이름표가 사람·좌판 위에 겹쳐 쌓이던 것을
+     고친다 — ① 사람 높이(동료가 있으면 그 몸 높이)에 맞춰 띄우고
+     ② 머리 위가 막히면 머리 옆·발밑으로 비켜 세우며 ③ 다른 사람 몸과
+     좌판 자리는 덮지 않고, 이름표끼리는 넉넉한 틈(7px)을 둔다. */
   function drawLabels(sc, g) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     var shown = [];
@@ -2659,15 +2663,49 @@
       }
       var pos = toScreen(sc, it.x, it.y);
       var f = depthF(sc, pos.y);
-      var hpx = pxOf(sc, (it.h || 1.5)) * f;
+      /* v60: 아이처럼 작은 사람은 그 몸 높이에 맞춰 이름표를 머리 바로 위에 둔다 */
+      var ih = (it.follow && it.follow.h) || it.h || 1.5;
+      var hpx = pxOf(sc, ih) * f;
       if (it.far && (pos.x < 10 || pos.x > sc.w - 10 || pos.y < 20 || pos.y > sc.h + 6)) continue;
-      shown.push({ pos: pos, hpx: hpx, it: it, d: d });
+      shown.push({ pos: pos, hpx: hpx, it: it, d: d, ih: ih });
     }
     shown.sort(function (a, b) {
       var fa = a.it.far ? 0 : 1, fb = b.it.far ? 0 : 1;
       if (fa !== fb) return fa - fb;
+      /* 가까운 이름표보다 좌판·시설 이름표가 제 자리를 먼저 잡는다 */
+      var ka = (a.it.kind === 'npc') ? 1 : 0, kb = (b.it.kind === 'npc') ? 1 : 0;
+      if (ka !== kb) return ka - kb;
       return a.d - b.d;
     });
+    /* 사람 몸·좌판 자리 — 이름표가 덮지 않게 */
+    var bodies = [];
+    shown.forEach(function (o) {
+      if (o.it.kind === 'npc') {
+        var w = Math.max(13, o.hpx * 0.56);
+        bodies.push({ x: o.pos.x - w / 2, y: o.pos.y - o.hpx, w: w, h: o.hpx, o: o });
+      } else if (o.it.kind === 'fac') {
+        /* 시설은 보이는 것(좌판·문) 둘레를 넉넉히 감싼다 */
+        bodies.push({ x: o.pos.x - o.hpx * 1.05, y: o.pos.y - o.hpx * 1.35, w: o.hpx * 2.1, h: o.hpx * 1.35 + 4, o: o });
+      }
+    });
+    function hit(r, b0, mg) {
+      return r.x < b0.x + b0.w + mg && r.x + r.w + mg > b0.x && r.y < b0.y + b0.h + mg && r.y + r.h + mg > b0.y;
+    }
+    /* v60: 우리 일행 자리도 피한다 — 남의 이름표가 내 머리 위에 얹히지 않게 */
+    try {
+      if (p) {
+        var ppos = toScreen(sc, p.x, p.y), pf = depthF(sc, ppos.y);
+        var ph = pxOf(sc, 1.82) * pf * (sc.heroScale || 1);
+        var pw = Math.max(22, ph * 0.5);
+        bodies.push({ x: ppos.x - pw / 2, y: ppos.y - ph, w: pw, h: ph, o: null });
+        (sc.members || []).forEach(function (m) {
+          var mp = toScreen(sc, m.x, m.y), mf = depthF(sc, mp.y);
+          var mh = pxOf(sc, m.h || 1.7) * mf;
+          var mw = Math.max(20, mh * 0.5);
+          bodies.push({ x: mp.x - mw / 2, y: mp.y - mh, w: mw, h: mh, o: null });
+        });
+      }
+    } catch (eB) { }
     var boxes = [], drawn = 0;
     var cap = (sc.exits && sc.exits.length) ? 7 : 4;
     for (var k = 0; k < shown.length && drawn < cap; k++) {
@@ -2678,28 +2716,42 @@
       var tw = g.measureText(sh.it.label).width;
       var pad = 6;
       var bw = tw + pad * 2, bh = fs + 9;
-      var bx = sh.pos.x - bw / 2, by = sh.pos.y - sh.hpx - bh - 8;
-      if (bx < 3) bx = 3; if (bx + bw > sc.w - 3) bx = sc.w - 3 - bw;
-      if (by < 4) by = 4;
-      /* 오른쪽 위 곁지도·안내판과 겹치면 표지 아래로 내린다 */
-      if (sh.it.far && by < sc.h * 0.42 && bx + bw > sc.w * 0.55) {
-        by = Math.min(Math.max(4, sc.h - bh - 6), sh.pos.y + 10);
+      var bx0 = sh.pos.x - bw / 2, by0 = sh.pos.y - sh.hpx - bh - 8;
+      if (sh.it.far && by0 < sc.h * 0.42 && bx0 + bw > sc.w * 0.55) {
+        by0 = Math.min(Math.max(4, sc.h - bh - 6), sh.pos.y + 10);
       }
-      var hit = false;
-      for (var bI = 0; bI < boxes.length; bI++) {
-        var b0 = boxes[bI];
-        if (bx < b0.x + b0.w + 3 && bx + bw + 3 > b0.x && by < b0.y + b0.h + 3 && by + bh + 3 > b0.y) { hit = true; break; }
+      var half = Math.max(9, sh.hpx * 0.28);
+      var cand = [[0, 0]];
+      if (!sh.it.far) {
+        cand.push([-(bw / 2 + half + 8), bh * 0.5 + 6]);     /* 머리 옆 왼쪽 */
+        cand.push([(bw / 2 + half + 8), bh * 0.5 + 6]);      /* 머리 옆 오른쪽 */
+        cand.push([0, sh.hpx + bh + 20]);                     /* 발밑 */
       }
-      if (hit) continue;
-      boxes.push({ x: bx, y: by, w: bw, h: bh });
+      var best = null;
+      for (var c = 0; c < cand.length; c++) {
+        var bx = bx0 + cand[c][0], by = by0 + cand[c][1];
+        if (bx < 3) bx = 3; if (bx + bw > sc.w - 3) bx = sc.w - 3 - bw;
+        if (by < 4) by = 4; if (by + bh > sc.h - 4) by = sc.h - 4 - bh;
+        var r = { x: bx, y: by, w: bw, h: bh };
+        var bad = 0;
+        for (var bI = 0; bI < boxes.length; bI++) if (hit(r, boxes[bI], 7)) { bad += 1000; break; }
+        if (!bad) for (var oI = 0; oI < bodies.length; oI++) {
+          var bd = bodies[oI]; if (bd.o === sh) continue;
+          if (hit(r, bd, 1)) { bad += 100; break; }
+        }
+        if (!bad) { best = r; break; }
+        if (!best || bad < best.bad) best = { x: bx, y: by, w: bw, h: bh, bad: bad };
+      }
+      if (!best || best.bad) continue;
+      boxes.push(best);
       drawn++;
       g.globalAlpha = alpha;
       g.fillStyle = 'rgba(12,10,7,.60)';
-      roundRect(g, bx, by, bw, bh, 5); g.fill();
+      roundRect(g, best.x, best.y, best.w, best.h, 5); g.fill();
       g.strokeStyle = 'rgba(201,162,39,.34)'; g.lineWidth = 1;
-      roundRect(g, bx, by, bw, bh, 5); g.stroke();
+      roundRect(g, best.x, best.y, best.w, best.h, 5); g.stroke();
       g.fillStyle = sh.it.tone || '#f0e2c4';
-      g.fillText(sh.it.label, bx + bw / 2, by + bh / 2 + 0.5);
+      g.fillText(sh.it.label, best.x + best.w / 2, best.y + best.h / 2 + 0.5);
       g.globalAlpha = 1;
     }
   }

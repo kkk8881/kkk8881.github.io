@@ -157,13 +157,21 @@
         if (j === i || !L[j] || !b.foes[j] || b.foes[j].hp <= 0) continue;
         if (Math.abs(L[j].x - p.x) <= 1 && Math.abs(L[j].y - p.y) <= 1) nb++;
       }
-      var h = els[i].style.getPropertyValue('--h');
-      var m = /\*\s*([0-9.]+)\s*\)/.exec(h);
-      if (!m) continue;
-      var k = parseFloat(m[1]);
-      if (!k || nb === 0) continue;
-      var nk = (k * (nb >= 2 ? .82 : .9)).toFixed(3);
-      els[i].style.setProperty('--h', h.replace(m[1], nk));
+      /* v60: 제 크기(--h)를 읽어 거기서 또 곱하던 때는 자리 배치가 돌 때마다
+         (90·420·900ms, 다시 그릴 때마다) 0.82·0.9가 겹겹이 붙어 오른쪽 적이
+         점처럼 쪼그라들었다. 원래 크기(data-hk)를 기준으로 한 번만 줄인다. */
+      var base = parseFloat(els[i].getAttribute('data-hk'));
+      if (!(base > 0)) {
+        var h0 = els[i].style.getPropertyValue('--h');
+        var m0 = /\*\s*([0-9.]+)\s*\)/.exec(h0);
+        if (!m0) continue;
+        base = parseFloat(m0[1]);
+        try { els[i].setAttribute('data-hk', base.toFixed(3)); } catch (e00) { }
+      }
+      if (!base || nb === 0) continue;
+      var SP = (window.V60D && V60D.SPREAD) || { near: .9, dense: .82 };
+      var nk = (base * (nb >= 2 ? SP.dense : SP.near)).toFixed(3);
+      els[i].style.setProperty('--h', 'calc(var(--hF) * ' + nk + ')');
       n++;
     }
     return n;
