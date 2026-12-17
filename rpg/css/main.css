@@ -4340,3 +4340,6 @@ body.inbattle #toast{top:92px!important;bottom:auto!important}
 .btl2 .btlnames .unm{opacity:0!important;visibility:hidden!important}
 /* ⑬ '다음 수'는 차례 띠의 적 칸과 위 띠가 이미 알린다 — 위 띠에서는 뺀다 */
 .btl2 .btlfield .v59tinfo.v61mini .tline>span:last-child{display:none}
+/* ⑭ 체력 막대가 몸에서 멀리 밀려나 떠 보이던 것 — 제 몸 위에 붙인다
+     (v58의 겹침 비켜 세우기가 좁아진 전장에서 과하게 밀었다) */
+.btl2 .unit .ubars{transform:none!important}
