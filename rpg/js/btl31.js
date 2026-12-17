@@ -15,10 +15,16 @@
   /* v59: 22×14 넓은 전장 — 카메라가 현재 차례를 따라가며 손가락으로 훑는다 */
   var W = 22, H = 14;
   function worldDims(box) {
+    /* v61: 상자의 배치 크기(clientHeight)로 잰다 — rect 는 화면에 그려지는
+       도중의 값이라 패널이 늦게 커질 때 전장 천이 상자보다 커져 아래 두어
+       줄이 잘려 눌리지 않았다 */
     var vw = box.clientWidth || 360, vh = box.clientHeight || 420;
     var big = (vw >= 700 || window.innerWidth >= 1000);
-    var ww = Math.round(vw * (big ? 1.60 : 1.90));
-    var wh = Math.round(vh * 1.55);
+    var ww = Math.round(vw * (big ? 1.34 : 1.56));
+    /* v61: 전장 천을 화면 높이와 꼭 맞춘다 — 예전에는 1.55배라 아래 4~5줄이
+       화면 밖으로 잘려 그 줄은 눌리지도 않았다(주인님 지적: "아래 다섯 칸까지만
+       이동한다"). 이제 열네 줄이 모두 화면 안에 들어와 어디든 짚을 수 있다. */
+    var wh = Math.round(vh * 0.94);
     box.__ww = ww; box.__wh = wh; box.__vw = vw; box.__vh = vh;
     box.style.setProperty('--ww', ww + 'px'); box.style.setProperty('--wh', wh + 'px');
     return { w: ww, h: wh, vw: vw, vh: vh, big: big };
@@ -259,7 +265,8 @@
     var span = fw * (0.405 + 0.072 * t);
     var u = (fx - (W - 1) / 2 - 0.5) / ((W - 1) / 2);
     var x = fw / 2 + u * span;
-    var y = fh * (1 - (0.030 + 0.615 * Math.pow(1 - t, 1.08)));
+    /* v61: 전장이 화면 높이를 거의 다 쓰도록 세로로 펴 준다(0.615 → 0.90) */
+    var y = fh * (1 - (0.030 + 0.900 * Math.pow(1 - t, 1.08)));
     /* 사람마다 조금씩 서 있는 자리를 달리해 겹쳐 보이지 않게 한다 */
     if (st) { x += st.dx * span * 0.06; y += st.dy * (fh * 0.04); }
     /* v60: 원근(먼 곳은 작게)은 아주 미세하게만 — 22×14 전장 어느 칸에 서도
@@ -302,7 +309,8 @@
     var reach = {};
     if (!B.done) {
       if (!B.deployed) {
-        for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < 5; xx++) if (passable(B, xx, yy)) reach[key(xx, yy)] = 1;
+        var DW = (window.V61D && V61D.DEPLOY_W) || 10;
+        for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < DW; xx++) if (passable(B, xx, yy)) reach[key(xx, yy)] = 1;
         reach[key(hero.x, hero.y)] = 1;
       } else if (!(B.tac.mv >= 1) && !busy() && !B.waiting) {
         var r = bfs(B, hero.x, hero.y, heroRange(B));
@@ -718,9 +726,13 @@
       return;
     }
     if (!B.deployed) {
-      if (gx > 4) { toast('처음에는 왼쪽 다섯 줄 안에 선다'); return; }
+      var DW2 = (window.V61D && V61D.DEPLOY_W) || 10;
+      if (gx > DW2 - 1) { toast('처음에는 왼쪽 ' + DW2 + '줄 안에 선다'); return; }
       var p0 = pathOf(bfs(B, hero.x, hero.y, 9), gx, gy);
       if (!p0) return;
+      /* v61: 배치 자리를 잡고 걸어간 뒤에는 곧바로 전투 이동으로 넘어간다
+         (예전에는 공격을 하기 전까지 왼쪽 다섯 열에 갇혀 있었다) */
+      B.deployed = 1;
       doWalk(B, p0, sc, function () { afterMove(B, sc, B.tac.hero); });
       return;
     }
