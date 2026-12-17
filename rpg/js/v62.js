@@ -33,8 +33,14 @@
   var LAY = null, CAM = null, W = 0, H = 0;
   var FX = [];
   var RAF = 0, LAST = 0;
-  var COUNT = { shot: 0, arrow: 0, bolt: 0, hit: 0, shield: 0, crit: 0, shard: 0, slash: 0, deferred: 0 };
+  var COUNT = { shot: 0, arrow: 0, bolt: 0, hit: 0, shield: 0, crit: 0, shard: 0, slash: 0, guard: 0, deferred: 0 };
 
+  /* ?v=63: 연출 조각을 **전장 카메라 층(.btlcam)에 바로** 붙인다.
+     ?v=62는 그 안에 한 겹(.v62fx)을 두고 그 안에 조각을 넣었는데, 이 기기
+     (소프트웨어 렌더)에서는 카메라 층 안의 '한 겹 더 들어간 상자'의 내용이
+     화면에 그려지지 않았다(상자 자체는 눌리고 크기도 맞는데 픽셀이 안 나옴 —
+     같은 자리에 카메라 층에 바로 붙인 사각형은 잘 그려졌다). 그래서 방패
+     호·화살이 실제 전투에서 보이지 않았다. 이제 겹 없이 바로 붙인다. */
   function layer() {
     var b = B(); if (!b || !b.tac || b.done) return null;
     var sc = scr(); if (!sc) return null;
@@ -43,20 +49,14 @@
     var w = parseFloat(cam.style.width) || box.__ww || 0;
     var h = parseFloat(cam.style.height) || box.__wh || 0;
     if (!(w > 60 && h > 60)) return null;
-    if (!LAY || LAY.parentNode !== cam) {
-      var fresh = !LAY || LAY.parentNode !== cam;
-      LAY = mk('div', 'v62fx', 'position:absolute;left:0;top:0;right:0;bottom:0;z-index:54;pointer-events:none');
-      cam.appendChild(LAY);
-      CAM = cam; W = w; H = h;
-      if (fresh) { for (var i = 0; i < FX.length; i++) { try { makeDom(FX[i]); } catch (e) { } } }
+    if (LAY !== cam) {
+      LAY = cam;
+      for (var i = 0; i < FX.length; i++) { try { makeDom(FX[i]); } catch (e) { } }
     }
     CAM = cam; W = w; H = h;
     return { w: w, h: h, cam: cam };
   }
-  function dropLayer() {
-    if (LAY && LAY.parentNode) { try { LAY.parentNode.removeChild(LAY); } catch (e) { } }
-    LAY = null; CAM = null;
-  }
+  function dropLayer() { LAY = null; CAM = null; }
 
   /* ══ 1. 전장 위 자리 — 연출 겹 기준 px ═══════════════════ */
   function unitEl(kind, i) {
@@ -81,6 +81,8 @@
   function heroPt(at) { return ptOf(unitEl('me'), at); }
   function foePt(i, at) { return ptOf(unitEl('foe', i), at); }
   function allyPt(i, at) { return ptOf(unitEl('ally', i), at); }
+  /* ?v=63: 적 방패 연출이 같은 자리 계산을 쓴다 */
+  V62.heroPt = heroPt; V62.foePt = foePt; V62.allyPt = allyPt; V62.unitEl = unitEl; V62.ptOf = ptOf;
 
   function foeByName(t) {
     var b = B(); if (!b || !b.foes || !t) return -1;
@@ -153,7 +155,8 @@
     if (!p) return;
     opt = opt || {};
     COUNT.shield++;
-    push({ k: 'shield', p: p, d: dir || { x: -1, y: 0 }, life: (D().SHIELD || {}).life || .46, deep: opt.text || '' });
+    push({ k: 'shield', p: p, d: dir || { x: -1, y: 0 }, life: (D().SHIELD || {}).life || .46,
+      blue: !!opt.blue, h: opt.h || 0, deep: opt.text || '' });
   };
   /* ④ 방어구가 부러짐 */
   V62.shards = function (p) {
@@ -167,15 +170,20 @@
     COUNT.slash++;
     push({ k: 'slash', p: p, life: (D().HIT || {}).slashLife || .24, crit: !!(opt || {}).crit });
   };
-  /* ⑥ 방패 올림 */
-  V62.guard = function (p) {
+  /* ⑥ 방패 올림 — 올림 빛이 번지고 방패 면이 앞으로 선다 */
+  V62.guard = function (p, opt) {
     if (!p) return;
-    push({ k: 'guard', p: p, life: .5 });
+    opt = opt || {};
+    var g = D().GUARD || {};
+    COUNT.guard++;
+    push({ k: 'guard', p: p, life: g.life || .52, d: opt.dir || { x: 1, y: -.1 } });
   };
 
   /* ══ 3. 조각 만들기 (DOM) ════════════════════════════════ */
   function add(o, el) {
     if (!LAY) return null;
+    el.style.zIndex = '54';            /* 사람(12~52) 위, 전장 띠 아래 */
+    el.style.pointerEvents = 'none';
     LAY.appendChild(el);
     o.els.push(el);
     return el;
@@ -289,15 +297,33 @@
       ring.style.marginLeft = (-rs / 2) + 'px'; ring.style.marginTop = (-rs / 2) + 'px';
       o.el2 = add(o, ring);
     } else if (o.k === 'shield') {
+      /* ?v=63: 방패 면(푸른 반원)을 한 겹 더 두른다 — 얇은 호만으로는
+         '무엇이 막았는지'가 잘 읽히지 않았다. 적 것이면 더 푸르게. */
+      /* ?v=63: 방패 호의 크기를 그 사람 몸 높이에 맞춘다 — 20px 고정은
+         86px 키의 산적 앞에서 작은 딱지처럼 보였다. */
       var R2 = (D().SHIELD || {}).r || 20;
+      if (o.h > 20) R2 = Math.max(16, Math.min(64, Math.round(o.h * 0.44)));
+      var BL = D().BLUE || {};
+      var blue = !!o.blue;
       var glow = mk('div', 'v62sglow', 'position:absolute;left:0;top:0;border-radius:50%;will-change:transform,opacity;' +
         'background:radial-gradient(circle,rgba(232,242,255,.85) 0%,rgba(140,186,255,.4) 45%,rgba(120,170,255,0) 72%)');
       var gs = R2 * 4;
       glow.style.width = gs + 'px'; glow.style.height = gs + 'px';
       glow.style.marginLeft = (-gs / 2) + 'px'; glow.style.marginTop = (-gs / 2) + 'px';
       o.el = add(o, glow);
+      var face = mk('div', 'v62sface', 'position:absolute;left:0;top:0;border-radius:50%;will-change:transform,opacity;' +
+        'clip-path:polygon(0 0,100% 0,100% 50%,0 50%);background:radial-gradient(ellipse at 50% 86%,' +
+        (blue ? 'rgba(236,246,255,.92)' : 'rgba(250,253,255,.9)') + ' 0%,' +
+        (blue ? 'rgba(150,196,255,.52)' : 'rgba(186,216,255,.44)') + ' 52%,' +
+        (blue ? 'rgba(104,150,236,.12)' : 'rgba(140,180,240,.1)') + ' 88%,rgba(120,170,255,0) 100%)');
+      var fs2 = R2 * 1.86;
+      face.style.width = fs2 + 'px'; face.style.height = fs2 + 'px';
+      face.style.marginLeft = (-fs2 / 2) + 'px'; face.style.marginTop = (-fs2 / 2) + 'px';
+      o.el3 = add(o, face);
       var arc = mk('div', 'v62sarc', 'position:absolute;left:0;top:0;border-radius:50%;will-change:transform,opacity;' +
-        'border:3px solid rgba(255,255,255,.92);box-shadow:0 0 8px rgba(160,200,255,.9);clip-path:polygon(0 0,100% 0,100% 50%,0 50%)');
+        'border:' + Math.max(3, R2 * 0.16).toFixed(1) + 'px solid ' + (blue ? (BL.arc || 'rgba(198,226,255,.95)') : 'rgba(255,255,255,.92)') +
+        ';box-shadow:0 0 12px ' + (blue ? (BL.glow || 'rgba(150,196,255,.92)') : 'rgba(160,200,255,.9)') +
+        ';clip-path:polygon(0 0,100% 0,100% 50%,0 50%)');
       var as = R2 * 2;
       arc.style.width = as + 'px'; arc.style.height = as + 'px';
       arc.style.marginLeft = (-as / 2) + 'px'; arc.style.marginTop = (-as / 2) + 'px';
@@ -313,11 +339,28 @@
         add(o, sp2);
       }
     } else if (o.k === 'guard') {
+      /* ?v=63: 방패를 얼굴 앞으로 올리는 빛 — 고리 하나였던 것을
+         고리 + 번지는 빛 + 앞으로 서는 방패 면으로 늘렸다. */
+      var GR = D().GUARD || {};
+      var gr = GR.r || 26;
       var gd = mk('div', 'v62guard', 'position:absolute;left:0;top:0;border-radius:50%;will-change:transform,opacity;' +
-        'border:2px solid rgba(180,214,255,.7);box-shadow:inset 0 0 10px rgba(160,200,255,.5)');
-      gd.style.width = '34px'; gd.style.height = '34px';
-      gd.style.marginLeft = '-17px'; gd.style.marginTop = '-17px';
+        'border:2px solid rgba(180,214,255,.72);box-shadow:inset 0 0 10px rgba(160,200,255,.45)');
+      gd.style.width = (gr * 2) + 'px'; gd.style.height = (gr * 2) + 'px';
+      gd.style.marginLeft = (-gr) + 'px'; gd.style.marginTop = (-gr) + 'px';
       o.el = add(o, gd);
+      var gglow = mk('div', 'v62gglow', 'position:absolute;left:0;top:0;border-radius:50%;will-change:transform,opacity;' +
+        'background:radial-gradient(circle,rgba(214,236,255,.62) 0%,rgba(140,190,255,.26) 46%,rgba(120,170,255,0) 74%)');
+      var gg2 = gr * 3.2;
+      gglow.style.width = gg2 + 'px'; gglow.style.height = gg2 + 'px';
+      gglow.style.marginLeft = (-gg2 / 2) + 'px'; gglow.style.marginTop = (-gg2 / 2) + 'px';
+      o.el2 = add(o, gglow);
+      var gface = mk('div', 'v62gface', 'position:absolute;left:0;top:0;border-radius:50%;will-change:transform,opacity;' +
+        'clip-path:polygon(0 0,100% 0,100% 50%,0 50%);border:2.6px solid rgba(206,232,255,.85);' +
+        'box-shadow:0 0 8px rgba(150,196,255,.75)');
+      var gf2 = gr * 1.9;
+      gface.style.width = gf2 + 'px'; gface.style.height = gf2 + 'px';
+      gface.style.marginLeft = (-gf2 / 2) + 'px'; gface.style.marginTop = (-gf2 / 2) + 'px';
+      o.el3 = add(o, gface);
     } else if (o.k === 'shards') {
       var n3 = (D().SHARD || {}).n || 8;
       for (var k3 = 0; k3 < n3; k3++) {
@@ -373,6 +416,7 @@
       var o = FX[i];
       var u = (t - o.t0) / 1000 / o.life;
       if (u >= 1) {
+        DBG.lastU = u; DBG.lastLife = o.life; DBG.lastT0 = o.t0;
         if (o.onEnd) { try { o.onEnd(); } catch (e) { } }
         done(o);
         continue;
@@ -383,7 +427,10 @@
     FX = keep;
     if (FX.length) RAF = requestAnimationFrame(step);
   }
+  var DBG = { done: 0, kill: 0, lastU: 0, lastLife: 0, lastT0: 0 };
+  V62.dbg = function () { return { done: DBG.done, kill: DBG.kill, lastU: Math.round(DBG.lastU * 100) / 100, lastLife: DBG.lastLife, lastT0: Math.round(DBG.lastT0) }; };
   function done(o) {
+    DBG.done++;
     for (var i = 0; i < (o.els || []).length; i++) {
       var e = o.els[i];
       if (e && e.parentNode) e.parentNode.removeChild(e);
@@ -391,6 +438,7 @@
     o.els = [];
   }
   function killAll() {
+    DBG.kill++;
     for (var i = 0; i < FX.length; i++) done(FX[i]);
     FX = [];
     dropLayer();
@@ -435,8 +483,15 @@
     if (o.k === 'shield') {
       var p3 = o.p, al = Math.sin(Math.PI * Math.min(1, u * 1.5)) * .95;
       var dirAng = Math.atan2(o.d.y, o.d.x) * 180 / Math.PI;
+      var dl = Math.hypot(o.d.x, o.d.y) || 1;
+      /* ?v=63: 방패 면을 맞는 쪽으로 조금 내민다 — 몸통 위에 반원이 얹힌
+         '비누방울'이 아니라, 방패를 앞세워 받아 내는 모습으로. */
+      var fr = (D().SHIELD || {}).r || 20;
+      var out2 = (o.h > 20 ? Math.max(16, Math.min(64, o.h * 0.44)) : fr) * 0.42;
+      var fx2 = p3.x + (o.d.x / dl) * out2, fy2 = p3.y + (o.d.y / dl) * out2;
       if (o.el) setT(o.el, p3.x, p3.y, 0, .8 + u * .5, al);
-      if (o.el2) setT(o.el2, p3.x, p3.y, dirAng + 90, 1, al);
+      if (o.el3) setT(o.el3, fx2, fy2, dirAng + 90, .82 + u * .34, al * .92);
+      if (o.el2) setT(o.el2, fx2, fy2, dirAng + 90, 1, al);
       for (var j = 0; j < o.els.length; j++) {
         var s3 = o.els[j];
         if (!s3._a && s3._a !== 0) continue;
@@ -447,7 +502,13 @@
       return;
     }
     if (o.k === 'guard') {
-      setT(o.el, o.p.x, o.p.y, 0, .6 + u * .9, Math.max(0, Math.sin(Math.PI * Math.min(1, u * 1.4)) * .8));
+      var ga = Math.sin(Math.PI * Math.min(1, u * 1.25));
+      var gdir = o.d || { x: 1, y: -.1 };
+      var gang = Math.atan2(gdir.y, gdir.x) * 180 / Math.PI + 90;
+      setT(o.el, o.p.x, o.p.y, 0, .55 + u * .8, Math.max(0, ga * .82));
+      if (o.el2) setT(o.el2, o.p.x, o.p.y, 0, .7 + u * .7, Math.max(0, ga * .7));
+      if (o.el3) setT(o.el3, o.p.x + (gdir.x / (Math.hypot(gdir.x, gdir.y) || 1)) * 10,
+        o.p.y + (gdir.y / (Math.hypot(gdir.x, gdir.y) || 1)) * 10, gang, .7 + u * .45, Math.max(0, ga * .9));
       return;
     }
     if (o.k === 'shards') {
@@ -469,6 +530,9 @@
   function plan(t, cls) {
     var b = B();
     if (!b || !b.tac || b.done) return null;
+    /* ?v=63: 적 방패 연출을 v63이 직접 붙이는 기록은 읽지 않는다
+       (적이 막았는데 내 앞에 방패 호가 뜨던 것) */
+    if (window.V63 && V63.lock) return null;
     var DD = D(), m, i;
     /* ① 적의 원거리 일격 */
     m = /^(.+?)의 (.+?)! ([\d,]+) 피해를 입었다/.exec(t);
@@ -691,7 +755,9 @@
       els: (LAY ? LAY.children.length : 0)
     };
   };
-  V62.reset = function () { killAll(); COUNT = { shot: 0, arrow: 0, bolt: 0, hit: 0, shield: 0, crit: 0, shard: 0, slash: 0, deferred: 0 }; };
+  V62.reset = function () { killAll(); COUNT = { shot: 0, arrow: 0, bolt: 0, hit: 0, shield: 0, crit: 0, shard: 0, slash: 0, guard: 0, deferred: 0 }; };
+  /* 이름으로 적·동료 찾기 (v63이 같이 쓴다) */
+  V62.foeByName = foeByName; V62.allyByName = allyByName;
   V62.demo = function (kind) {
     var b = B(); if (!b || !b.tac) return 0;
     var from = heroPt(), to = foePt(0);
