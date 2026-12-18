@@ -84,6 +84,9 @@
     { id: 'timid', name: '겁 많은', mult: { hp: .8, agi: 1.2 }, desc: '도망칠 곳을 본다' },
     { id: 'mother', name: '새끼를 거느린', alt: { '인간': '패거리를 거느린', '언데드': '시체를 거느린' }, mult: { hp: 1.2, atk: 1.1 }, desc: '새끼를 지킨다' }
   ];
+  /* v70: 전장 정보 띠에서 '겁 많은 꿩'처럼 개체차 이름을 보여 주려고 내보낸다 */
+  window.VARIANT_NAME = {};
+  VAR.forEach(function (v) { window.VARIANT_NAME[v.id] = v.name; });
   window.applyMonsterVariant = function (foe) {
     if (!foe || foe.variant) return foe;
     if (window.applyMonsterVariant.done && foe.variant) return foe;

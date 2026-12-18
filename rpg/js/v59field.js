@@ -117,6 +117,7 @@
       var fo = b.tac.foes[i];
       var bits = [];
       bits.push('<b class="nm">' + esc(f.shortName || f.name) + '</b><em>' + f.lv + '단계</em>');
+      if (f.variant && window.VARIANT_NAME && VARIANT_NAME[f.variant]) bits.push('<span class="st">' + esc(VARIANT_NAME[f.variant]) + '</span>');
       bits.push('<span>체력 <b>' + Math.max(0, Math.round(f.hp)) + '</b>/' + Math.round(f.maxHp) + '</span>');
       bits.push('<span>방어구 <b>' + Math.max(0, Math.round(f.armor || 0)) + '</b></span>');
       if (f.shieldMax > 0) bits.push('<span>방패 <b>' + Math.max(0, Math.round(f.shieldHp || 0)) + '</b></span>');
