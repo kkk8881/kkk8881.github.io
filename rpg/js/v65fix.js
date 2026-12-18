@@ -272,10 +272,11 @@
   /* id → 그림 (갈래 기본값보다 먼저 본다) */
   var ICON_MAP = {
     potion: 'potion', potion2: 'potion', potion3: 'potion', elixir: 'potion', mana: 'potion', mana2: 'potion', antidote: 'potion',
-    bread: 'food', bread2: 'cook', meat: 'food', fish: 'food', apple: 'food', berry: 'food', mushroom: 'food', egg: 'food',
+    bread: 'food', bread2: 'food', meat: 'food', fish: 'food', apple: 'food', berry: 'food', mushroom: 'food', egg: 'food',
     milk: 'food', honey: 'food', grain: 'food', acorn: 'food', root: 'food', crab: 'food', seaweed: 'food', salt: 'food',
-    cookedmeat: 'cook', driedmeat: 'cook', stew: 'cook', honeytea: 'cook', fishsoup: 'cook', herbpie: 'cook', roastfeast: 'cook',
-    berryjam: 'cook', herbbread: 'cook', d41_4: 'cook',
+    /* ?v=69: 부엌 목록이 모두 솥 하나로 보이지 않게 음식 꼴을 나눈다 */
+    cookedmeat: 'roast', driedmeat: 'roast', roastfeast: 'roast', stew: 'cook', honeytea: 'drink', fishsoup: 'fishdish',
+    herbpie: 'food', berryjam: 'food', herbbread: 'food', d41_4: 'cook',
     herb: 'herb', leather: 'leather', feather: 'feather', pheaf: 'pheaf',
     c1: 'charm', c2: 'ring', c3: 'charm', c4: 'charm', c5: 'charm', c6: 'charm', c7: 'charm', c8: 'charm', c9: 'charm',
     c10: 'charm', c11: 'charm', c12: 'charm', c13: 'charm', c14: 'charm', c15: 'charm', c16: 'charm', c17: 'charm',
