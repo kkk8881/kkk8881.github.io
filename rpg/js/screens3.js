@@ -90,7 +90,7 @@
 
   /* 전직 20차 */
   function renderAdvance(sc) {
-    if (!G.job) G.job = { main: 'swordsman', side: '', xp: {} };
+    if (!G.job) G.job = { main: 'wanderer', side: '', xp: {} };
     var job = G.job.main, t = advTierOf(job);
     var open = UI.advOpen === undefined ? t : UI.advOpen;
     var rows = '';

@@ -7,6 +7,11 @@
    소리 장치로 그 자리에서 만들어 함께 들려준다. */
 (function () {
   'use strict';
+  var V30 = window.V30 = window.V30 || {};
+  V30.VER = 30;
+  /* v68: 이 옛 목소리 체계는 vox33.js 가 뒤에 실려 window.ttsSay/ttsLines 를
+     넘겨받는다. 여기서는 표식만 남긴다 (rpg-check68 이 확인한다). */
+  V30.ownsTTS = 0;
 
   var V = (typeof window !== 'undefined' && window.speechSynthesis) ? window.speechSynthesis : null;
   var voice = null, voiceSex = '', lastKey = '', lastAt = 0, lastText = '';

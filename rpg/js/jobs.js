@@ -43,7 +43,7 @@ var ROLES = {
   cook: { n: '요리 보조', desc: '요리 품질이 오른다.', cook: 2 }
 };
 
-function jobXp(id) { if (!G.job) G.job = { main: 'swordsman', side: '', xp: {} }; G.job.xp[id] = G.job.xp[id] || 0; return G.job.xp[id]; }
+function jobXp(id) { if (!G.job) G.job = { main: (window.UI && UI.crJob) || 'wanderer', side: '', xp: {} }; G.job.xp[id] = G.job.xp[id] || 0; return G.job.xp[id]; }
 function jobRank(id) { var x = jobXp(id), r = '견습'; JOB_RANKS.forEach(function (k) { if (x >= k[1]) r = k[0]; }); return r; }
 function jobRankIdx(id) { var x = jobXp(id), i = 0; JOB_RANKS.forEach(function (k, n) { if (x >= k[1]) i = n; }); return i; }
 function jobHas(passive) {
@@ -73,7 +73,7 @@ eff = function () {
 };
 ACT.changeJob = function (id, slot) {
   if (!JOBS[id]) return;
-  if (!G.job) G.job = { main: 'swordsman', side: '', xp: {} };
+  if (!G.job) G.job = { main: (window.UI && UI.crJob) || 'wanderer', side: '', xp: {} };
   if (slot === 'side') { if (G.job.main === id) { toast('주 직업과 같다'); return; } G.job.side = id; }
   else { if (G.job.side === id) G.job.side = ''; G.job.main = id; }
   jobXp(id);

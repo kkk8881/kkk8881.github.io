@@ -19,7 +19,7 @@
   /* ── 직업 상태 ─────────────────────────────── */
   function st() {
     if (!window.G) return { main: 'swordsman', side: '', sides: [], xp: {} };
-    if (!G.job) G.job = { main: 'swordsman', side: '', sides: [], xp: {} };
+    if (!G.job) G.job = { main: (window.UI && UI.crJob) || 'wanderer', side: '', sides: [], xp: {} };
     var j = G.job;
     if (!j.xp) j.xp = {};
     if (!Array.isArray(j.sides)) j.sides = [];

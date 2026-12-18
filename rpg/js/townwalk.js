@@ -139,12 +139,19 @@
     var w = L.weapon || '#cfd6dc';
     var s = '<g id="tmMeG" class="twsprite" data-dir="' + (G.tw && G.tw.dir || 's') + '" transform="translate(' + r1(x) + ',' + r1(y) + ')">';
     s += '<ellipse class="twsh" cx="0" cy="1.6" rx="7.6" ry="2.8" fill="rgba(0,0,0,.46)"/>';
+    /* v68: 주인공 표시 — 머리 위 금빛 표와 발밑 고리. 사람 무리 속에서도
+       내가 어디에 있는지 한눈에 보이게 한다. */
+    s += '<g class="tmme-mark">' +
+      '<circle class="tmme-ring" cx="0" cy="1.2" r="9.4" fill="none" stroke="#ffd98a" stroke-width="1" opacity=".55"/>' +
+      '<path class="tmme-arrow" d="M0,-28.4 L-3.4,-22.6 L3.4,-22.6 Z" fill="#ffd98a" stroke="rgba(70,44,12,.55)" stroke-width=".6"/>' +
+      '<circle cx="0" cy="-24.6" r="1" fill="#fff6d8"/>' +
+      '</g>';
     // 남쪽(아래를 봄)
     s += '<g class="twdir twd-s">';
-    s += '<rect class="twleg" x="-3.6" y="-7.6" width="2.9" height="8" rx="1.2" fill="#3c3026"/>';
-    s += '<rect class="twleg" x="0.7" y="-7.6" width="2.9" height="8" rx="1.2" fill="#33281f"/>';
-    s += '<rect x="-4.6" y="-15.4" width="3" height="8.4" rx="1.4" fill="' + dark + '"/>';
-    s += '<rect x="1.6" y="-15.4" width="3" height="8.4" rx="1.4" fill="' + dark + '"/>';
+    s += '<rect class="twleg twla" x="-3.6" y="-7.6" width="2.9" height="8" rx="1.2" fill="#3c3026"/>';
+    s += '<rect class="twleg twlb" x="0.7" y="-7.6" width="2.9" height="8" rx="1.2" fill="#33281f"/>';
+    s += '<rect class="twarm twa-a" x="-4.6" y="-15.4" width="3" height="8.4" rx="1.4" fill="' + dark + '"/>';
+    s += '<rect class="twarm twa-b" x="1.6" y="-15.4" width="3" height="8.4" rx="1.4" fill="' + dark + '"/>';
     s += '<rect x="-4.4" y="-16.4" width="8.8" height="10.6" rx="2.8" fill="' + body + '"/>';
     s += '<rect x="-4.8" y="-14.6" width="9.6" height="2.2" rx="1" fill="' + dark + '"/>';
     s += '<circle cx="0" cy="-18.6" r="3.5" fill="' + skin + '"/>';
@@ -154,16 +161,19 @@
     s += '</g>';
     // 북쪽(등)
     s += '<g class="twdir twd-n">';
-    s += '<rect class="twleg" x="-3.6" y="-7.6" width="2.9" height="8" rx="1.2" fill="#3c3026"/>';
-    s += '<rect class="twleg" x="0.7" y="-7.6" width="2.9" height="8" rx="1.2" fill="#33281f"/>';
+    s += '<rect class="twleg twla" x="-3.6" y="-7.6" width="2.9" height="8" rx="1.2" fill="#3c3026"/>';
+    s += '<rect class="twleg twlb" x="0.7" y="-7.6" width="2.9" height="8" rx="1.2" fill="#33281f"/>';
+    s += '<rect class="twarm twa-b" x="-4.6" y="-15.4" width="3" height="8.4" rx="1.4" fill="' + dark + '"/>';
+    s += '<rect class="twarm twa-a" x="1.6" y="-15.4" width="3" height="8.4" rx="1.4" fill="' + dark + '"/>';
     s += '<rect x="-4.4" y="-16.4" width="8.8" height="10.6" rx="2.8" fill="' + dark + '"/>';
     s += '<circle cx="0" cy="-18.6" r="3.5" fill="' + hair + '"/>';
     s += '<line x1="4.6" y1="-9" x2="5.4" y2="-19" stroke="' + w + '" stroke-width="1.5" stroke-linecap="round"/>';
     s += '</g>';
     // 동쪽
     s += '<g class="twdir twd-e">';
-    s += '<rect class="twleg" x="-2.4" y="-7.6" width="2.9" height="8" rx="1.2" fill="#3c3026"/>';
-    s += '<rect class="twleg" x="0.4" y="-7.6" width="2.9" height="8" rx="1.2" fill="#33281f"/>';
+    s += '<rect class="twleg twla" x="-2.4" y="-7.6" width="2.9" height="8" rx="1.2" fill="#3c3026"/>';
+    s += '<rect class="twleg twlb" x="0.4" y="-7.6" width="2.9" height="8" rx="1.2" fill="#33281f"/>';
+    s += '<rect class="twarm twa-a" x="-3.9" y="-15.2" width="2.7" height="8" rx="1.3" fill="' + dark + '"/>';
     s += '<rect x="-3.6" y="-16.4" width="7.4" height="10.6" rx="2.6" fill="' + body + '"/>';
     s += '<circle cx="1.2" cy="-18.6" r="3.4" fill="' + skin + '"/>';
     s += '<path d="M-2.2,-19.6 q3,-3.4 6,0 q-1,-3.4 -3,-3.4 q-2,0 -3,3.4 z" fill="' + hair + '"/>';
@@ -172,8 +182,9 @@
     s += '</g>';
     // 서쪽
     s += '<g class="twdir twd-w">';
-    s += '<rect class="twleg" x="-2.4" y="-7.6" width="2.9" height="8" rx="1.2" fill="#3c3026"/>';
-    s += '<rect class="twleg" x="0.4" y="-7.6" width="2.9" height="8" rx="1.2" fill="#33281f"/>';
+    s += '<rect class="twleg twla" x="-2.4" y="-7.6" width="2.9" height="8" rx="1.2" fill="#3c3026"/>';
+    s += '<rect class="twleg twlb" x="0.4" y="-7.6" width="2.9" height="8" rx="1.2" fill="#33281f"/>';
+    s += '<rect class="twarm twa-b" x="1.0" y="-15.2" width="2.7" height="8" rx="1.3" fill="' + dark + '"/>';
     s += '<rect x="-3.8" y="-16.4" width="7.4" height="10.6" rx="2.6" fill="' + body + '"/>';
     s += '<circle cx="-1.2" cy="-18.6" r="3.4" fill="' + skin + '"/>';
     s += '<path d="M-3.8,-19.6 q3,-3.4 6,0 q-1,-3.4 -3,-3.4 q-2,0 -3,3.4 z" fill="' + hair + '"/>';
@@ -184,6 +195,9 @@
     return s;
   }
   window.tmWalkFigure = walkFigure;
+  /* v68: 옛 그림 지도(townmap)가 이 걷는 모습을 그대로 쓴다.
+     뒤에 오는 mapfolk 의 붓그림 걷기와 구분해 검사할 수 있도록 이름을 남긴다. */
+  window.tmWalkFigureSVG = walkFigure;
 
   /* ── 상태 ─────────────────────────────────── */
   function st() {
@@ -336,6 +350,12 @@
     var walking = P || UI.twWalk;
     if (walking) { if (!g.classList.contains('walking')) g.classList.add('walking'); }
     else if (g.classList.contains('walking')) g.classList.remove('walking');
+    /* v68: 걸음 주기를 실제 걷는 속도(초당 좌표)에 맞춘다 — 빠르면 발이 잦아진다 */
+    try {
+      var spd = (window.RUN && RUN.on) ? SPD * 1.7 : SPD;
+      var dur = Math.max(.24, Math.min(.5, (CS * 2.35) / spd));
+      g.style.setProperty('--twstep', dur.toFixed(2) + 's');
+    } catch (e) { }
   }
   window.twSync = twSync;
 

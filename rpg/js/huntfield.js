@@ -66,8 +66,18 @@
     return '밤';
   }
   function posKey() { return 'hf|' + G.place; }
-  function savedPos() { UI.hfPos = UI.hfPos || {}; return UI.hfPos[posKey()]; }
-  function storePos(x, y) { UI.hfPos = UI.hfPos || {}; UI.hfPos[posKey()] = { x: x, y: y }; }
+  /* v68: 들판 위치를 기록(G)에도 적어 새로고침·전투 복귀에도 남긴다 */
+  function savedPos() {
+    UI.hfPos = UI.hfPos || {};
+    var k = posKey();
+    return UI.hfPos[k] || ((G.hfPos && G.hfPos[k]) || null);
+  }
+  function storePos(x, y) {
+    UI.hfPos = UI.hfPos || {};
+    var k = posKey();
+    UI.hfPos[k] = { x: x, y: y };
+    try { G.hfPos = G.hfPos || {}; G.hfPos[k] = { x: x, y: y }; } catch (e) { }
+  }
   window.hfMeanOf = function () { return UI.hfMean || 'walk'; };
 
   /* ── 장면 만들기 ─────────────────────────────── */

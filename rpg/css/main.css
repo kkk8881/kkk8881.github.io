@@ -4520,3 +4520,73 @@ details.v65howto .v65howtoin{font-size:12.5px;line-height:1.65;color:#c9b49a;bac
 /* 맞은 쪽 움찔 타이밍 — v65 CSS 의 animation-delay 가 --v65del + --v65hitDelay 를
    합쳐 쓰도록 v65.css 에서 고쳤다. 여기서는 다시 그릴 때 기본값만 잡아 둔다. */
 .btl2.tac .unit.v65flinch{--v65hitDelay:0ms}
+
+/* ── v68: 걸음 위상 · 주인공 표시 · 음성 선택 칸 ─────────────────── */
+
+/* 두 다리가 엇갈린다: .twla 는 0에서, .twlb 는 반 박자 늦게 오른다.
+   걸음 주기는 twSync 가 실제 걷는 속도에 맞춰 --twstep 으로 넣는다. */
+.twsprite { transition: transform .07s linear; }
+.twsprite.walking .twleg {
+  animation-name: twstep;
+  animation-duration: var(--twstep, .34s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+.twsprite.walking .twla { animation-delay: 0s; }
+.twsprite.walking .twlb { animation-delay: calc(var(--twstep, .34s) * -.5); }
+.twsprite.walking .twarm {
+  animation: v68arm var(--twstep, .34s) infinite ease-in-out;
+  transform-box: fill-box;
+  transform-origin: 50% 6%;
+}
+.twsprite.walking .twa-a { animation-delay: calc(var(--twstep, .34s) * -.75); }
+.twsprite.walking .twa-b { animation-delay: calc(var(--twstep, .34s) * -.25); }
+@keyframes v68arm {
+  0%, 100% { transform: rotate(4deg); }
+  50% { transform: rotate(-5deg); }
+}
+
+/* 주인공 표시 — 머리 위 금빛 화살과 발밑 고리 */
+.tmme-mark { pointer-events: none; }
+.tmme-mark .tmme-arrow { animation: v68mark 1.7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.tmme-mark .tmme-ring { animation: v68ring 1.7s ease-in-out infinite; }
+.twsprite.walking .tmme-arrow { animation-duration: .9s; }
+@keyframes v68mark {
+  0%, 100% { transform: translateY(0); opacity: .95; }
+  50% { transform: translateY(-1.6px); opacity: 1; }
+}
+@keyframes v68ring {
+  0%, 100% { opacity: .5; transform: scale(1); }
+  50% { opacity: .22; transform: scale(1.12); }
+}
+
+/* 입체 마을·들판 위의 주인공 표시 (캔버스 좌표를 따라간다) */
+.v68memark {
+  position: absolute; left: 0; top: 0; width: 44px; height: var(--mh, 70px);
+  margin-left: -22px; margin-top: calc(var(--mh, 70px) * -1);
+  pointer-events: none; z-index: 6;
+}
+.v68memark .v68arrow {
+  position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+  color: #ffd98a; font-size: 15px; line-height: 1;
+  text-shadow: 0 0 6px rgba(255,190,90,.65), 0 1px 0 rgba(70,44,12,.6);
+  transition: transform .12s linear;
+}
+.v68memark .v68ring {
+  position: absolute; left: 50%; bottom: 0; width: 26px; height: 9px;
+  margin-left: -13px; border: 1.5px solid rgba(255,214,138,.85); border-radius: 50%;
+  box-shadow: 0 0 8px rgba(255,190,90,.35);
+  animation: v68cring 1.8s ease-in-out infinite;
+}
+.v68memark.walking .v68ring { animation-duration: .95s; }
+@keyframes v68cring {
+  0%, 100% { opacity: .75; transform: scale(1); }
+  50% { opacity: .34; transform: scale(1.16); }
+}
+
+/* 음성 진단·선택 */
+.v68voicepad .v68sel {
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #5c4433;
+  background: #120e0b; color: #f7eddf; font-size: 15px;
+}
+.v68voicepad b { color: var(--gold3, #e8cf8a); }

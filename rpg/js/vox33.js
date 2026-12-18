@@ -14,6 +14,10 @@
 (function () {
   'use strict';
   var V33 = window.V33 = window.V33 || {};
+  V33.VER = 33;
+  /* v68: 이 파일이 마지막으로 window.ttsSay/ttsLines 를 쥐고 있음을 밝힌다.
+     번들 순서(voice.js → vox33.js)는 build_web.py ORDER 가 지킨다. */
+  V33.ownsTTS = 1;
   var SYN = (typeof window !== 'undefined' && window.speechSynthesis) ? window.speechSynthesis : null;
 
   /* ══ 0. 소리 장치 ══════════════════════════════════════ */
@@ -312,12 +316,12 @@
   });
   /* 오크 */
   prof('orc-m', {
-    name: '오크 · 남', sex: 'm', race: '오크', pitch: .34, rate: .78, gain: 1.25,
+    name: '오크 · 남', sex: 'm', race: '오크', pitch: .34, rate: .74, gain: 1.3,
     seg: function (n) { return n ? [.96, .9, .86] : []; },
     hint: '깊게 깔리고 갈수록 낮아진다. 으르렁과 굵은 숨.'
   });
   prof('orc-f', {
-    name: '오크 · 여', sex: 'f', race: '오크', pitch: .56, rate: .88, gain: 1.15,
+    name: '오크 · 여', sex: 'f', race: '오크', pitch: .56, rate: .84, gain: 1.2,
     seg: function (n) { return n ? [1.0, .93, .88] : []; },
     hint: '낮은 여자 목소리. 부드러운 으르렁이 섞인다.'
   });
@@ -436,7 +440,9 @@
   ];
   var OLD_W = /(노인|노파|장로|원로|늙은|할아버지|할머니|대주술사|사서|학자|어른)/;
   var CHILD_W = /(아이|소년|소녀|꼬마|어린|아기)/;
-  var FEM_W = /(여|어머니|아내|딸|누이|여동생|왕비|공주|여왕|아가씨|처녀|과부|시녀|무당|무희|여사제|마녀|수녀|아낙|여관 주인)/;
+  /* v68: '여' 한 글자만 보고 여성으로 넘기면 '여행자'·'여관'·'여울' 같은
+     남성·중성 호칭까지 여성 목소리가 된다. 낱말 단위로만 본다. */
+  var FEM_W = /(여자|여인|여성|어머니|아내|딸|누이|여동생|언니|누나|누님|이모|고모|며느리|왕비|공주|여왕|아가씨|처녀|과부|시녀|무당|무희|여사제|마녀|수녀|할머니|노파|소녀|아가씨|색시|여관 주인)/;
 
   function placeRaceOf(place) {
     var p = String(place || (window.G && G.place) || '');
@@ -482,7 +488,8 @@
       if (pr) hit = pr;
     }
     if (!hit) {
-      if (OLD_W.test(name)) hit = 'human-old';
+      /* v68: 늙은 여자(할머니·노파)는 늙은 남자 목소리가 아니라 노파 목소리로 */
+      if (OLD_W.test(name)) hit = FEM_W.test(name) ? 'human-oldf' : 'human-old';
       else if (CHILD_W.test(name)) hit = 'human-child';
       else if (FEM_W.test(name)) hit = 'human-f';
       else hit = 'human-m';
@@ -586,13 +593,42 @@
   }
   var FMARK = /(여성|여자|female|woman|girl|yuna|sora|heami|sunhi|jihye|nari|arin|yesol|jiwoo)/i;
   var MMARK = /(남성|남자|male|man|boy|injun|gwangsu|cheol|minho|junho)/i;
+  /* v68: 기기의 음성 이름으로 성별을 짐작하기 전에, 설정 화면에서 주인이
+     직접 고른 음성이 있으면 그것을 먼저 쓴다 (이름 짐작의 오탐을 넘긴다). */
+  var PICK = { m: '', f: '' };
+  try {
+    var _pv = JSON.parse(window.localStorage.getItem('rpg3:voice') || '{}');
+    if (_pv && typeof _pv === 'object') { PICK.m = String(_pv.m || ''); PICK.f = String(_pv.f || ''); }
+  } catch (e) { }
+  function savePick() {
+    try { window.localStorage.setItem('rpg3:voice', JSON.stringify({ m: PICK.m, f: PICK.f })); } catch (e) { }
+  }
+  V33.picks = function () { return { m: PICK.m, f: PICK.f }; };
+  V33.pickVoice = function (sex, name) {
+    sex = sex === 'f' ? 'f' : 'm';
+    PICK[sex] = String(name || '');
+    savePick();
+    return V33.picks();
+  };
+  function findBySex(ko, sex) {
+    var want = PICK[sex];
+    if (want) for (var i = 0; i < ko.length; i++) if ((ko[i].name || '') === want) return ko[i];
+    return null;
+  }
   function voiceFor(sex) {
     var ko = voicesKo(); if (!ko.length) return null;
+    var chosen = findBySex(ko, sex === 'f' ? 'f' : 'm');
+    if (chosen) return chosen;
     if (sex === 'f') { var f = ko.filter(function (x) { return FMARK.test(x.name || ''); }); if (f.length) return f[0]; }
     if (sex === 'm') { var m = ko.filter(function (x) { return MMARK.test(x.name || '') && !FMARK.test(x.name || ''); }); if (m.length) return m[0]; }
     var plain = ko.filter(function (x) { return !FMARK.test(x.name || '') && !MMARK.test(x.name || ''); });
     return plain[0] || ko[0];
   }
+  V33.voiceFor = voiceFor;
+  V33.voiceOf = function (sex) {
+    var v = voiceFor(sex === 'f' ? 'f' : 'm');
+    return v ? (v.name || '') : '';
+  };
   V33.voiceList = function () {
     return voicesKo().map(function (v) { return { name: v.name, lang: v.lang }; });
   };
@@ -688,6 +724,8 @@
     return true;
   }
 
+  V33.say = function (text, opt) { return speakAll([{ who: (opt && opt.who) || '', text: text, place: opt && opt.place }], opt); };
+  V33.lines = function (items, opt) { return speakAll(items, opt); };
   window.ttsLines = function (items, opt) { return speakAll(items, opt); };
   window.ttsSay = function (text, opt) {
     if (!SYN) return false;
