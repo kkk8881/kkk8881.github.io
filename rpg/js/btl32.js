@@ -163,8 +163,12 @@
     var was = f.morale;
     f.morale = clamp(f.morale + d, 0, 100);
     if (f.morale <= 0 && !f.panic) {
-      f.panic = 1;
-      pushLog('『' + f.name + '』' + jp(f.name, '이') + ' 겨눈 칼을 내리고 몸을 돌린다 · 사기가 무너졌다!', 'foe');
+      /* v70: 사냥감(사냥 모드)은 등을 보이지 않는다 — 첫 사냥이 빈손으로 끝나지 않게 */
+      if (window.UI && UI.battle && UI.battle.mode === 'hunt') { f.morale = 4; }
+      else {
+        f.panic = 1;
+        pushLog('『' + f.name + '』' + jp(f.name, '이') + ' 겨눈 칼을 내리고 몸을 돌린다 · 사기가 무너졌다!', 'foe');
+      }
     } else if (was > 22 && f.morale <= 22 && !f.panic && d < 0) {
       pushLog(panicLine(f) + ' · 사기가 흔들린다', 'sys');
     }
@@ -253,7 +257,9 @@
       var fi = (b.target || 0), fo = b.tac.foes[fi], f = (b.foes || [])[fi];
       if (!fo || !f || f.hp <= 0) return _atk.apply(this, arguments);
       var d = Math.abs(fo.x - b.tac.hero.x) + Math.abs(fo.y - b.tac.hero.y);
-      if (d <= 1) return _atk.apply(this, arguments);          /* 붙어 있으면 칼로 */
+      /* v70: 대각선 1칸도 붙은 것으로 본다 (칼로 칠 자리) */
+      var touchD = Math.max(Math.abs(fo.x - b.tac.hero.x), Math.abs(fo.y - b.tac.hero.y));
+      if (d <= 1 || touchD <= 1) return _atk.apply(this, arguments);          /* 붙어 있으면 칼로 */
       if (d > R) { toast('사거리 밖이다 · ' + R + '칸까지 닿는다'); return; }
       if (b.tac.mv >= 1) { toast('이번 수에는 이미 움직였다 · 다음 수에 쏠 수 있다'); return; }
       var am = aimMod(b, fi), r = playerDmg();

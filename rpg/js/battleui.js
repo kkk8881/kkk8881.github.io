@@ -323,7 +323,7 @@
     var f = B.foes[i]; if (!f) return;
     if (f.hp <= 0) { toast('그 적은 이미 쓰러졌다'); return; }
     B.target = i;
-    toast(josa(f.name, '을') + ' 노린다 · ' + f.lv + '단계 · 체력 ' + Math.max(0, Math.round(f.hp)));
+    toast(josa(f.name, '을') + ' 노린다 · ' + f.lv + '단계 · 체력 ' + Math.max(0, Math.round(f.hp)) + '/' + Math.round(f.maxHp));
     render();
   };
 

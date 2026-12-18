@@ -301,7 +301,7 @@
     gr.addColorStop(1, hexA(col, 0));
     return gr;
   }
-  function paintFigure(im, L) {
+  function paintFigure(im, L, back) {
     var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
     if (!W || !H) return null;
     var cw = Math.max(24, Math.round(W * (BSC[L.build] || 1)));
@@ -422,8 +422,8 @@
       }
       g.restore();
     }
-    /* 방패 — 왼팔 */
-    if (L.shield && L.shield !== '없음') {
+    /* 방패 — 왼팔 (뒷모습에서는 팔 앞쪽이라 그리지 않는다) */
+    if (!back && L.shield && L.shield !== '없음') {
       var steel = L.shield === '강철 방패';
       g.save();
       g.translate(cw * .185, chh * .50);
@@ -440,7 +440,7 @@
       g.restore();
     }
     /* 무기 — 오른손 */
-    if (L.weapon && L.weapon !== '없음') {
+    if (!back && L.weapon && L.weapon !== '없음') {
       var hx = cw * .835, hy = chh * .555;
       g.save();
       g.lineCap = 'round';
@@ -481,8 +481,8 @@
       }
       g.restore();
     }
-    /* 장신구 */
-    if (L.jewelry && L.jewelry !== '없음') {
+    /* 장신구 (뒷모습에서는 보이지 않는다) */
+    if (!back && L.jewelry && L.jewelry !== '없음') {
       g.save();
       g.fillStyle = '#e6c15a'; g.strokeStyle = '#8a6a1a'; g.lineWidth = Math.max(1, cw * .008);
       if (L.jewelry === '목걸이' || L.jewelry === '둘 다') {
@@ -524,6 +524,9 @@
     }
     return url;
   };
+  V.paintFigure = paintFigure;
+  V.preload = preload;
+  V.image = function (src) { return IMGC[src]; };
   V.figFacts = function (L) {
     var u = V.figFor(L || lookNow());
     return { url: u, len: u ? u.length : 0, key: (L || lookNow()) ? figKey(L || lookNow()) : '', builds: CNT.figBuild, hits: CNT.figHit };

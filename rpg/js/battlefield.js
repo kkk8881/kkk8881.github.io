@@ -67,7 +67,7 @@
       if (h.s === 'freeze') B.status.freeze = 1;
       who = '나';
     }
-    pushLog(h.txt(who) + ' · ' + d + ' 피해', 'foe');
+    pushLog(h.txt(who) + ' · ' + d + ' 피해' + (target === 'foe' && B.foe ? ' (체력 ' + Math.max(0, Math.round(B.foe.hp)) + '/' + Math.round(B.foe.maxHp) + ')' : ''), 'foe');
     if (G.hp <= 0) { if (window.loseBattle) loseBattle(); }
   }
   function fire(B) {

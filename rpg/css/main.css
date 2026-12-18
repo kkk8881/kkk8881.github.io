@@ -4647,3 +4647,49 @@ body.v69win .bressheet.win{margin-top:2px}
 
 /* ⑦ 목걸이·반지 그림이 작은 칸에서도 또렷하게 */
 .item .ic img.icimg{object-fit:contain}
+
+/* ── v70: 도입부 건너뛰기 · 출신 고르기 · 발밑 금빛 고리 ───────── */
+
+/* 도입부 「건너뛰고 마을로」 — 선택지 아래 한 줄 */
+.choices .v70skip {
+  margin-top: 8px;
+  border-style: dashed;
+  opacity: .92;
+  font-size: 14px;
+}
+.choices .v70skip .num { opacity: .8; }
+
+/* 출신 고르기 — 열 가지 신분 카드 */
+.v70bggrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 4px 14px 16px;
+}
+.v70bgc {
+  display: flex; flex-direction: column; text-align: left;
+  background: #17110c; border: 1px solid #4a382a; border-radius: 12px;
+  padding: 0; overflow: hidden; color: #f2e6d4; cursor: pointer;
+}
+.v70bgc.on { border-color: #c9a227; box-shadow: 0 0 0 1px #c9a22788 inset; }
+.v70bgpic { display: block; width: 100%; aspect-ratio: 16/9; overflow: hidden; background: #0e0a07; }
+.v70bgpic img { width: 100%; height: 100%; object-fit: cover; opacity: .92; }
+.v70bgbody { display: block; padding: 8px 10px 10px; }
+.v70bgbody b { display: block; font-size: 15px; color: #f0d79a; }
+.v70bgbody i { display: block; font-size: 11.5px; color: #b7a58c; font-style: normal; margin: 1px 0 5px; }
+.v70bgbody s { display: block; font-size: 12px; color: #d8cbb8; text-decoration: none; line-height: 1.42; }
+.v70bgbody em { display: block; font-size: 11.5px; color: #cbb78d; font-style: normal; margin-top: 6px; }
+.v70bgbody u { display: block; font-size: 11px; color: #9d8d78; text-decoration: none; margin-top: 4px; }
+
+/* 발밑 금빛 고리 — 땅·건물 그림 위에 늘 또렷하게 */
+.isostage > canvas { z-index: 1; }
+.isostage .v68memark { z-index: 9; }
+.isostage .v68memark .v68ring {
+  border-width: 2px;
+  border-color: rgba(255, 226, 158, .98);
+  box-shadow: 0 0 10px rgba(255, 190, 90, .75), 0 0 2px rgba(90, 54, 12, .9);
+}
+
+/* 실제 장비 줄 — 꾸민 차림과 지금 장비를 함께 */
+#crWear b { display: block; font-weight: 600; }
+#crWear i { display: block; font-style: normal; font-size: 11.5px; color: #b9a888; margin-top: 2px; }

@@ -412,6 +412,8 @@
       if (!f) return;
       f.morale = clamp((f.morale == null ? 60 : f.morale) + d, 0, 100);
       if (f.morale <= 0 && !f.panic) {
+        /* v70: 사냥감은 겁에 질려도 등을 보이지 않는다 (첫 사냥 빈손 방지) */
+        if (b && b.mode === 'hunt') { f.morale = 4; return; }
         f.panic = 1;
         log('『' + f.name + '』' + (window.jp ? jp(f.name, '이') : '이') + ' 겨눈 칼을 내리고 몸을 돌린다 · 사기가 무너졌다!', 'foe');
       }

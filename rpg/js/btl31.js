@@ -203,7 +203,13 @@
     if (window.TAC && TAC.moveMod) { try { n += TAC.moveMod(B); } catch (e2) { } }
     return Math.max(2, n);
   }
-  function adjacent(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1; }
+  /* v70: 대가리 1칸도 '곁'으로 센다 — 대각선으로 붙어도 공격할 수 있다
+     (칸 이동은 예전부터 여덟 방향이라 대각선으로 설 수 있었다) */
+  function adjacent(a, b) {
+    if (!a || !b) return false;
+    var dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+    return Math.max(dx, dy) === 1;
+  }
   function dist2(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
 
   /* ── 자리 관계: 등 뒤 · 측면 · 방패 벽 ────────────── */
@@ -994,7 +1000,10 @@
         return;
       }
       var rng = foeRange(f), d = dist2(fo, B.tac.hero);
-      if (d <= rng && rng <= 1) return;          /* 이미 붙어 있으면 그 자리에서 친다 */
+      /* v70: 근접(1칸)은 대각선으로 붙어도 이미 닿은 것으로 본다 */
+      var touchD = Math.max(Math.abs(fo.x - B.tac.hero.x), Math.abs(fo.y - B.tac.hero.y));
+      if (rng <= 1 && touchD <= 1) return;          /* 이미 붙어 있으면 그 자리에서 친다 */
+      if (d <= rng && rng <= 1) return;
       var res = bfs(B, fo.x, fo.y, foeStep(f));
       /* v42: 적도 안다 — 옆·등 뒤로 돌고, 엄폐물에 몸을 붙이고,
          쏘는 자리는 거리를 벌린다. 갈 수 있는 칸마다 점수를 매긴다.

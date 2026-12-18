@@ -453,9 +453,20 @@ function winBattle() {
       G.stats.hunts++;
       questProgress('hunt', f.id, 1);
     }
+    var n0 = items.length;
     (f.drops || []).forEach(function (d) {
       if (chance((d[2] || 50) / 100 + beastBonus)) items.push([d[0], d[1] || 1]);
     });
+    /* ?v=70: 사냥(짐승)은 잡은 마리마다 가죽·깃을 반드시 하나 남긴다 —
+       같은 짐승을 잡았는데 아무 흔적도 안 남아 '전리품이 빠졌다'로 보이던 것을 바로잡는다. */
+    if (huntBonus) {
+      var pelt = (f.drops || []).filter(function (d) { return d && d[0] !== 'meat'; })[0];
+      if (pelt) {
+        var gotPelt = false;
+        for (var ii = n0; ii < items.length; ii++) if (items[ii][0] === pelt[0]) gotPelt = true;
+        if (!gotPelt) items.push([pelt[0], pelt[1] || 1]);
+      }
+    }
     G.kills[f.id] = (G.kills[f.id] || 0) + 1;
     codexMon(f.id, true);
     questProgress('kill', f.id, 1);

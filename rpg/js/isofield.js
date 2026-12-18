@@ -576,6 +576,10 @@
         p.moving = 1;
         p.hx = dx / d; p.hy = dy / d;
         var sdx = (dx - dy);
+        /* v70: 화면 위/아래로도 몸을 돌린다 — 위로 걸으면 뒷모습 */
+        var sdy = (dx + dy);
+        if (Math.abs(sdx) > Math.abs(sdy) * .55) p.face = sdx < 0 ? 'w' : 'e';
+        else { p.face = sdy < 0 ? 'n' : 's'; if (Math.abs(sdx) > 0.12) p.dir = sdx < 0 ? -1 : 1; }
         if (Math.abs(sdx) > 0.12) p.dir = sdx < 0 ? -1 : 1;
         gait(p, st);
         /* 달리면 기력이 훨씬 빨리 준다. 바닥나면 걷는다. */
@@ -1940,6 +1944,13 @@
     }
     /* 걸어서 */
     var src = leaderSrc(sc);
+    /* v70: 위로 걸으면 뒷모습 그림으로 — 좌우는 지금처럼 뒤집어 그쪽을 본다 */
+    var pface = p.face || 's';
+    var back = (pface === 'n' && (!sc.mount || sc.mount === 'walk'));
+    if (back && window.V70 && V70.backUrl) {
+      var bu = null; try { bu = V70.backUrl(); } catch (e) { bu = null; }
+      if (bu) src = bu;
+    }
     var him0 = img(src);
     if (!him0 || !him0.__ok) return;
     var halo = g.createRadialGradient(pos.x, pos.y - hsp(sc) * 0.5, 2, pos.x, pos.y - hsp(sc) * 0.5, hsp(sc) * 0.95);
@@ -1950,8 +1961,8 @@
     var im = him0;
     var hpx = pxOf(sc, 1.82) * f * (sc.heroScale || 1);
     shadow(g, pos.x, pos.y, 13 * f, p.moving ? 0.46 : 0.42);
-    try { drawRim(g, im, src, pos.x, pos.y, hpx * (im.naturalWidth / im.naturalHeight), hpx, p.dir, .55); } catch (e) { }
-    fig30(g, im, src, pos.x, pos.y, hpx, p.dir, 1, { ph: ph, moving: p.moving, running: running, lean: p.__lean || 0, actP: p.__actP });
+    try { drawRim(g, im, src, pos.x, pos.y, hpx * (im.naturalWidth / im.naturalHeight), hpx, back ? 1 : p.dir, .55); } catch (e) { }
+    fig30(g, im, src, pos.x, pos.y, hpx, back ? 1 : p.dir, 1, { ph: ph, moving: p.moving, running: running, lean: p.__lean || 0, actP: p.__actP });
     /* 짐수레 */
     if (sc.cart && sc.cart.x != null) {
       var cp = toScreen(sc, sc.cart.x, sc.cart.y);

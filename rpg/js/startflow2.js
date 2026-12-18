@@ -34,7 +34,8 @@
           '<span class="stperks"><em>' + es(c.good) + '</em><em>약함 · ' + es(c.bad) + '</em></span>' +
           '</span></button>';
       }).join('') + '</div>' +
-      '<div class="stfoot"><button class="btn ghost" onclick="go(\'title\')">돌아간다</button>' +
+      '<div class="stfoot"><button class="btn ghost" onclick="go(\'v70bg\')">출신 먼저 고른다</button>' +
+      '<button class="btn ghost" onclick="go(\'title\')">돌아간다</button>' +
       '<button class="btn ghost" onclick="A(\'sfRandom\')">아무렇게나 정한다</button></div></div>';
   };
 
