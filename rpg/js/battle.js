@@ -478,7 +478,8 @@ function winBattle() {
   if (G.stats.hunts >= 10) unlockAch('hunter');
   var bag = {};
   items.forEach(function (it) { bag[it[0]] = (bag[it[0]] || 0) + it[1]; });
-  for (var id in bag) { if (window.bagAddChecked && !bagAddChecked(id, bag[id])) { /* 무게 초과: 바닥에 둔다 */ } else addItem(id, bag[id]); }
+  /* ?v=71: bagAddChecked가 안에서 이미 담으므로, 성공했을 때 바깥에서 또 담으면 전리품이 두 배가 된다. 무게 검사가 있을 때는 그쪽에만 맡기고, 없을 때만 직접 담는다. */
+  for (var id in bag) { if (window.bagAddChecked) bagAddChecked(id, bag[id]); else addItem(id, bag[id]); }
   gainExp(exp); gold(g);
   if (B.tower) {
     G.tower = Math.max(G.tower, B.tower);
