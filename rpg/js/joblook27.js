@@ -9,15 +9,15 @@
   function es(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
   var OUTFIT = {
-    warrior: { item: 'a40', name: '전사의 사슬 갑옷', def: 3, price: 70, cls: 'chain', art: 'img/btl/hero-chain.png', artF: 'img/btl/hero-chain-f.png', cloth: '사슬', color: '#5a5a62', weapon: '검', helm: '투구', },
-    swordsman: { item: 'a41', name: '검사의 사슬 갑옷', def: 3, price: 60, cls: 'chain', art: 'img/btl/ally-guard.png', artF: 'img/btl/hero-chain-f.png', cloth: '사슬', color: '#3f5070', weapon: '장검', helm: '가죽모자', },
+    warrior: { item: 'a40', name: '전사의 사슬 갑옷', def: 3, price: 70, cls: 'chain', art: 'img/btl/hero-chain.png', artF: 'img/btl/hero-chain-f.png', cloth: '사슬', color: '#5a5a62', weapon: '도끼', helm: '가죽모자', },
+    swordsman: { item: 'a41', name: '검사의 사슬 갑옷', def: 3, price: 60, cls: 'chain', art: 'img/btl/ally-guard.png', artF: 'img/btl/hero-chain-f.png', cloth: '사슬', color: '#3f5070', weapon: '검', helm: '없음', },
     spearman: { item: 'a42', name: '창병의 사슬 갑옷', def: 3, price: 66, cls: 'chain', art: 'img/npc/npc-guard.png', artF: 'img/btl/hero-chain-f.png', cloth: '사슬', color: '#4a3524', weapon: '창', helm: '투구', },
     archer: { item: 'a43', name: '궁수의 가죽 조끼', def: 2, price: 58, cls: 'leather', art: 'img/btl/ally-archer.png', artF: 'img/btl/hero-leather-f.png', cloth: '가죽', color: '#46603f', weapon: '활', helm: '가죽모자', },
     hunter: { item: 'a44', name: '사냥꾼의 가죽 조끼', def: 2, price: 54, cls: 'leather', art: 'img/btl/hero-leather.png', artF: 'img/btl/hero-leather-f.png', cloth: '가죽', color: '#4a3524', weapon: '활', helm: '가죽모자', },
     thief: { item: 'a45', name: '도적의 검은 옷', def: 1, price: 46, cls: 'cloth', art: 'img/btl/hero-cloth.png', artF: 'img/btl/hero-cloth-f.png', cloth: '가죽', color: '#2c2622', weapon: '검', helm: '없음', },
     knight: { item: 'a46', name: '기사의 판금 갑옷', def: 5, price: 120, cls: 'plate', art: 'img/btl/hero-plate.png', artF: 'img/btl/hero-plate-f.png', cloth: '판금', color: '#6a6a70', weapon: '창', helm: '투구', },
     mage: { item: 'a47', name: '비술사의 로브', def: 2, price: 62, cls: 'robe', art: 'img/btl/hero-robe.png', artF: 'img/btl/hero-robe-f.png', cloth: '비단', color: '#7d4f9a', weapon: '지팡이', helm: '뚜껑', },
-    priest: { item: 'a48', name: '사제의 성직복', def: 2, price: 58, cls: 'robe', art: 'img/btl/ally-priest.png', artF: 'img/btl/hero-robe-f.png', cloth: '비단', color: '#c9b48a', weapon: '없음', helm: '없음', },
+    priest: { item: 'a48', name: '사제의 성직복', def: 2, price: 58, cls: 'robe', art: 'img/btl/ally-priest.png', artF: 'img/btl/hero-robe-f.png', cloth: '비단', color: '#c9b48a', weapon: '지팡이', helm: '없음', },
     healer: { item: 'a49', name: '치유사의 로브', def: 2, price: 56, cls: 'robe', art: 'img/btl/hero-robe.png', artF: 'img/btl/hero-robe-f.png', cloth: '비단', color: '#c9b48a', weapon: '지팡이', helm: '없음', },
     shaman: { item: 'a50', name: '주술사의 로브', def: 2, price: 56, cls: 'robe', art: 'img/btl/hero-robe.png', artF: 'img/btl/hero-robe-f.png', cloth: '비단', color: '#6a3a52', weapon: '지팡이', helm: '뚜껑', },
     alchemist: { item: 'a51', name: '연금술사의 외투', def: 2, price: 64, cls: 'robe', art: 'img/btl/hero-robe.png', artF: 'img/btl/hero-robe-f.png', cloth: '비단', color: '#46603f', weapon: '지팡이', helm: '뚜껑', },

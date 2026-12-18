@@ -85,8 +85,11 @@
   }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function opts(list, cur, act, cols) {
+    /* act 가 A('lkSet','cape' 처럼 인자 중간에서 끝나면 쉼표로 잇는다.
+       예전에는 A('lkSet','cape'('짧은')) 꼴이 돼 선택이 전부 무반응이었다. */
+    var joiner = /'$/.test(act) ? ',' : '(';
     return '<div class="optrow' + (cols ? ' c' + cols : '') + '">' + list.map(function (o) {
-      return '<button class="opt' + (o[1] === cur ? ' on' : '') + '" onclick="' + act + '(\'' + o[1] + '\')">' + o[0] + '</button>';
+      return '<button class="opt' + (o[1] === cur ? ' on' : '') + '" onclick="' + act + joiner + '\'' + o[1] + '\')">' + o[0] + '</button>';
     }).join('') + '</div>';
   }
   function lookLine(L) {
