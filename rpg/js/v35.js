@@ -19,7 +19,7 @@
   /* 붓그림 소품: 실제로 그려진 물건만 쓴다
      v38: 활·창·지팡이·도끼 붓그림을 새로 그려 넣어, 어떤 무기를 들어도 그림에 나타난다. */
   var PROP = {
-    shield: 'img/item/ic-armor.webp',    /* 나무 원방패 */
+    shield: 'img/item/ic-shield.webp',   /* 나무 원방패 (?v=67: 갑옷 그림과 분리) */
     sword: 'img/item/ic-weapon.webp',    /* 검 */
     bow: 'img/item/ic-bow.webp',         /* 활 */
     spear: 'img/item/ic-spear.webp',     /* 창 */

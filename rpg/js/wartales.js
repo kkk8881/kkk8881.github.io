@@ -109,7 +109,7 @@
     var h = '<div class="pad"><div class="actline">일행</div>' +
       '<h2 style="font-size:21px;color:var(--gold3);margin-top:2px">' + esc(G.name) + '의 무리 · ' + list.length + '명</h2>' +
       '<div class="small">함께 걷는 사람과 짐승. 진지에서 쉬면 기백과 체력이 돌아온다.</div>' +
-      '<div class="wtbar" data-v65wt="party"><span>짐</span><div class="track"><i style="width:' + r1(cl(wt / cap * 100, 0, 100)) + '%"></i></div><span>' + Math.round(wt) + ' / ' + Math.round(cap) + '</span></div>';
+      '<div class="wtbar" data-v65wt="party"><span>짐</span><div class="track"><i style="width:' + r1(cl(wt / cap * 100, 0, 100)) + '%"></i></div><span>' + (window.wtText ? wtText(wt) : Math.round(wt)) + ' / ' + Math.round(cap) + '</span></div>';
     list.forEach(function (c) {
       h += '<div class="ptcard"><div class="ptface">' + (c.me ? '<img src="img/map/char-hero.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 16%">' : portraitFor(c)) + '</div>' +
         '<div class="ptmain"><div class="ptname">' + esc(c.name) + ' · ' + esc(c.job) + '</div>' +

@@ -23,7 +23,7 @@ M('deer', '사슴', 3, 32, 6, 2, 12, 14, 6, { art: 'deer', hunt: 1, drops: [['me
 M('rabbit', '산토끼', 1, 18, 4, 1, 15, 8, 3, { art: 'rabbit', hunt: 1, drops: [['meat', 1, 70], ['leather', 1, 30]], moves: [ATK('몸통 박치기', .8)] });
 M('duck', '들오리', 2, 24, 5, 1, 11, 10, 4, { art: 'bird', hunt: 1, drops: [['meat', 1, 60], ['feather', 1, 50]], moves: [ATK('부리 쪼기', .9)] });
 M('fox', '들여우', 4, 30, 8, 2, 13, 18, 9, { art: 'fox', hunt: 1, drops: [['fur', 1, 60], ['meat', 1, 40]], moves: [ATK('물기', .9), ATK('꼬리 치기', .7)] });
-M('pheasant', '꿩', 2, 20, 5, 1, 14, 9, 4, { art: 'bird', hunt: 1, drops: [['meat', 1, 60], ['feather', 1, 70]], moves: [ATK('부리 쪼기', .8)] });
+M('pheasant', '꿩', 2, 20, 5, 1, 14, 9, 4, { art: 'bird', hunt: 1, drops: [['meat', 1, 60], ['pheaf', 1, 70]], moves: [ATK('부리 쪼기', .8)] });
 M('elk', '큰사슴', 8, 70, 12, 5, 10, 34, 18, { art: 'deer', hunt: 1, drops: [['meat', 3, 90], ['horn', 1, 50]], moves: [HVY('뿔 들이받기', 1.5)] });
 M('seal', '물개', 6, 48, 8, 4, 9, 20, 10, { art: 'seal', hunt: 1, drops: [['fur', 1, 60], ['fish', 1, 50]], moves: [ATK('몸통 박치기')] });
 M('skeleton', '뼈 해골병', 6, 54, 11, 6, 6, 26, 14, { art: 'skeleton', drops: [['bone', 1, 60], ['boneash', 1, 40]], moves: [ATK('뼈 검', 1.1), DFN('낡은 방패')] });

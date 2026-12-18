@@ -9,6 +9,8 @@
   'use strict';
   function es(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function num(n) { return Math.round(n || 0).toLocaleString('ko-KR'); }
+  /* ?v=67: 무게 표시는 일행·가방·토스트 모두 소수점 한 자리로 통일한다 (8.2 / 40) */
+  window.wtText = function (w) { return (Math.round((w || 0) * 10) / 10).toFixed(1); };
   function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
   /* ── 물건 무게 ─────────────────────────────── */
@@ -87,7 +89,7 @@
   };
   window.bagAddChecked = function (id, n) {
     if (bagCanAdd(id, n)) { addItem(id, n); return true; }
-    toast('가방이 무겁다 · ' + itemName(id) + '을(를) 담지 못했다 (무게 ' + Math.round(bagWeight()) + ' / ' + bagCapMax() + ')');
+    toast('가방이 무겁다 · ' + itemName(id) + '을(를) 담지 못했다 (무게 ' + wtText(bagWeight()) + ' / ' + bagCapMax() + ')');
     return false;
   };
   var _addItem = window.addItem;
@@ -122,7 +124,7 @@
     var cls = w > cap ? 'over' : (w > cap * .8 ? 'near' : '');
     var bag = BAGS[G.bagType];
     return '<div class="card wtcard ' + cls + '" data-v65wt="bag">' +
-      '<div class="row between"><b>무게 ' + num(w) + ' / ' + num(cap) + '</b><span class="pill ' + (cls === 'over' ? 'hot' : cls === 'near' ? 'gold' : '') + '">' +
+      '<div class="row between"><b>무게 ' + wtText(w) + ' / ' + num(cap) + '</b><span class="pill ' + (cls === 'over' ? 'hot' : cls === 'near' ? 'gold' : '') + '">' +
       (cls === 'over' ? '너무 무겁다' : cls === 'near' ? '꽤 무겁다' : '가볍다') + '</span></div>' +
       '<div class="wtbar"><i style="width:' + Math.min(100, p) + '%"></i></div>' +
       '<div class="small mt4">기본 40 · 배낭 +' + bagBonus() + (bag ? ' (' + es(bag.name) + ')' : '') +
@@ -231,7 +233,7 @@
         var w = itemWeight(id);
         var tag = document.createElement('span');
         tag.className = 'wtnum small';
-        tag.textContent = ' · 무게 ' + (Math.round(w * 10) / 10);
+        tag.textContent = ' · 무게 ' + wtText(w);
         nm.appendChild(tag);
         var drop = document.createElement('button');
         drop.className = 'btn sm ghost';

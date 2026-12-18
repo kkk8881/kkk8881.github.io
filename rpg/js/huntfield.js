@@ -1202,7 +1202,25 @@
   ACT.hfEngage = function (key) {
     var it = findItem(key); hideEngage();
     if (!it) return;
-    if (it.kind === 'hunt') { startBattle(it.id, { hunt: 1, mode: 'hunt', back: UI.view === 'region' ? 'region' : 'hunt' }); return; }
+    if (it.kind === 'hunt') {
+      /* ?v=67: 들판 목록의 '꿩 · 2마리'와 실제 전투에 서는 마릿수를 맞춘다.
+         같은 사냥감 자리가 여럿이면 그 수만큼 한 전투에 등장한다. */
+      var n = 1;
+      try {
+        var sc = ISO.scene();
+        if (sc && sc.items) {
+          var c = 0;
+          for (var i = 0; i < sc.items.length; i++) {
+            var x = sc.items[i];
+            if (x && !x.gone && x.kind === 'hunt' && x.id === it.id) c++;
+          }
+          if (c > 0) n = c;
+        }
+      } catch (e) { }
+      n = Math.max(1, Math.min(6, n));
+      startBattle(it.id, { hunt: 1, mode: 'hunt', count: n, back: UI.view === 'region' ? 'region' : 'hunt' });
+      return;
+    }
     startBattle(it.id, { back: UI.view === 'region' ? 'region' : 'hunt' });
   };
   ACT.hfLeave = function () {

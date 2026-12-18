@@ -83,20 +83,30 @@ function migrate(s) {
 }
 function autoSave() { if (G) { try { G.savedAt = Date.now(); localStorage.setItem(SAVE_PREFIX + 'auto', JSON.stringify(G)); UI.autoAt = Date.now(); } catch (e) {} } }
 function exportSave() {
-  save('slot1', true);
+  /* ?v=67: 기록 파일 내보내기는 저장 자리를 건드리지 않는다.
+     (예전에는 save('slot1', true)로 첫째 자리를 말없이 덮어썼다 — 이실장 지적) */
+  if (!G) { toast('내보낼 기록이 없다'); return; }
   var txt = JSON.stringify(G);
   var a = document.createElement('a');
   a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(txt);
   a.download = '잿불의서-기록-' + G.name + '.json';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  toast('기록을 파일로 내보냈다');
+  toast('기록을 파일로 내보냈다 · 저장 자리는 그대로다');
+}
+function applyImportState(s) {
+  G = migrate(s); applySettings(); render(); toast('기록을 불러왔다');
 }
 function importSaveFile(input) {
   var f = input.files && input.files[0]; if (!f) return;
   var r = new FileReader();
   r.onload = function () {
-    try { var s = JSON.parse(r.result); if (!s || !s.name) throw 0; G = migrate(s); applySettings(); render(); toast('기록을 불러왔다'); }
-    catch (e) { toast('기록 파일을 읽지 못했다'); }
+    try {
+      var s = JSON.parse(r.result); if (!s || !s.name) throw 0;
+      /* ?v=67: 파일을 불러오기 전에 지금 기록을 덮어쓸지 확인한다 */
+      if (window.V67 && V67.askImport) { V67.askImport(s, input); return; }
+      applyImportState(s);
+    }
+    catch (e) { toast('기록 파일을 읽지 못했다'); if (input) input.value = ''; }
   };
   r.readAsText(f);
 }

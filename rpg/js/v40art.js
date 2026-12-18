@@ -120,7 +120,7 @@
         if (!p) p = _plan.apply(this, arguments);
         /* 손으로 쥔 모습을 그리려면 어느 손인지 알아야 한다 */
         (p || []).forEach(function (it) {
-          if (it && !it.handSide && !/ic-armor/.test(String(it.src))) it.handSide = it.handSide || 'w';
+          if (it && !it.handSide && !/ic-armor|ic-shield/.test(String(it.src))) it.handSide = it.handSide || 'w';
         });
         return p;
       };

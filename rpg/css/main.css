@@ -4483,17 +4483,24 @@ details.v65howto .v65howtoin{font-size:12.5px;line-height:1.65;color:#c9b49a;bac
   50%{filter:drop-shadow(0 0 12px rgba(170,212,255,.98)) brightness(1.12)}
 }
 .btl2.tac .unit.foe.v59guard .figwrap:before{
-  content:''; position:absolute; left:50%; top:14%; width:58%; height:60%;
+  content:''; position:absolute; left:50%; top:12%; width:60%; height:62%;
   transform:translateX(calc(-50% + var(--v65gx,1) * 17%)) rotate(calc(var(--v65gx,1) * 2deg));
   z-index:2; pointer-events:none;
-  border-radius:46% 46% 52% 52% / 36% 36% 64% 64%;
+  /* ?v=67: 빛나는 타원에서 테두리가 또렷한 각진 중세 방패(히터 방패) 꼴로 다듬는다.
+     위는 곧고 아래는 뾰족해지도록 clip-path 로 실루엣을 잡고,
+     두른 쇠테·세로 철판·가운데 철못을 층층이 그린다. */
+  border-radius:14% 14% 22% 22% / 10% 10% 26% 26%;
+  clip-path:polygon(3% 0%, 97% 0%, 100% 7%, 98% 40%, 86% 68%, 68% 88%, 50% 100%, 32% 88%, 14% 68%, 2% 40%, 0% 7%);
   background:
-    radial-gradient(circle at 49% 41%, rgba(246,251,255,.98) 0 2.2%, rgba(150,190,255,.92) 3% 7.6%, rgba(24,48,112,.72) 8.6% 10.6%, rgba(0,0,0,0) 11.8%),
-    linear-gradient(90deg, rgba(0,0,0,0) 0 48%, rgba(234,246,255,.30) 49% 51%, rgba(0,0,0,0) 52% 100%),
-    linear-gradient(124deg, rgba(244,250,255,.32) 0 14%, rgba(0,0,0,0) 15% 100%),
-    radial-gradient(ellipse at 46% 35%, rgba(158,202,255,.72) 0%, rgba(80,130,230,.50) 54%, rgba(34,64,150,.22) 90%);
-  border:2px solid rgba(190,224,255,.92);
-  box-shadow:0 0 11px rgba(126,180,255,.88), inset 0 0 13px rgba(198,228,255,.5), inset 0 -9px 14px rgba(46,82,170,.26);
+    linear-gradient(90deg, rgba(232,244,255,.96) 0 4.5%, rgba(92,138,214,.9) 4.5% 7%, rgba(0,0,0,0) 7.5% 92.5%, rgba(92,138,214,.9) 93% 95.5%, rgba(232,244,255,.96) 95.5% 100%),
+    linear-gradient(180deg, rgba(240,248,255,.98) 0 5%, rgba(108,156,230,.92) 5.5% 10%, rgba(0,0,0,0) 10.5%),
+    linear-gradient(90deg, rgba(0,0,0,0) 0 46.5%, rgba(240,249,255,.82) 48% 52%, rgba(0,0,0,0) 53.5% 100%),
+    linear-gradient(0deg, rgba(0,0,0,0) 0 47%, rgba(206,230,255,.36) 48% 52%, rgba(0,0,0,0) 53% 100%),
+    radial-gradient(circle at 50% 36%, rgba(250,253,255,1) 0 2.2%, rgba(176,208,255,.98) 3% 6.8%, rgba(22,44,106,.9) 8% 10%, rgba(0,0,0,0) 11.2%),
+    linear-gradient(122deg, rgba(244,250,255,.38) 0 14%, rgba(0,0,0,0) 15% 100%),
+    linear-gradient(180deg, rgba(132,182,255,.9) 0%, rgba(66,114,214,.82) 52%, rgba(28,54,132,.86) 100%);
+  border:2px solid rgba(202,232,255,.97);
+  box-shadow:0 0 11px rgba(126,180,255,.88), inset 0 0 0 2px rgba(18,36,88,.6), inset 0 0 12px rgba(198,228,255,.45);
   animation:v65guardBreath 2.1s ease-in-out infinite, v66guardGlint 2.6s ease-in-out infinite;
 }
 .btl2.tac .unit.foe.v59guard.v66guardIn .figwrap:before{

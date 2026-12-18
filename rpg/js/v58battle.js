@@ -540,10 +540,13 @@
         var st = getComputedStyle(el);
         if (st.display === 'none' || st.opacity === '0') return;
         if (u.classList.contains('down') && m.sel !== '.ubars') return;
-        el.style.setProperty(m.vx, '0px'); el.style.setProperty(m.vy, '0px');
+        /* ?v=67: 체력 막대(fix)는 V62.bars·V67.easeBars 가 제자리에 둔다.
+           layoutMarks 가 0 으로 되돌리거나 옆으로 밀면(예전엔 fix 를 안 넘겨 밀렸다)
+           막대가 몸에서 떨어지거나 인접 칸 막대끼리 다시 겹친다. */
+        if (!m.fix) { el.style.setProperty(m.vx, '0px'); el.style.setProperty(m.vy, '0px'); }
         var r = rest(el);
         if (!r.w || !r.h) return;
-        items.push({ el: el, vx: m.vx, vy: m.vy, base: r, ui: ui, mi: mi, unit: u, prio: prio * 10 + mi });
+        items.push({ el: el, vx: m.vx, vy: m.vy, base: r, ui: ui, mi: mi, unit: u, prio: prio * 10 + mi, fix: m.fix ? 1 : 0 });
       });
     });
     if (!items.length) return 0;

@@ -93,13 +93,15 @@
     return '';
   };
 
-  /* 사전 안내 — 세이브당 1회 */
+  /* 사전 안내 — 세이브당 1회.
+     ?v=67: 이실장 재검수 — 첫 이동 직후가 아니라 전투 턴이 시작되자마자(배치 단계,
+     이동하기 전) 바로 보이게 앞당겼다. 배치 중에도 걸을 수 있으므로 그때가 첫 이동 전이다. */
   F.maybeHudHint = function (b) {
     if (!b || !b.tac || b.done) return 0;
     try {
       if (!G.flags) G.flags = {};
       if (G.flags[F.HINTKEY]) return 0;
-      if (!b.deployed || b.waiting || busyNow(b)) return 0;
+      if (b.waiting || busyNow(b)) return 0;
       if ((b.tac.mv || 0) >= 1) return 0;
       G.flags[F.HINTKEY] = 1;
       UI.v65hintAt = now();
@@ -260,10 +262,12 @@
   }
 
   /* ══ 패치 4-A. 아이템 아이콘 — 명시적 매핑 ══════════════════════════
-     그림 12장: armor(방패) axe bow club cook(솥) food(빵·치즈) mat(약초·통나무·광석)
-               potion(붉은 약병) spear staff tool(곡괭이·밧줄) weapon(검)
-     예전 itemIco(갈래) 는 '먹을 것'이면 무조건 빵 그림이라 회복약에도 빵이 떴다. */
-  var ICON_FILES = ['armor', 'axe', 'bow', 'club', 'cook', 'food', 'mat', 'potion', 'spear', 'staff', 'tool', 'weapon'];
+     그림 16장: armor(강철 갑옷) axe bow club cook(솥) food(빵·치즈)
+               mat(통나무·광석 묶음) herb(약초) leather(짐승 가죽) feather(들오리 깃)
+               pheaf(꿩 깃) potion(붉은 약병) spear staff tool(곡괭이·밧줄) weapon(검)
+     예전 itemIco(갈래) 는 '먹을 것'이면 무조건 빵 그림이라 회복약에도 빵이 떴다.
+     ?v=67: 들오리 깃·약초·짐승 가죽이 같은 재료 그림을 함께 쓰던 것을 각각의 그림으로 나눴다. */
+  var ICON_FILES = ['armor', 'axe', 'bow', 'club', 'cook', 'food', 'mat', 'herb', 'leather', 'feather', 'pheaf', 'potion', 'spear', 'staff', 'tool', 'weapon'];
   var WEAPON_ICONS = { '도끼': 'axe', '활': 'bow', '창': 'spear', '지팡이': 'staff', '둔기': 'club', '검': 'weapon', '단검': 'weapon' };
   /* id → 그림 (갈래 기본값보다 먼저 본다) */
   var ICON_MAP = {
@@ -272,6 +276,7 @@
     milk: 'food', honey: 'food', grain: 'food', acorn: 'food', root: 'food', crab: 'food', seaweed: 'food', salt: 'food',
     cookedmeat: 'cook', driedmeat: 'cook', stew: 'cook', honeytea: 'cook', fishsoup: 'cook', herbpie: 'cook', roastfeast: 'cook',
     berryjam: 'cook', herbbread: 'cook', d41_4: 'cook',
+    herb: 'herb', leather: 'leather', feather: 'feather', pheaf: 'pheaf',
     pick0: 'tool', axe0: 'tool', rod0: 'tool', basket0: 'tool', rod: 'tool', basket: 'tool', pick: 'tool', shovel: 'tool',
     bagcloth: 'tool', bagleather: 'tool', bagmerchant: 'tool', bagdwarf: 'tool'
   };
@@ -320,7 +325,7 @@
         else if (k === '방어구') mk = (key === 'armor');
         else if (k === '요리') mk = (key === 'cook');
         else if (k === '도구') mk = (key === 'tool');
-        else if (k === '재료') mk = (key === 'mat') || (it.cat === '먹이' && (key === 'food' || key === 'cook'));
+        else if (k === '재료') mk = (key === 'mat') || (it.cat === '먹이' && (key === 'food' || key === 'cook')) || (['herb', 'leather', 'feather', 'pheaf'].indexOf(key) >= 0);
         else if (k === '먹을 것') { mk = (key === 'food' || key === 'potion') && !(/회복약|큰 회복약|명약|만병약|마력 물|큰 마력 물|해독초/.test(it.name || '') && key !== 'potion'); }
         if (!mk) { out.mismatch++; if (out.bad.length < 12) out.bad.push([id, it.name, k, key]); }
       });
@@ -333,7 +338,9 @@
     return {
       potion: F.iconKeyOf(null, null, 'potion'), bread: F.iconKeyOf(null, null, 'bread'),
       mana: F.iconKeyOf(null, null, 'mana'), stew: F.iconKeyOf(null, null, 'stew'),
-      w_axe: F.iconKeyOf(null, '무기', 'w3'), armor: F.iconKeyOf(null, '방어구', 'a0')
+      w_axe: F.iconKeyOf(null, '무기', 'w3'), armor: F.iconKeyOf(null, '방어구', 'a0'),
+      herb: F.iconKeyOf(null, null, 'herb'), leather: F.iconKeyOf(null, null, 'leather'),
+      feather: F.iconKeyOf(null, null, 'feather'), pheaf: F.iconKeyOf(null, null, 'pheaf')
     };
   };
 
@@ -441,12 +448,17 @@
     window.render.__v65f = 1;
   }
   /* 첫 전투가 열릴 때(render가 배치 뒤 처음 불릴 때)도 afterRender가 잡는다.
-     전투 화면에서만 도는 작은 시계 — 안내가 9초 지나면 접는다 */
+     전투 화면에서만 도는 작은 시계 — 안내가 9초 지나면 접는다.
+     ?v=67: 전투가 막 열려 안내를 아직 못 띄운 채 render가 지나갔으면 여기서 한 번 더 띄운다 */
   try {
     setInterval(function () {
       try {
         var b = B();
         if (!b || !b.tac || b.done) return;
+        if (!G.flags || !G.flags[F.HINTKEY]) {
+          var hb0 = S() && S().querySelector('.btl2 .btlfield .v65hintbanner');
+          if (!hb0 && F.maybeHudHint(b)) { try { F.paintBattle(S(), b); } catch (e5) { } }
+        }
         if (UI.v65hintOpen && UI.v65hintAt && (now() - UI.v65hintAt) > 9000) {
           UI.v65hintOpen = 0;
           var fld = S() && S().querySelector('.btl2 .btlfield');
