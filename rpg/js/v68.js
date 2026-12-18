@@ -138,7 +138,11 @@
         var pad = document.createElement('div');
         pad.className = 'pad v68voicepad';
         pad.innerHTML = V.voicePanelHtml();
-        sc.appendChild(pad);
+        /* 설정을 열면 바로 보이도록 위쪽 카드 곁에 둔다 */
+        var cards = sc.querySelectorAll('.card');
+        var host = cards.length ? cards[0].parentNode : sc;
+        if (cards.length) host.insertBefore(pad, cards[0].nextSibling);
+        else sc.appendChild(pad);
       } catch (e) { }
     };
     VIEWS.settings.__v68 = 1;
