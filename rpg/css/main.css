@@ -4590,3 +4590,60 @@ details.v65howto .v65howtoin{font-size:12.5px;line-height:1.65;color:#c9b49a;bac
   background: #120e0b; color: #f7eddf; font-size: 15px;
 }
 .v68voicepad b { color: var(--gold3, #e8cf8a); }
+
+/* ── ?v=69 첫인상 결함 7종 — 화면 다듬기 ─────────────────────────────
+   ① 우측 패널 실제 내용 ② 큰 지도 아래 설명 가림 ③ 승리 판·업적 띠 분리
+   ④ 단추·문구 가장자리 잘림 ⑦ 목걸이·반지 아이콘 크기 */
+
+/* ① 우측 패널 — 제목 화면에서도 「불러오는 중…」 대신 실제 내용 (넓은 화면에서만) */
+@media (max-width:999px){#sidepanel[data-v69="1"]{display:none!important}}
+.v69p{display:flex;flex-direction:column;gap:2px;min-width:0}
+.v69p .sechead{margin:12px 0 4px}
+.v69p .sechead:first-child{margin-top:0}
+.v69pwhere{display:flex;flex-direction:column;gap:1px;margin:2px 0 4px}
+.v69pwhere b{font-family:Hahmlet,"Apple SD Gothic Neo",serif;font-size:17px;color:#f3e4c4;letter-spacing:.3px;line-height:1.25}
+.v69pwhere span{font-size:11px;color:#b9a98f}
+.v69pstat{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#bfae94;margin-top:4px;
+  border-top:1px solid #2e251c;border-bottom:1px solid #2e251c;padding:4px 0}
+.v69pstat b{color:#f0ce86;font-variant-numeric:tabular-nums}
+.v69ptodo{font-size:12px;line-height:1.55;color:#d8c6a6;border-left:2px solid #7a5b34;padding:2px 0 2px 8px;margin:4px 0 2px;word-break:keep-all}
+.v69psave{font-size:12px;color:#e2c893;background:#1a130d;border:1px solid #3d2d1e;border-radius:6px;padding:6px 8px}
+.v69psteps{margin:2px 0 0;padding-left:18px;font-size:12px;line-height:1.65;color:#c9b79b}
+.v69psteps li{margin-bottom:2px}
+.v69pbtns{gap:6px}
+.v69pbtns .btn{min-height:36px;padding:6px 8px;font-size:12px;white-space:nowrap}
+
+/* ② 큰 지도 — 아래 설명·범례가 내비게이션 바에 가리지 않게
+   지도 높이를 화면에 맞춰 줄이고(남는 자리는 지도가 갖는다), 설명은 늘 단추줄 위에 선다. */
+html.mapmode #screen{padding-bottom:calc(98px + env(safe-area-inset-bottom))!important;
+  overflow-y:auto;-webkit-overflow-scrolling:touch}
+html.mapmode .bmscreen{display:flex;flex-direction:column;
+  height:calc(100dvh - 98px - env(safe-area-inset-bottom));min-height:0}
+html.mapmode .bmwrap{flex:1 1 auto;height:auto!important;min-height:150px;max-height:none!important}
+html.mapmode .bmctl,html.mapmode .bmfoot{flex:0 0 auto}
+html.mapmode .bmfoot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+html.mapmode .bmfoot .small{line-height:1.5;padding-bottom:2px}
+
+/* ④ 다가가기 판 — 화면 밖으로 나가지 않게, 단추 글자는 줄이지 않는다 */
+.isoengage{max-width:min(calc(100% - 16px),380px);flex-wrap:nowrap}
+.isoengage .tx{flex:0 1 auto;min-width:0;overflow:hidden}
+.isoengage .tx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.isoengage .tx i{white-space:normal;line-height:1.28;max-height:2.6em;overflow:hidden}
+.isoengage .go,.isoengage .back{flex:0 0 auto;white-space:nowrap}
+.isoengage .go{padding:8px 12px;min-width:64px}
+
+/* ④ 「이동함 — 다음 턴에 공격 가능」 문구 — 좌우·아래 여백 */
+.btl2 .btlpanel .v65atkwhy{padding:0 10px 4px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
+body.inbattle .btl2 .btlpanel,body.inbattle .btl2.tac .btlpanel{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+@media (min-width:1000px){
+  .btl2 .btlpanel .v65atkwhy{order:10;flex:1 0 100%;text-align:right;padding:0 8px 4px 0;font-size:10.5px}
+}
+
+/* ③ 승리 판 — 업적 알림 띠는 맨 위에 따로, 결과판은 그 아래에서 시작 */
+body.v69win #toast{top:calc(env(safe-area-inset-top) + 6px)!important;bottom:auto!important;
+  font-size:11px;line-height:1.35;padding:0 10px;max-width:min(92%,520px)}
+body.v69win #toast .toast{padding:4px 10px}
+body.v69win .bressheet.win{margin-top:2px}
+
+/* ⑦ 목걸이·반지 그림이 작은 칸에서도 또렷하게 */
+.item .ic img.icimg{object-fit:contain}

@@ -267,7 +267,7 @@
                pheaf(꿩 깃) potion(붉은 약병) spear staff tool(곡괭이·밧줄) weapon(검)
      예전 itemIco(갈래) 는 '먹을 것'이면 무조건 빵 그림이라 회복약에도 빵이 떴다.
      ?v=67: 들오리 깃·약초·짐승 가죽이 같은 재료 그림을 함께 쓰던 것을 각각의 그림으로 나눴다. */
-  var ICON_FILES = ['armor', 'axe', 'bow', 'club', 'cook', 'food', 'mat', 'herb', 'leather', 'feather', 'pheaf', 'potion', 'spear', 'staff', 'tool', 'weapon'];
+  var ICON_FILES = ['armor', 'axe', 'bow', 'club', 'cook', 'food', 'mat', 'herb', 'leather', 'feather', 'pheaf', 'potion', 'spear', 'staff', 'tool', 'weapon', 'charm', 'ring'];
   var WEAPON_ICONS = { '도끼': 'axe', '활': 'bow', '창': 'spear', '지팡이': 'staff', '둔기': 'club', '검': 'weapon', '단검': 'weapon' };
   /* id → 그림 (갈래 기본값보다 먼저 본다) */
   var ICON_MAP = {
@@ -277,13 +277,15 @@
     cookedmeat: 'cook', driedmeat: 'cook', stew: 'cook', honeytea: 'cook', fishsoup: 'cook', herbpie: 'cook', roastfeast: 'cook',
     berryjam: 'cook', herbbread: 'cook', d41_4: 'cook',
     herb: 'herb', leather: 'leather', feather: 'feather', pheaf: 'pheaf',
+    c1: 'charm', c2: 'ring', c3: 'charm', c4: 'charm', c5: 'charm', c6: 'charm', c7: 'charm', c8: 'charm', c9: 'charm',
+    c10: 'charm', c11: 'charm', c12: 'charm', c13: 'charm', c14: 'charm', c15: 'charm', c16: 'charm', c17: 'charm',
     pick0: 'tool', axe0: 'tool', rod0: 'tool', basket0: 'tool', rod: 'tool', basket: 'tool', pick: 'tool', shovel: 'tool',
     bagcloth: 'tool', bagleather: 'tool', bagmerchant: 'tool', bagdwarf: 'tool'
   };
   /* 갈래(없으면 재료 이름의 갈래 cat) → 그림 */
   var KIND_ICON = {
     '무기': 'weapon', '방어구': 'armor', '도구': 'tool', '재료': 'mat', '요리': 'cook', '먹을 것': 'food', '먹이': 'food',
-    '장신구': 'potion', '소모품': 'potion', '책': 'mat', '귀중품': 'mat', '교역품': 'mat', '광물': 'mat', '생활': 'tool',
+    '장신구': 'charm', '소모품': 'potion', '책': 'mat', '귀중품': 'mat', '교역품': 'mat', '광물': 'mat', '생활': 'tool',
     '배 부품': 'tool', '씍자리': 'tool', '가방': 'tool'
   };
   var CAT_ICON = {
@@ -297,6 +299,10 @@
     if (ICON_MAP[iid]) return ICON_MAP[iid];
     var k = it.kind || kind || '';
     if (k === '무기') { var wc = wcatOfItem(it); if (WEAPON_ICONS[wc]) return WEAPON_ICONS[wc]; return 'weapon'; }
+    if (k === '장신구' && /반지/.test(it.name || '')) return 'ring';   /* ?v=69 반지와 목걸이를 나눈다 */
+    /* ?v=69 제작 목록 — 같은 ⚒ 하나로 뭉뚱그리지 않고 결과물에 맞는 그림 */
+    if (k === '도구' && /도끼/.test(it.name || '')) return 'axe';
+    if (k === '도구' && /부적|마법진|인장/.test(it.name || '')) return 'charm';
     if (k === '먹을 것' && /약|물|엘릭/.test(it.name || '')) return 'potion';    /* 이름의 '약'은 회복 쪽 */
     if (KIND_ICON[k]) return KIND_ICON[k];
     if (it.cat && CAT_ICON[it.cat]) return CAT_ICON[it.cat];
@@ -323,8 +329,9 @@
         var k = it.kind || '';
         if (k === '무기') mk = (['axe', 'bow', 'spear', 'staff', 'club', 'weapon'].indexOf(key) >= 0);
         else if (k === '방어구') mk = (key === 'armor');
+        else if (k === '장신구') mk = (key === 'charm' || key === 'ring');
         else if (k === '요리') mk = (key === 'cook');
-        else if (k === '도구') mk = (key === 'tool');
+        else if (k === '도구') mk = (key === 'tool' || key === 'axe' || key === 'charm');
         else if (k === '재료') mk = (key === 'mat') || (it.cat === '먹이' && (key === 'food' || key === 'cook')) || (['herb', 'leather', 'feather', 'pheaf'].indexOf(key) >= 0);
         else if (k === '먹을 것') { mk = (key === 'food' || key === 'potion') && !(/회복약|큰 회복약|명약|만병약|마력 물|큰 마력 물|해독초/.test(it.name || '') && key !== 'potion'); }
         if (!mk) { out.mismatch++; if (out.bad.length < 12) out.bad.push([id, it.name, k, key]); }

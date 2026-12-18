@@ -541,7 +541,27 @@
     if (G.mapTrail[G.mapTrail.length - 1] !== id) G.mapTrail.push(id);
     if (G.mapTrail.length > 60) G.mapTrail.shift();
   }
-  function knownCount() { return Object.keys(seenSet()).length; }
+  function knownCount() { return visitedCount(); }
+  /* ?v=69 — 「가 본 곳」은 눈으로 밝힌 땅(G.ww.seen)이 아니라 실제로 가 본 고장만 센다.
+     새 캐릭터가 「가 본 곳 122」로 시작하던 것을 「가 본 곳 1」(안개 마을)로 바로잡는다. */
+  function visitedSet() {
+    if (!G) return {};
+    if (!G.visited) {
+      G.visited = {};
+      try { (G.mapTrail || []).forEach(function (id) { if (BYID[id]) G.visited[id] = { day: G.day || 1 }; }); } catch (e) { }
+    }
+    return G.visited;
+  }
+  function markVisited(id) {
+    if (!id || !BYID[id]) return;
+    var v = visitedSet();
+    if (!v[id]) v[id] = { day: G.day || 1 };
+  }
+  function visitedCount() {
+    var v = visitedSet(), n = 0;
+    Object.keys(v).forEach(function (id) { if (BYID[id]) n++; });
+    return n;
+  }
 
   /* ── 그리기 ─────────────────────────────────── */
   var C = {
@@ -1122,6 +1142,7 @@
 
   function seedKnown() {
     if (!G) return;
+    markVisited(G.place);
     if (G.ww && G.ww.seeded) return;
     var seen = seenSet(), home = BYID[G.place] || BYID.village;
     BIG.forEach(function (r) {
@@ -1135,6 +1156,7 @@
   VIEWS.bigmap = function (sc) {
     if (!UI.bmZoom) UI.bmZoom = window.innerWidth >= 1000 ? 1.12 : 2.0;
     seedKnown();
+    markVisited(G.place);
     if (!UI.bmPanX && !UI.bmPanY) {
       var me0 = BYID[G.place] || BYID.village;
       centerOn(me0.x, me0.y);
@@ -1883,6 +1905,7 @@
     list: BIG, byId: BYID, edges: EDGES, days: daysBetween, draw: drawBase, terrain: TERRAIN,
     route: routeBetween, ri: ri,
     inLand: inLand, terrainAt: terrainAt, natName: natName, seenSet: seenSet, seeRegion: seeRegion, arriveRegion: arriveRegion,
+    visitedSet: visitedSet, markVisited: markVisited, visitedCount: visitedCount,
     stats: function () {
       var nearDays = [], nearRaw = [];
       BIG.forEach(function (a) {

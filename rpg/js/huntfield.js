@@ -1198,10 +1198,22 @@
       '<span class="tx"><b>' + es(it.label) + '</b><i>' + es(it.sub) + '</i></span>' +
       '<button class="go" onclick="A(\'hfEngage\',\'' + es(it.key) + '\')">' + (it.kind === 'hunt' ? '사냥한다' : '싸운다') + '</button>' +
       '<button class="back" onclick="A(\'hfLeave\')">물러난다</button>';
-    var w = host.offsetWidth || 300;
-    host.style.left = cl(pos.x, w / 2 + 8, Math.max(w / 2 + 8, (SCN ? SCN.w : 360) - w / 2 - 8)) + 'px';
-    host.style.top = Math.max(56, pos.y - 10) + 'px';
+    /* ?v=69: 감춰진 채(display:none) 잰 폭은 0이라 판이 화면 밖으로 나가고 단추가 잘렸다.
+       먼저 보이게 한 뒤 실제 폭으로 자리를 잡는다. */
     host.classList.add('on');
+    var w = host.offsetWidth || 300;
+    var stageW = (SCN ? SCN.w : 360);
+    host.style.left = cl(pos.x, w / 2 + 8, Math.max(w / 2 + 8, stageW - w / 2 - 8)) + 'px';
+    host.style.top = Math.max(56, pos.y - 10) + 'px';
+    /* 글꼴·그림이 늦게 붙거나 좁은 화면에서 transform 이 달라도 판 전체가 화면 안에 남게 한다 */
+    requestAnimationFrame(function () {
+      var st = host.parentElement; if (!st) return;
+      var sr = st.getBoundingClientRect(), hr = host.getBoundingClientRect();
+      var dx = 0;
+      if (hr.right > sr.right - 8) dx = (sr.right - 8) - hr.right;
+      else if (hr.left < sr.left + 8) dx = (sr.left + 8) - hr.left;
+      if (dx) host.style.left = ((parseFloat(host.style.left || '0') || 0) + dx) + 'px';
+    });
     UI.hfEngageKey = it.key;
   }
   function hideEngage() {

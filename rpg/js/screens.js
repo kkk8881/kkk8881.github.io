@@ -692,9 +692,9 @@ function renderForge(sc) {
     (tab === '제작' ? '<div class="small mb6">만들 수 있는 것 ' + list.length + '가지 · 숙련 ' + G.mastery.craft + '</div>' + list.map(function (r) {
       var it = ITEMS[r.out], can = true;
       for (var m in r.need) if (!hasItem(m, r.need[m])) can = false;
-      return '<div class="item"><span class="ic">⚒</span><span class="grow"><span class="nm">' + it.name + '</span><span class="ds">' + Object.keys(r.need).map(function (m) { return itemName(m) + ' ' + r.need[m]; }).join(' · ') + (r.gold ? ' · ' + r.gold + '금화' : '') + '</span></span><button class="btn sm ' + (can ? 'gold' : 'ghost') + '" onclick="A(\'craft\',\'' + r.out + '\')">만들기</button></div>';
+      return '<div class="item"><span class="ic">' + itemIco(it.kind, r.out) + '</span><span class="grow"><span class="nm">' + it.name + '</span><span class="ds">' + Object.keys(r.need).map(function (m) { return itemName(m) + ' ' + r.need[m]; }).join(' · ') + (r.gold ? ' · ' + r.gold + '금화' : '') + '</span></span><button class="btn sm ' + (can ? 'gold' : 'ghost') + '" onclick="A(\'craft\',\'' + r.out + '\')">만들기</button></div>';
     }).join('') : GEAR.filter(function (g) { return hasItem(g.id, 1) || Object.keys(G.equip).some(function (k) { return G.equip[k] === g.id; }); }).map(function (g) {
-      return '<div class="item"><span class="ic">⚔</span><span class="grow"><span class="nm">' + g.name + ' +' + (G.enh[g.id] || 0) + '</span><span class="ds">' + (G.qual[g.id] || '보통') + ' · 강화 비용 ' + (40 + (G.enh[g.id] || 0) * 45) + '금화</span></span><button class="btn sm" onclick="A(\'enhance\',\'' + g.id + '\')">강화</button></div>';
+      return '<div class="item"><span class="ic">' + itemIco(g.kind, g.id) + '</span><span class="grow"><span class="nm">' + g.name + ' +' + (G.enh[g.id] || 0) + '</span><span class="ds">' + (G.qual[g.id] || '보통') + ' · 강화 비용 ' + (40 + (G.enh[g.id] || 0) * 45) + '금화</span></span><button class="btn sm" onclick="A(\'enhance\',\'' + g.id + '\')">강화</button></div>';
     }).join('')) +
     '<button class="btn ghost wide mt10" onclick="go(\'region\')">돌아간다</button></div>';
 }
@@ -703,7 +703,7 @@ function renderKitchen(sc) {
     COOKS.map(function (c) {
       var it = ITEMS[c.out], can = true;
       for (var m in c.need) if (!hasItem(m, c.need[m])) can = false;
-      return '<div class="item"><span class="ic">🍲</span><span class="grow"><span class="nm">' + it.name + '</span><span class="ds">' + Object.keys(c.need).map(function (m) { return itemName(m) + ' ' + c.need[m]; }).join(' · ') + '</span></span><button class="btn sm ' + (can ? 'gold' : 'ghost') + '" onclick="A(\'cook\',\'' + c.out + '\')">만들기</button></div>';
+      return '<div class="item"><span class="ic">' + itemIco(it.kind, c.out) + '</span><span class="grow"><span class="nm">' + it.name + '</span><span class="ds">' + Object.keys(c.need).map(function (m) { return itemName(m) + ' ' + c.need[m]; }).join(' · ') + '</span></span><button class="btn sm ' + (can ? 'gold' : 'ghost') + '" onclick="A(\'cook\',\'' + c.out + '\')">만들기</button></div>';
     }).join('') + '<button class="btn ghost wide mt10" onclick="go(\'region\')">돌아간다</button></div>';
 }
 function renderFish(sc) {
