@@ -260,7 +260,7 @@
         try { autoSave(); } catch (e) { }
       }
       go('region');
-      toast((skipped ? '도입부를 건너뛰었다 · ' : '') + V70.nameText('{이름:은} 안개 마을로 돌아왔다 · 지도에서 길을 찾자'));
+      toast((skipped ? '도입부를 건너뛰었다 · ' : '') + V70.nameText('{이름:은} 안개 마을에 닿았다 · 이야기 계속에서 성탑으로 가는 길을 잇자'));
     } catch (e) { }
   };
   if (window.ACT) {
