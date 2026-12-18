@@ -14,12 +14,12 @@ SK('purify', '정화', 10, '빛', '독과 화상을 씻고 20 회복.', { cure: 
 SK('ember', '잿불 일격', 18, '재', '잿불을 터뜨려 큰 피해.', { power: 2.6 });
 
 COMPS = {
-  serin: { id: 'serin', name: '세린', role: '약초꾼', hp: .55, atk: .9, def: .7, heal: 1, line: '내가 뒤를 볼게!' },
-  kyle: { id: 'kyle', name: '카일', role: '밀수업자', hp: .7, atk: 1.2, def: .8, line: '이봐, 이쪽이야.' },
-  damwol: { id: 'damwol', name: '담월', role: '사제', hp: .65, atk: .8, def: 1, heal: 1, line: '빛이 함께하오.' },
-  gon: { id: 'gon', name: '곤', role: '대장장이', hp: 1, atk: 1.3, def: 1.4, line: '비켜 봐라, 내가 친다.' },
-  arin: { id: 'arin', name: '아린', role: '비술사', hp: .5, atk: 1.4, def: .6, line: '계산대로야.' },
-  borii: { id: 'borii', name: '보리', role: '정보상', hp: .4, atk: .7, def: .5, line: '형, 저쪽이야!' }
+  serin: { fig: 'img/btl/villager-f.png', id: 'serin', name: '세린', role: '약초꾼', hp: .55, atk: .9, def: .7, heal: 1, line: '내가 뒤를 볼게!' },
+  kyle: { fig: 'img/btl/peddler.png', id: 'kyle', name: '카일', role: '밀수업자', hp: .7, atk: 1.2, def: .8, line: '이봐, 이쪽이야.' },
+  damwol: { fig: 'img/btl/ally-priest.png', id: 'damwol', name: '담월', role: '사제', hp: .65, atk: .8, def: 1, heal: 1, line: '빛이 함께하오.' },
+  gon: { fig: 'img/btl/smith.png', id: 'gon', name: '곤', role: '대장장이', hp: 1, atk: 1.3, def: 1.4, line: '비켜 봐라, 내가 친다.' },
+  arin: { fig: 'img/btl/alchemist.png', id: 'arin', name: '아린', role: '비술사', hp: .5, atk: 1.4, def: .6, line: '계산대로야.' },
+  borii: { fig: 'img/btl/villager-m.png', id: 'borii', name: '보리', role: '정보상', hp: .4, atk: .7, def: .5, line: '형, 저쪽이야!' }
 };
 
 /* 이야기 의뢰 12가지 */

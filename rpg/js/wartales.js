@@ -84,7 +84,12 @@
         out.push({ id: m.id || 'b' + i, name: m.name, job: m.job || '용병', lv: m.lv || G.level, hp: m.hp || 40, hpm: m.hpMax || 50, ar: m.def || 4, look: { hair: '#3a2a20', skin: '#dcbb92', clothColor: ['#4f6e62', '#6a5a7a', '#8a5a4a'][i % 3], hairStyle: '짧은', beard: '없음', helm: '없음' } });
       });
       (G.party || []).slice(0, 3).forEach(function (p, i) {
-        if (typeof p === 'string') return;
+        if (typeof p === 'string') { /* v75: 이야기 동료(세린 등)도 명단에 세운다 */
+          var c = (window.COMPS && COMPS[p]) || null; if (!c) return;
+          var st = window.compStat ? compStat(p) : { hp: 40, def: 3 };
+          out.push({ id: p, name: c.name, job: c.role || '동료', lv: G.level, hp: st.hp, hpm: st.hp, ar: (st.def || 3) * 2, fig: c.fig, look: { hair: '#241c18', skin: '#e8c9a0', clothColor: '#3f5070', hairStyle: '긴', beard: '없음', helm: '없음' } });
+          return;
+        }
         out.push({ id: 'p' + i, name: p.name || '동료', job: p.job || '동료', lv: p.lv || G.level, hp: p.hp || 30, hpm: p.hpMax || 40, ar: p.def || 3, look: { hair: '#241c18', skin: '#e8c9a0', clothColor: '#3f5070', hairStyle: '긴', beard: '없음', helm: '없음' } });
       });
       Object.keys(G.beasts || {}).filter(function (k) { return G.beasts[k] && G.beasts[k].hp > 0; }).slice(0, 3).forEach(function (k, i) {
