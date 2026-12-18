@@ -207,11 +207,16 @@
     } catch (e) { return true; }
   }
   /* v27 의 '자유 출발'이 도입부까지 삼키지 않게, 이야기 부를 때만 잠깐 열어 준다 */
+  V70.inIntroNode = function (id) {
+    var s = String(id || '');
+    return /^a1_(0[1-9]|10)$/.test(s);
+  };
   if (window.enterStory && !window.enterStory.__v70) {
     var _es = window.enterStory;
     window.enterStory = function (id, opts) {
       var sid = String(id || '');
-      if (UI.v70Intro && /^a1_/.test(sid)) {
+      var inIntro = UI.v70Intro || (V70.inIntroNode(sid) && G && !G.flags.v70introDone);
+      if (inIntro && /^a1_/.test(sid)) {
         var keepF = UI.v27FreeStart, keepG = (G && G.flags) ? G.flags.v27free : 0;
         UI.v27FreeStart = 0; if (G && G.flags) G.flags.v27free = 0;
         var r = _es.apply(this, arguments);
@@ -230,6 +235,8 @@
       UIdbg('intro');
       if (window.REG && REG.village) { G.place = 'village'; try { if (window.unlockRegion) unlockRegion('village'); } catch (e) { } }
       enterStory(V70.INTRO_FROM, {});
+      /* 곁에서 이미 떠 있던 알림(자유 출발·배경 안내)은 도입부 화면에서는 지운다 */
+      try { var tb = document.getElementById('toast'); if (tb) tb.innerHTML = ''; } catch (e) { }
       return 1;
     } catch (e) { return 0; }
   };
@@ -245,6 +252,9 @@
           try { fx({ item: { potion: 2, herb: 3 }, flag: 'prologue', exp: 30 }); } catch (e) { }
           G.flags.masterdead = 1; G.flags.serinmet = 1;
           G.story = '';
+        } else {
+          /* 도입부를 읽었으면 이제 본이야기를 따라간다 — 자유 출발 표시를 거둔다 */
+          G.flags.v27free = 0;
         }
         G.place = 'village';
         try { autoSave(); } catch (e) { }
@@ -280,6 +290,10 @@
   }
   /* 이야기 화면에 「도입부 건너뛰고 마을로」 단추 */
   V70.introButton = function () {
+    /* 도중에 새로고침해도 도입부로 돌아오면 건너뛰기 단추가 다시 보인다 */
+    try {
+      if (!UI.v70Intro && UI.view === 'story' && G && !G.flags.v70introDone && V70.inIntroNode(G.story)) UI.v70Intro = 1;
+    } catch (e) { }
     if (!UI.v70Intro || UI.view !== 'story') return;
     var sc = document.getElementById('screen'); if (!sc) return;
     if (sc.querySelector('.v70skip')) return;
