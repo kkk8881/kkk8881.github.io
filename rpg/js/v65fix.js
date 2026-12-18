@@ -267,7 +267,7 @@
                pheaf(꿩 깃) potion(붉은 약병) spear staff tool(곡괭이·밧줄) weapon(검)
      예전 itemIco(갈래) 는 '먹을 것'이면 무조건 빵 그림이라 회복약에도 빵이 떴다.
      ?v=67: 들오리 깃·약초·짐승 가죽이 같은 재료 그림을 함께 쓰던 것을 각각의 그림으로 나눴다. */
-  var ICON_FILES = ['armor', 'axe', 'bow', 'club', 'cook', 'food', 'mat', 'herb', 'leather', 'feather', 'pheaf', 'potion', 'spear', 'staff', 'tool', 'weapon', 'charm', 'ring'];
+  var ICON_FILES = ['armor', 'axe', 'bow', 'club', 'cook', 'food', 'mat', 'herb', 'leather', 'feather', 'pheaf', 'potion', 'spear', 'staff', 'tool', 'weapon', 'charm', 'ring', 'roast', 'fishdish', 'drink'];
   var WEAPON_ICONS = { '도끼': 'axe', '활': 'bow', '창': 'spear', '지팡이': 'staff', '둔기': 'club', '검': 'weapon', '단검': 'weapon' };
   /* id → 그림 (갈래 기본값보다 먼저 본다) */
   var ICON_MAP = {
@@ -301,6 +301,13 @@
     if (k === '무기') { var wc = wcatOfItem(it); if (WEAPON_ICONS[wc]) return WEAPON_ICONS[wc]; return 'weapon'; }
     if (k === '장신구' && /반지/.test(it.name || '')) return 'ring';   /* ?v=69 반지와 목걸이를 나눈다 */
     /* ?v=69 제작 목록 — 같은 ⚒ 하나로 뭉뚱그리지 않고 결과물에 맞는 그림 */
+    if (k === '요리') {
+      var dn = it.name || '';
+      if (/차|수정수|빙수/.test(dn)) return 'drink';
+      if (/구이|불꽃/.test(dn)) return 'roast';
+      if (/생선|해물/.test(dn)) return 'fishdish';
+      if (/빵|파이|과자|떡|케이크/.test(dn)) return 'food';
+    }
     if (k === '도구' && /도끼/.test(it.name || '')) return 'axe';
     if (k === '도구' && /부적|마법진|인장/.test(it.name || '')) return 'charm';
     if (k === '먹을 것' && /약|물|엘릭/.test(it.name || '')) return 'potion';    /* 이름의 '약'은 회복 쪽 */
@@ -330,7 +337,7 @@
         if (k === '무기') mk = (['axe', 'bow', 'spear', 'staff', 'club', 'weapon'].indexOf(key) >= 0);
         else if (k === '방어구') mk = (key === 'armor');
         else if (k === '장신구') mk = (key === 'charm' || key === 'ring');
-        else if (k === '요리') mk = (key === 'cook');
+        else if (k === '요리') mk = (key === 'cook' || key === 'food' || key === 'roast' || key === 'fishdish' || key === 'drink');
         else if (k === '도구') mk = (key === 'tool' || key === 'axe' || key === 'charm');
         else if (k === '재료') mk = (key === 'mat') || (it.cat === '먹이' && (key === 'food' || key === 'cook')) || (['herb', 'leather', 'feather', 'pheaf'].indexOf(key) >= 0);
         else if (k === '먹을 것') { mk = (key === 'food' || key === 'potion') && !(/회복약|큰 회복약|명약|만병약|마력 물|큰 마력 물|해독초/.test(it.name || '') && key !== 'potion'); }
