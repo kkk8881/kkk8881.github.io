@@ -155,7 +155,7 @@
     settlePt('foe', fi, function (pp) {
       var b2 = B(); if (!b2 || !b2.tac || b2.done) return;
       var p = pp || p0;
-      try { V62().guard(p, { dir: toward(bodyPt('me'), p) }); } catch (e) { }
+      try { V62().guard(p, { dir: toward(bodyPt('me'), p), blue: 1, foe: 1 }); } catch (e) { }
       if (LAST && LAST.kind === 'guard' && LAST.i === fi) LAST.p = { x: Math.round(p.x), y: Math.round(p.y) };
     });
     return 1;

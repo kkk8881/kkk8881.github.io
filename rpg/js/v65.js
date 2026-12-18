@@ -185,9 +185,14 @@
     if (kind === 'foe') return sc.querySelectorAll('.btl2 .bunits .unit.foe')[i] || null;
     return sc.querySelectorAll('.btl2 .bunits .unit.ally:not(.me)')[i] || null;
   }
-  V65.flinch = function (kind, i, dir) {
+  V65.flinch = function (kind, i, dir, delay) {
     var F = D().FLINCH || {};
-    var rec = { id: ++FID, kind: kind, i: i || 0, dir: (dir < 0 ? -1 : 1), t0: now(), ms: F.ms || 220 };
+    /* ?v=66: 칼날 호가 닿을 무렵에 맞은 몸이 움찔하도록 살짝 늦춘다.
+       Class 는 곧바로 붙여(검사·다시 그리기에서 잃지 않게) CSS 애니메이션만
+       delay 만큼 기다린다. */
+    var dl = Math.max(0, Math.round(delay || 0));
+    var rec = { id: ++FID, kind: kind, i: i || 0, dir: (dir < 0 ? -1 : 1), t0: now(),
+      delay: dl, ms: dl + (F.ms || 220) };
     FL.push(rec);
     COUNT.flinch++;
     V65.applyFlinch();
@@ -201,14 +206,16 @@
     for (var k = 0; k < FL.length; k++) {
       var f = FL[k], u = unitElOf(sc, f.kind, f.i);
       var el = t - f.t0;
-      if (el >= f.ms) { if (u) { u.classList.remove('v65flinch'); u.style.removeProperty('--v65del'); } continue; }
+      if (el >= f.ms) { if (u) { u.classList.remove('v65flinch'); u.style.removeProperty('--v65del'); u.style.removeProperty('--v65hitDelay'); } continue; }
       keep.push(f);
       if (!u) continue;
       if (u.__v65f === f.id) continue;              /* 같은 상자에 이미 붙어 있다 */
       if (u.classList.contains('v65flinch')) { u.classList.remove('v65flinch'); try { void u.offsetWidth; } catch (e) { } }
       u.style.setProperty('--v65kx', (f.dir * (F.px || 5)).toFixed(1) + 'px');
       u.style.setProperty('--v65kr', (f.dir * (F.deg || 2.6)).toFixed(2) + 'deg');
-      u.style.setProperty('--v65del', '-' + Math.round(el) + 'ms');
+      var dl = f.delay || 0, rem = Math.max(0, dl - el), past = Math.max(0, el - dl);
+      u.style.setProperty('--v65del', '-' + Math.round(past) + 'ms');
+      u.style.setProperty('--v65hitDelay', Math.round(rem) + 'ms');
       u.classList.add('v65flinch');
       try { u.__v65f = f.id; } catch (e2) { }
       n++;
@@ -226,7 +233,9 @@
       var tf = fw ? getComputedStyle(fw).transform : '';
       var im = us[i].querySelector('img.fig');
       var cf = im ? getComputedStyle(im).animationName : '';
-      out.units.push({ cls: us[i].className, tf: tf, imgAnim: cf });
+      var cd = im ? getComputedStyle(im).animationDelay : '';
+      out.units.push({ cls: us[i].className, tf: tf, imgAnim: cf, imgDelay: cd,
+        hitDelay: us[i].style.getPropertyValue('--v65hitDelay') });
     }
     return out;
   };
@@ -285,6 +294,16 @@
     }
     return null;
   }
+  function meleeHitDelay(cat, crit) {
+    var D65 = D(), A = D65.ARC || {};
+    var cfg = A[cat] || A['검'] || { life: .26 };
+    var life = cfg.life || .26; if (crit) life *= 1.12;
+    var k = (window.V66D && V66D.MELEE_DELAY_K) || 0.38;
+    var lo = (window.V66D && V66D.MELEE_DELAY_MIN) || 45;
+    var hi = (window.V66D && V66D.MELEE_DELAY_MAX) || 95;
+    return Math.max(lo, Math.min(hi, Math.round(life * 1000 * k)));
+  }
+  V65.meleeHitDelay = meleeHitDelay;
   function after65(ctx) {
     if (!ctx) return;
     var b = B(); if (!b || !b.tac || b.done) return;
@@ -294,11 +313,12 @@
         var fp = ptOf(V62().foePt, ctx.fi);
         if (fp) V65.slash(fp, { cat: ctx.cat, dir: ctx.dir, crit: ctx.crit });
       }
-      if (ctx.fi >= 0) V65.flinch('foe', ctx.fi, ctx.dir);
+      if (ctx.fi >= 0) V65.flinch('foe', ctx.fi, ctx.dir, meleeHitDelay(ctx.cat, ctx.crit));
       return;
     }
-    if (ctx.kind === 'foeHitMe') { if (ctx.melee) V65.flinch('me', 0, ctx.dir); return; }
-    if (ctx.kind === 'foeHitAlly') { if (ctx.melee) V65.flinch('ally', ctx.ai, ctx.dir); return; }
+    var fdelay = (window.V66D && V66D.MELEE_FOE_DELAY) || 70;
+    if (ctx.kind === 'foeHitMe') { if (ctx.melee) V65.flinch('me', 0, ctx.dir, fdelay); return; }
+    if (ctx.kind === 'foeHitAlly') { if (ctx.melee) V65.flinch('ally', ctx.ai, ctx.dir, fdelay); return; }
   }
 
   var _push = window.pushLog;

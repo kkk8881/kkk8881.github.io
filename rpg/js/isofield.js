@@ -251,6 +251,73 @@
     if (kind === 'ship') return 'rgba(84,60,38,.98)';
     return 'rgba(98,92,84,.98)';
   }
+  /* ?v=66: 돌바닥 천의 가장자리 밝기 보정.
+     pave-cobble.jpg 는 위·아래 가장자리 12~24px 이 가운데보다 평균 3~4 밝다
+     (실측: 가장자리 87.8 · 가운데 83.7). 7.4m마다 되풀이되는 그 밝은 테가
+     광장을 가로지르는 옅은 밝은 줄(검사 단차 5~6)로 남았다.
+     천을 한 번만 복사해 가장자리 띠의 행·열 평균을 가운데 평균에 맞추고,
+     안쪽으로 갈수록 보정을 1로 풀어 준다. 결 무늬는 그대로 둔다. */
+  var PAVENORM = {};
+  function paveNorm(im) {
+    if (!im || !im.__ok) return im;
+    if (window.V66D && V66D.PAVE_FIX === 0) return im;
+    var key = im.src || ''; if (!key) return im;
+    var c = PAVENORM[key]; if (c && c.__orig === im) return c;
+    try {
+      var nw = im.naturalWidth || im.width, nh = im.naturalHeight || im.height;
+      if (!(nw >= 16 && nh >= 16)) return im;
+      var cv = document.createElement('canvas'); cv.width = nw; cv.height = nh;
+      var g2 = cv.getContext('2d', { willReadFrequently: true }) || cv.getContext('2d');
+      g2.drawImage(im, 0, 0, nw, nh);
+      var id = g2.getImageData(0, 0, nw, nh), d = id.data, i, x, y;
+      var B0 = (window.V66D && V66D.PAVE_EDGE_BAND) || 32;
+      var B = Math.max(6, Math.min(B0, Math.floor(Math.min(nw, nh) * .2)));
+      var rm = new Float32Array(nh), cm = new Float32Array(nw);
+      for (y = 0; y < nh; y++) {
+        var rs = 0;
+        for (x = 0; x < nw; x++) { i = (y * nw + x) * 4; rs += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; }
+        rm[y] = rs / nw;
+      }
+      for (x = 0; x < nw; x++) {
+        var cs0 = 0;
+        for (y = 0; y < nh; y++) { i = (y * nw + x) * 4; cs0 += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; }
+        cm[x] = cs0 / nh;
+      }
+      var tr = 0, tn = 0, tc = 0;
+      for (y = B; y < nh - B; y++) { tr += rm[y]; tn++; }
+      tr /= Math.max(1, tn);
+      tn = 0;
+      for (x = B; x < nw - B; x++) { tc += cm[x]; tn++; }
+      tc /= Math.max(1, tn);
+      var fy = new Float32Array(nh), fx = new Float32Array(nw);
+      for (y = 0; y < nh; y++) {
+        var dy = Math.min(y, nh - 1 - y), wy = dy < B ? (1 - dy / B) : 0;
+        fy[y] = (wy > 0 && rm[y] > 1 && tr > 1) ? Math.pow(tr / rm[y], wy) : 1;
+      }
+      for (x = 0; x < nw; x++) {
+        var dx = Math.min(x, nw - 1 - x), wx = dx < B ? (1 - dx / B) : 0;
+        fx[x] = (wx > 0 && cm[x] > 1 && tc > 1) ? Math.pow(tc / cm[x], wx) : 1;
+      }
+      for (y = 0; y < nh; y++) {
+        for (x = 0; x < nw; x++) {
+          var f = fy[y] * fx[x];
+          if (f === 1) continue;
+          i = (y * nw + x) * 4;
+          d[i] = Math.max(0, Math.min(255, Math.round(d[i] * f)));
+          d[i + 1] = Math.max(0, Math.min(255, Math.round(d[i + 1] * f)));
+          d[i + 2] = Math.max(0, Math.min(255, Math.round(d[i + 2] * f)));
+        }
+      }
+      g2.putImageData(id, 0, 0);
+      cv.__ok = 1; cv.__orig = im; cv.__v66key = key + '#v66n';
+      PAVENORM[key] = cv; return cv;
+    } catch (e) { return im; }
+  }
+  function paveImg(kind) {
+    var im = img(paveTex(kind));
+    if (!im || !im.__ok) return im;
+    return paveNorm(im);
+  }
 
   var TEXALIAS = { steppe: 'grass', plains: 'grass', sand: 'dirt', ruin: 'dirt', coast: 'dirt', ash: 'dirt', stone: 'dirt', temple: 'dirt' };
   function groundTex(terr, dark) {
@@ -962,7 +1029,7 @@
       for (var ci = 0; ci < sc.pave.length; ci++) {
         var pv = sc.pave[ci];
         if (box && !hit(pv.x - 3, pv.y - 3, pv.x + pv.w + 3, pv.y + pv.h + 3)) continue;
-        var pim = img(paveTex(pv.kind));
+        var pim = paveImg(pv.kind);
         /* ?v=61: 이웃한 돌길·마당과 맞닿은 변은 0.3m 넉넉히 깐다 — 두 판이
            맞닿은 자리에 1~2px 틈이 남아 그 아래 길이 비치면서 광장을 가로지르는
            회색 직선으로 보였다(주인님 검수 지적). 잔디와 맞닿은 변은 그대로
@@ -1135,7 +1202,7 @@
         if (tq[1] < ty0) ty0 = tq[1];
         if (tq[2] > tx1) tx1 = tq[2];
         if (tq[3] > ty1) ty1 = tq[3];
-        var tim = img(paveTex(PZ[tz].kind));
+        var tim = paveImg(PZ[tz].kind);
         if (!tim || !tim.__ok) texOk = 0;
       }
       var wx0 = Math.max(tx0, bx0), wy0 = Math.max(ty0, by0);
@@ -2279,7 +2346,8 @@
      그대로 이어지도록(늘여 그리지 않고) 미리 둘레를 한 바퀴 감아 둔다. */
   var BLED = {}, BLED_N = 0;
   function bledGround(im) {
-    var c = BLED[im.src];
+    var key = im.__v66key || im.src;
+    var c = BLED[key];
     if (c && c.im === im) return c;
     var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
     var b = 12;
@@ -2298,7 +2366,7 @@
     gg.drawImage(im, w - b, 0, b, b, 0, h + b, b, b);
     gg.drawImage(im, 0, 0, b, b, w + b, h + b, b, b);
     if (BLED_N > 3) { BLED = {}; BLED_N = 0; }
-    c = BLED[im.src] = { cv: cv, im: im, b: b, n: ++BLED_N };
+    c = BLED[key] = { cv: cv, im: im, b: b, n: ++BLED_N };
     return c;
   }
   function tileDraw(g, im, x, y, T, i, j) {
@@ -2307,12 +2375,13 @@
     g.save();
     g.translate(x + T / 2, y + T / 2);
     g.scale(fx, fy);
-    if (e > 0 && im.naturalWidth) {
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    if (e > 0 && iw) {
       /* 안쪽은 1:1 그대로, 둘레만 이웃 결로 채워 겹친다 */
       var k = e / T;
-      var sw = im.naturalWidth * (1 + 2 * k), sh = im.naturalHeight * (1 + 2 * k);
+      var sw = iw * (1 + 2 * k), sh = ih * (1 + 2 * k);
       var bl = bledGround(im);
-      g.drawImage(bl.cv, bl.b - im.naturalWidth * k, bl.b - im.naturalHeight * k, sw, sh,
+      g.drawImage(bl.cv, bl.b - iw * k, bl.b - ih * k, sw, sh,
         -T / 2 - e, -T / 2 - e, T + e * 2, T + e * 2);
     } else {
       g.drawImage(im, -T / 2, -T / 2, T, T);

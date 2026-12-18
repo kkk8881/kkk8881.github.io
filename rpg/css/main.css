@@ -4367,8 +4367,9 @@ body.inbattle #toast{top:92px!important;bottom:auto!important}
   20%{filter:brightness(1.7) saturate(.62) drop-shadow(0 0 8px rgba(255,226,180,.9))}
   100%{filter:brightness(1)}
 }
-.btl2.tac .unit.v65flinch .figwrap{animation:v65recoil .22s cubic-bezier(.22,.8,.3,1) var(--v65del,0s) 1}
-.btl2.tac .unit.v65flinch img.fig{animation:v65flash .2s ease-out var(--v65del,0s) 1}
+/* ?v=66: 칼날 호가 몸에 닿을 무렵(--v65hitDelay)에 움찔·번쩍이 함께 시작한다 */
+.btl2.tac .unit.v65flinch .figwrap{animation:v65recoil .22s cubic-bezier(.22,.8,.3,1) calc(var(--v65del,0ms) + var(--v65hitDelay,0ms)) 1}
+.btl2.tac .unit.v65flinch img.fig{animation:v65flash .2s ease-out calc(var(--v65del,0ms) + var(--v65hitDelay,0ms)) 1}
 
 /* ══ 전장 위 자세 — 글자 딱지 없이 몸으로 읽는다 (v61 정돈 원칙 유지) ══ */
 /* ① 적의 '방패 올림' — 가슴 앞에 푸른 방패 면이 서서 숨쉬듯 밝아진다 */
@@ -4465,3 +4466,50 @@ details.v65howto .v65howtoin{font-size:12.5px;line-height:1.65;color:#c9b49a;bac
 .v65facs > .v65flab{font-size:10.5px;color:#b9a482;letter-spacing:.3px;margin:2px 0 2px 2px}
 .v65facs > .v31more{margin-top:4px}
 .v65others{display:flex;flex-direction:column;gap:6px}
+
+/* ── v66: 적 방패 올림 자세(더 또렷한 방패 꼴 · 들어 올리는 동작) · 타격 박자 ── */
+
+/* 적 방패 올림 — v65의 푸른 타원을 방패 꼴로 다듬는다.
+   · 가운데 철못(boss)과 두른 테, 아래로 좁아지는 방패 면
+   · 적 쪽을 향해 앞으로 내밀고(--v65gx), 숨쉬듯 밝아진다(v65guardBreath 이름 유지)
+   · 새로 올린 순간(v66guardIn)에는 아래에서 들어 올리며 크게 번쩍인다 */
+@keyframes v66guardLift{
+  0%{opacity:0;transform:translateX(calc(-50% + var(--v65gx,1) * 4%)) translateY(22%) scale(.68) rotate(calc(var(--v65gx,1) * -9deg))}
+  58%{opacity:1;transform:translateX(calc(-50% + var(--v65gx,1) * 20%)) translateY(-5%) scale(1.10) rotate(calc(var(--v65gx,1) * 4deg))}
+  100%{opacity:.92;transform:translateX(calc(-50% + var(--v65gx,1) * 17%)) translateY(0) scale(1) rotate(calc(var(--v65gx,1) * 2deg))}
+}
+@keyframes v66guardGlint{
+  0%,100%{filter:drop-shadow(0 0 7px rgba(120,170,255,.78)) brightness(1)}
+  50%{filter:drop-shadow(0 0 12px rgba(170,212,255,.98)) brightness(1.12)}
+}
+.btl2.tac .unit.foe.v59guard .figwrap:before{
+  content:''; position:absolute; left:50%; top:14%; width:58%; height:60%;
+  transform:translateX(calc(-50% + var(--v65gx,1) * 17%)) rotate(calc(var(--v65gx,1) * 2deg));
+  z-index:2; pointer-events:none;
+  border-radius:46% 46% 52% 52% / 36% 36% 64% 64%;
+  background:
+    radial-gradient(circle at 49% 41%, rgba(246,251,255,.98) 0 2.2%, rgba(150,190,255,.92) 3% 7.6%, rgba(24,48,112,.72) 8.6% 10.6%, rgba(0,0,0,0) 11.8%),
+    linear-gradient(90deg, rgba(0,0,0,0) 0 48%, rgba(234,246,255,.30) 49% 51%, rgba(0,0,0,0) 52% 100%),
+    linear-gradient(124deg, rgba(244,250,255,.32) 0 14%, rgba(0,0,0,0) 15% 100%),
+    radial-gradient(ellipse at 46% 35%, rgba(158,202,255,.72) 0%, rgba(80,130,230,.50) 54%, rgba(34,64,150,.22) 90%);
+  border:2px solid rgba(190,224,255,.92);
+  box-shadow:0 0 11px rgba(126,180,255,.88), inset 0 0 13px rgba(198,228,255,.5), inset 0 -9px 14px rgba(46,82,170,.26);
+  animation:v65guardBreath 2.1s ease-in-out infinite, v66guardGlint 2.6s ease-in-out infinite;
+}
+.btl2.tac .unit.foe.v59guard.v66guardIn .figwrap:before{
+  animation:v66guardLift .38s cubic-bezier(.22,.8,.3,1) 1,
+            v65guardBreath 2.1s ease-in-out .38s infinite,
+            v66guardGlint 2.6s ease-in-out infinite;
+}
+/* 방패를 부수면 자세도 함께 무너진다 — v59battle 이 v59guard 를 떼지만,
+   잠깐 남는 동안에도 빛이 꺼지지 않게 전환을 짧게 둔다 */
+.btl2.tac .unit.foe.v59guard .figwrap:before{transition:opacity .16s ease-out}
+
+/* 적이 방패를 올리는 순간의 빛(v62.guard) — 푸른 빛을 조금 더 또렷하게 */
+.btl2 .btlcam .v62guard.v66blue{border-color:rgba(198,226,255,.95)!important;box-shadow:inset 0 0 12px rgba(172,210,255,.62),0 0 12px rgba(124,178,255,.72)!important}
+.btl2 .btlcam .v62gglow.v66blue{background:radial-gradient(circle,rgba(230,244,255,.78) 0%,rgba(136,186,255,.4) 42%,rgba(110,160,255,0) 74%)!important}
+.btl2 .btlcam .v62gface.v66blue{border-color:rgba(220,240,255,.96)!important;box-shadow:0 0 10px rgba(142,192,255,.88)!important;background:linear-gradient(180deg,rgba(210,234,255,.24),rgba(76,124,226,.2))!important}
+
+/* 맞은 쪽 움찔 타이밍 — v65 CSS 의 animation-delay 가 --v65del + --v65hitDelay 를
+   합쳐 쓰도록 v65.css 에서 고쳤다. 여기서는 다시 그릴 때 기본값만 잡아 둔다. */
+.btl2.tac .unit.v65flinch{--v65hitDelay:0ms}

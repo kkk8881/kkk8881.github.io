@@ -425,19 +425,37 @@
       var k = key(u.o.x, u.o.y);
       if (!used[k]) { used[k] = 1; return; }
       /* 겹쳤다 — 빈 옆 칸을 찾아 비켜 세운다 */
-      var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
-      for (var n = 0; n < DIRS.length; n++) {
-        var nx = u.o.x + DIRS[n][0], ny = u.o.y + DIRS[n][1];
-        if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
-        if (ter(nx, ny).block) continue;
-        if (used[key(nx, ny)]) continue;
+      function freeStackCell(nx, ny) {
+        if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) return false;
+        if (ter(nx, ny).block) return false;
+        if (used[key(nx, ny)]) return false;
         var occ = false;
         (b.tac.foes || []).forEach(function (f) { if (f.x === nx && f.y === ny) occ = true; });
         (b.tac.allies || []).forEach(function (a2) { if (a2.x === nx && a2.y === ny) occ = true; });
         if (b.tac.hero.x === nx && b.tac.hero.y === ny) occ = true;
-        if (occ) continue;
+        return !occ;
+      }
+      var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+      for (var n = 0; n < DIRS.length; n++) {
+        var nx = u.o.x + DIRS[n][0], ny = u.o.y + DIRS[n][1];
+        if (!freeStackCell(nx, ny)) continue;
         u.o.x = nx; u.o.y = ny; used[key(nx, ny)] = 1; moved++;
         return;
+      }
+      /* ?v=66: 이웃 여덟 칸이 모두 막힌 좁은 자리(전투가 붙은 한가운데)에서는
+         둘레 2~6칸까지 넓혀 가장 가까운 빈 칸으로 비켜 세운다.
+         예전에는 갈 곳이 없으면 그대로 겹친 채 남아 자동 전투 검사와 실제
+         전장에서 두 몸이 한 칸에 포개졌다. */
+      for (var rad = 2; rad <= 6; rad++) {
+        for (var dy = -rad; dy <= rad; dy++) {
+          for (var dx = -rad; dx <= rad; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+            var x2 = u.o.x + dx, y2 = u.o.y + dy;
+            if (!freeStackCell(x2, y2)) continue;
+            u.o.x = x2; u.o.y = y2; used[key(x2, y2)] = 1; moved++;
+            return;
+          }
+        }
       }
     });
     if (moved && !silent) { try { render(); } catch (e) { } }

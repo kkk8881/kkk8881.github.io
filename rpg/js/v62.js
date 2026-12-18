@@ -144,7 +144,12 @@
       arc: (cfg.arc || .1) * Math.min(1.2, dist / 220),
       elem: e, crit: !!opt.crit
     });
-    o.onEnd = function () { V62.hit(to, { elem: e, crit: !!opt.crit, kind: kind }); };
+    /* ?v=66: 탄도가 닿는 바로 그 프레임에 착탄과 기록(피해·움찔)을 함께 맞춘다.
+       예전에는 기록을 30ms 먼저 보내, 화살이 닿기 전에 맞은 이가 움찔했다. */
+    o.onEnd = function () {
+      V62.hit(to, { elem: e, crit: !!opt.crit, kind: kind });
+      if (opt.onHit) { try { opt.onHit(); } catch (e66) { } }
+    };
     return { kind: kind, dur: dur, dist: dist };
   };
   /* ② 맞은 자리 */
@@ -195,7 +200,7 @@
     opt = opt || {};
     var g = D().GUARD || {};
     COUNT.guard++;
-    push({ k: 'guard', p: p, life: g.life || .52, d: opt.dir || { x: 1, y: -.1 } });
+    push({ k: 'guard', p: p, life: g.life || .52, d: opt.dir || { x: 1, y: -.1 }, blue: !!opt.blue, foe: !!opt.foe });
   };
 
   /* ══ 3. 조각 만들기 (DOM) ════════════════════════════════ */
@@ -393,6 +398,8 @@
       var gf2 = gr * 1.9;
       gface.style.width = gf2 + 'px'; gface.style.height = gf2 + 'px';
       gface.style.marginLeft = (-gf2 / 2) + 'px'; gface.style.marginTop = (-gf2 / 2) + 'px';
+      /* ?v=66: 적이 올리는 방패는 더 푸르게 — 누가 올렸는지 빛만으로도 읽힌다 */
+      if (o.blue) { gd.classList.add('v66blue'); gglow.classList.add('v66blue'); gface.classList.add('v66blue'); }
       o.el3 = add(o, gface);
     } else if (o.k === 'shards') {
       var n3 = (D().SHARD || {}).n || 8;
@@ -687,22 +694,31 @@
     window.pushLog = function (t, c) {
       var args = arguments, self = this, pl = null;
       try { pl = plan(String(t || ''), c); } catch (e) { pl = null; }
-      if (!pl) return _pushLog.apply(self, args);
-      try {
-        if (pl.kind === 'shoot') V62.shoot(pl.from, pl.to, pl.opt);
-        else if (pl.kind === 'shield') V62.shield(pl.p, pl.dir, { text: pl.text });
-        else if (pl.kind === 'shards') V62.shards(pl.p);
-      } catch (e2) { }
+      if (!pl) return _pushLog.apply(this, arguments);
       if (pl.kind === 'shoot') {
-        var dur = .3;
-        try {
-          var dist = Math.hypot(pl.to.x - pl.from.x, pl.to.y - pl.from.y);
-          dur = clamp(dist / ((D().ARROW || {}).speed || 800), .26, .62);
-        } catch (e3) { }
+        /* ?v=66: 정해 둔 시간(30ms 먼저)이 아니라 **화살이 실제로 닿는 순간**
+           기록을 보낸다. 연출이 끝나기 전에 판이 멈춰도 안전하도록 늦은
+           안전 타이머도 함께 둔다(한 번만 기록). */
+        var delivered = false, sh = null;
+        var landLog = function () {
+          if (delivered) return;
+          delivered = true;
+          try { _pushLog.apply(self, args); } catch (e4) { }
+        };
+        var opt = {};
+        for (var kk in (pl.opt || {})) opt[kk] = pl.opt[kk];
+        opt.onHit = landLog;
         COUNT.deferred++;
-        setTimeout(function () { try { _pushLog.apply(self, args); } catch (e4) { } }, Math.round(dur * 1000) - 30);
+        try { sh = V62.shoot(pl.from, pl.to, opt); }
+        catch (e2) { try { V62.shoot(pl.from, pl.to, pl.opt); } catch (e2b) { } }
+        var dur = (sh && sh.dur) || .3;
+        try { setTimeout(landLog, Math.round(dur * 1000) + 420); } catch (e3) { landLog(); }
         return;
       }
+      try {
+        if (pl.kind === 'shield') V62.shield(pl.p, pl.dir, { text: pl.text });
+        else if (pl.kind === 'shards') V62.shards(pl.p);
+      } catch (e2c) { }
       return _pushLog.apply(self, args);
     };
     window.pushLog.__v62 = 1;
