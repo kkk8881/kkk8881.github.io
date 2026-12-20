@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="휴대폰 마이크로 일본어·영어 소리를 듣고 한국어 자막으로 바로 보여 주는 번역기">
+<title>실시간 일본어·영어 소리 번역기</title>
+<style>
+  :root {
+    --bg: #07090f;
+    --panel: rgba(255, 255, 255, .05);
+    --panel-border: rgba(255, 255, 255, .09);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --mint: #34d399;
+    --mint-soft: #6ee7b7;
+    --kr-size: 30px;
+    --src-size: 15px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+  body {
+    min-height: 100dvh;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "SamsungOne", "Malgun Gothic", "맑은 고딕", sans-serif;
+    background:
+      radial-gradient(900px 460px at 50% -190px, rgba(52, 211, 153, .20), transparent 62%),
+      radial-gradient(700px 420px at 100% 105%, rgba(59, 130, 246, .10), transparent 62%),
+      var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body[data-size="normal"] { --kr-size: 30px; --src-size: 15px; }
+  body[data-size="big"]    { --kr-size: 42px; --src-size: 19px; }
+  body[data-size="huge"]   { --kr-size: 56px; --src-size: 22px; }
+
+  button { font-family: inherit; }
+  button:focus-visible { outline: 2px solid var(--mint-soft); outline-offset: 2px; }
+
+  .app {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    padding: 12px 14px calc(20px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ---------- top ---------- */
+  .topbar { padding: 2px 4px 0; display: flex; flex-direction: column; gap: 4px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(19px, 5.3vw, 22px);
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  h1 .hl { color: var(--mint-soft); }
+  .tagline {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: -.005em;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 22px;
+  }
+
+  .controls {
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .field-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: .01em;
+    padding: 0 2px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .field-label .hint { font-size: 11.5px; font-weight: 600; color: var(--dim); }
+
+  /* language: two big front-and-centre buttons */
+  .lang-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .lang-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    height: 62px;
+    padding: 0 10px;
+    border-radius: 18px;
+    border: 1.5px solid rgba(255, 255, 255, .13);
+    background: rgba(255, 255, 255, .05);
+    color: #e2e8f0;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform .12s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease;
+  }
+  .lang-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .10);
+    color: #e2e8f0;
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0;
+    transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+  }
+  .lang-btn.active .lang-mark {
+    background: rgba(52, 211, 153, .28);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(110, 231, 183, .45);
+  }
+  .lang-btn:active { transform: scale(.97); }
+  .lang-btn.active {
+    background: linear-gradient(180deg, rgba(52, 211, 153, .26), rgba(16, 185, 129, .12));
+    border-color: var(--mint);
+    color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(52, 211, 153, .28), 0 10px 26px -12px rgba(52, 211, 153, .65);
+  }
+  .lang-btn.active::after {
+    content: "✓";
+    position: absolute;
+    top: 7px;
+    right: 10px;
+    font-size: 13px;
+    line-height: 1;
+    font-weight: 900;
+    color: var(--mint-soft);
+  }
+  .lang-etc {
+    align-self: center;
+    margin: 0 auto;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px dashed rgba(255, 255, 255, .17);
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .lang-etc.active {
+    color: #bbf7d0;
+    border-style: solid;
+    border-color: rgba(52, 211, 153, .55);
+    background: rgba(52, 211, 153, .10);
+  }
+
+  /* listen button */
+  .listen-btn {
+    position: relative;
+    width: 100%;
+    height: 74px;
+    border: 0;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -.01em;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform .12s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
+  }
+  .listen-btn .btn-ico { font-size: 28px; line-height: 1; }
+  .listen-btn.idle {
+    color: #03150b;
+    background: linear-gradient(180deg, #3add98 0%, #16a34a 100%);
+    box-shadow: 0 14px 30px -12px rgba(34, 197, 94, .65), inset 0 1px 0 rgba(255, 255, 255, .32);
+  }
+  .listen-btn.listening {
+    color: #ffffff;
+    background: linear-gradient(180deg, #f45a63 0%, #dc2626 100%);
+    box-shadow: 0 14px 30px -12px rgba(239, 68, 68, .65), inset 0 1px 0 rgba(255, 255, 255, .24);
+    animation: breathe 1.8s ease-in-out infinite;
+  }
+  .listen-btn:active { transform: scale(.985); }
+  .listen-btn:disabled {
+    color: #cbd5e1;
+    background: #334155;
+    box-shadow: none;
+    opacity: .55;
+    cursor: not-allowed;
+  }
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .42), 0 14px 30px -12px rgba(239, 68, 68, .65); }
+    50%      { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0), 0 14px 30px -12px rgba(239, 68, 68, .65); }
+  }
+
+  /* status */
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    font-weight: 700;
+    color: var(--muted);
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid rgba(255, 255, 255, .07);
+  }
+  .status .dot {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #64748b;
+  }
+  .status.listening { color: #bbf7d0; background: rgba(34, 197, 94, .10); border-color: rgba(34, 197, 94, .28); }
+  .status.listening .dot {
+    background: #4ade80;
+    animation: dotPulse 1.4s ease-out infinite;
+  }
+  .status.warn { color: #fde68a; background: rgba(245, 158, 11, .10); border-color: rgba(245, 158, 11, .30); }
+  .status.warn .dot { background: #fbbf24; }
+  .status.error { color: #fecaca; background: rgba(239, 68, 68, .10); border-color: rgba(239, 68, 68, .30); }
+  .status.error .dot { background: #f87171; }
+  @keyframes dotPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(74, 222, 128, .55); }
+    70%  { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  }
+
+  /* font size */
+  .size-row { display: flex; align-items: center; gap: 10px; }
+  .seg {
+    flex: 1;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .08);
+  }
+  .seg button {
+    flex: 1;
+    min-height: 38px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+    transition: background .15s ease, color .15s ease;
+  }
+  .seg button.active {
+    background: #e2e8f0;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  }
+
+  /* ---------- subtitle stage ---------- */
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 206px;
+    max-height: 58vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 13px 16px 18px;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: #000000;
+    box-shadow: 0 22px 50px -22px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .05);
+  }
+  .stage-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 18px;
+  }
+  .stage-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    color: #8a9ab0;
+  }
+  .stage-tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fbbf24;
+    visibility: hidden;
+    text-align: right;
+  }
+  .stage-tag.show { visibility: visible; }
+  .stage-tag.busy { color: #93c5fd; }
+  .stage-tag.err { color: #fca5a5; }
+
+  .src {
+    padding-left: 9px;
+    border-left: 2px solid rgba(148, 163, 184, .38);
+    font-size: var(--src-size);
+    line-height: 1.45;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    color: #b4c0d2;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    transition: font-size .15s ease;
+  }
+  .src:empty { display: none; }
+
+  .kr {
+    flex: 1;
+    font-size: var(--kr-size);
+    line-height: 1.32;
+    font-weight: 800;
+    letter-spacing: -.015em;
+    color: #ffffff;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, .65);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    transition: font-size .15s ease;
+  }
+  .kr.placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 112px;
+    padding: 6px 4px;
+    font-size: 17px;
+    line-height: 1.55;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    color: #5f6f85;
+    text-align: center;
+    word-break: keep-all;
+    text-shadow: none;
+  }
+
+  /* ---------- history ---------- */
+  .history { padding: 12px 12px 10px; }
+  .hist-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 1px 4px 9px;
+  }
+  .hist-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #e2e8f0;
+  }
+  .hist-count { font-size: 12px; font-weight: 700; color: var(--dim); }
+  .clear-btn {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(255, 255, 255, .06);
+    color: #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .clear-btn:disabled { opacity: .38; cursor: default; }
+
+  .hist-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 272px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hist-list:empty { display: none; }
+  .hist-item {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid rgba(255, 255, 255, .06);
+  }
+  .hist-item.new {
+    border-color: rgba(52, 211, 153, .45);
+    animation: slideIn .38s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); background: rgba(52, 211, 153, .16); }
+    to   { opacity: 1; transform: none; }
+  }
+  .hist-meta { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+  .hist-time { font-size: 11.5px; font-weight: 600; color: #7c8ba1; }
+  .hist-lang {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #94a3b8;
+    background: rgba(255, 255, 255, .07);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .hist-kr {
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 700;
+    color: #f1f5f9;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .hist-src {
+    margin-top: 3px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--muted);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .hist-empty {
+    padding: 8px 8px 10px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--dim);
+    text-align: center;
+    word-break: keep-all;
+  }
+
+  .guide {
+    margin: 0 4px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #7c8ba1;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 480px) {
+    body[data-size="normal"] { --kr-size: 34px; --src-size: 16px; }
+    body[data-size="big"]    { --kr-size: 46px; --src-size: 20px; }
+    body[data-size="huge"]   { --kr-size: 62px; --src-size: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .listen-btn.listening, .status.listening .dot, .hist-item.new { animation: none; }
+    .stage, .kr, .src, .lang-btn, .listen-btn, .seg button { transition: none; }
+  }
+</style>
+</head>
+<body data-size="normal">
+<div class="app">
+
+  <header class="topbar">
+    <h1>실시간 <span class="hl">일본어·영어</span> 소리 번역기</h1>
+    <p class="tagline">소리만 들으면 한국어 자막으로 바로 보여 드려요</p>
+  </header>
+
+  <section class="panel controls" aria-label="조작">
+
+    <div>
+      <div class="field-label"><span>듣는 말</span><span class="hint">누르면 바로 바뀌어요</span></div>
+      <div class="lang-grid" role="group" aria-label="듣는 말 고르기">
+        <button type="button" class="lang-btn active" data-lang="ja-JP" aria-pressed="true"><span class="lang-mark" aria-hidden="true">あ</span><span>일본어</span></button>
+        <button type="button" class="lang-btn" data-lang="en-US" aria-pressed="false"><span class="lang-mark" aria-hidden="true">A</span><span>영어</span></button>
+      </div>
+      <div style="display:flex; justify-content:center; margin-top:8px;">
+        <button type="button" class="lang-etc" data-lang="zh-CN" aria-pressed="false">그 밖에 · 중국어 듣기</button>
+      </div>
+    </div>
+
+    <button type="button" id="toggleBtn" class="listen-btn idle" aria-pressed="false">
+      <span class="btn-ico" id="toggleIcon" aria-hidden="true">🎙️</span>
+      <span id="toggleLabel">듣기 시작</span>
+    </button>
+
+    <div class="status idle" id="statusBox" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="statusText">대기 중</span>
+    </div>
+
+    <div class="size-row">
+      <span class="field-label" style="padding:0;">글자 크기</span>
+      <div class="seg" role="group" aria-label="글자 크기">
+        <button type="button" data-size="normal" class="active" aria-pressed="true">보통</button>
+        <button type="button" data-size="big" aria-pressed="false">크게</button>
+        <button type="button" data-size="huge" aria-pressed="false">아주 크게</button>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="stage" id="stage" aria-label="한국어 자막">
+    <div class="stage-top">
+      <span class="stage-title">지금 한국어 자막</span>
+      <span class="stage-tag" id="stageTag"></span>
+    </div>
+    <div class="src" id="srcText"></div>
+    <div class="kr placeholder" id="krText" lang="ko" aria-live="polite" aria-atomic="true">듣기 시작을 누르면 여기에 한국어 자막이 크게 나와요.</div>
+  </section>
+
+  <section class="panel history" aria-label="최근 자막 기록">
+    <div class="hist-head">
+      <span class="hist-title">최근 기록 <span class="hist-count" id="histCount"></span></span>
+      <button type="button" id="clearHistory" class="clear-btn" disabled>기록 지우기</button>
+    </div>
+    <ul class="hist-list" id="histList"></ul>
+    <div class="hist-empty" id="histEmpty">아직 번역한 문장이 없어요.<br>듣기 시작을 누르면 여기에 하나씩 쌓여요.</div>
+  </section>
+
+  <p class="guide">인터넷 사이트 영상 소리가 휴대폰 마이크에 들리게 틀어 두시면 바로 번역됩니다. 같은 휴대폰 안에서 다른 창 소리를 동시에 잡는 기능은 보안상 제한될 수 있어요.</p>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  var LANG_INFO = {
+    'ja-JP': { name: '일본어', sl: 'ja', htmlLang: 'ja' },
+    'en-US': { name: '영어', sl: 'en', htmlLang: 'en' },
+    'zh-CN': { name: '중국어', sl: 'zh-CN', htmlLang: 'zh-CN' }
+  };
+  var LANGS = ['ja-JP', 'en-US', 'zh-CN'];
+  var SIZES = ['normal', 'big', 'huge'];
+  var MAX_HISTORY = 30;
+  var INTERIM_DEBOUNCE = 350;
+  var RESTART_DELAY = 150;
+  var MAX_CACHE = 120;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    statusBox: $('statusBox'),
+    statusText: $('statusText'),
+    toggleBtn: $('toggleBtn'),
+    toggleIcon: $('toggleIcon'),
+    toggleLabel: $('toggleLabel'),
+    langBtns: Array.prototype.slice.call(document.querySelectorAll('[data-lang]')),
+    sizeBtns: Array.prototype.slice.call(document.querySelectorAll('[data-size]')),
+    stage: $('stage'),
+    stageTag: $('stageTag'),
+    srcText: $('srcText'),
+    krText: $('krText'),
+    histList: $('histList'),
+    histEmpty: $('histEmpty'),
+    histCount: $('histCount'),
+    clearBtn: $('clearHistory')
+  };
+
+  var state = { lang: 'ja-JP', size: 'normal', running: false };
+  var history = [];
+
+  var rec = null;
+  var recActive = false;
+  var restartTimer = null;
+  var nextDelay = RESTART_DELAY;
+  var handledFinals = 0;
+
+  var interimTimer = null;
+  var lastInterimText = '';
+  var lastTranslatedSource = '';
+  var lastFinalText = '';
+  var lastFinalAt = 0;
+
+  var translateSeq = 0;
+  var activeController = null;
+  var translationCache = new Map();
+
+  var wakeLock = null;
+  var stageStickBottom = true;
+  var PLACEHOLDER_IDLE = '듣기 시작을 누르면 여기에 한국어 자막이 크게 나와요.';
+  var PLACEHOLDER_WAIT = '말 소리를 기다리고 있어요…';
+
+  /* ---------- preferences ---------- */
+  function readPref(key, allowed, fallback) {
+    try {
+      var v = window.localStorage.getItem(key);
+      if (v && allowed.indexOf(v) >= 0) return v;
+    } catch (e) {}
+    return fallback;
+  }
+  function writePref(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) {}
+  }
+
+  /* ---------- small helpers ---------- */
+  function joinText(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    return (state.lang === 'en-US') ? (a + ' ' + b) : (a + b);
+  }
+  function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+  function isAbortError(err) {
+    return !!err && (err.name === 'AbortError' || err.code === 20);
+  }
+  function formatTime(ts) {
+    var d = new Date(ts);
+    var h = d.getHours();
+    var m = d.getMinutes();
+    var ampm = h < 12 ? '오전' : '오후';
+    h = h % 12;
+    if (h === 0) h = 12;
+    return ampm + ' ' + h + ':' + (m < 10 ? '0' + m : '' + m);
+  }
+
+  /* ---------- status / stage ---------- */
+  function setStatus(kind, text) {
+    els.statusBox.className = 'status ' + kind;
+    els.statusText.textContent = text;
+  }
+  function setStageTag(text, kind) {
+    if (text) {
+      els.stageTag.textContent = text;
+      els.stageTag.className = 'stage-tag show' + (kind ? ' ' + kind : '');
+    } else {
+      els.stageTag.textContent = '';
+      els.stageTag.className = 'stage-tag';
+    }
+  }
+  function setKoreanPlaceholder(msg) {
+    els.krText.classList.add('placeholder');
+    els.krText.textContent = msg;
+  }
+  function showKorean(text) {
+    els.krText.classList.remove('placeholder');
+    els.krText.textContent = text;
+  }
+  function setSourceText(text, isFinal) {
+    els.srcText.textContent = text;
+    els.srcText.setAttribute('lang', LANG_INFO[state.lang].htmlLang);
+    els.srcText.classList.toggle('final', !!isFinal);
+    afterStageUpdate(!!isFinal);
+  }
+  function afterStageUpdate(resetToTop) {
+    if (resetToTop) {
+      els.stage.scrollTop = 0;
+      return;
+    }
+    if (stageStickBottom) {
+      els.stage.scrollTop = els.stage.scrollHeight;
+    }
+  }
+  els.stage.addEventListener('scroll', function () {
+    stageStickBottom = (els.stage.scrollHeight - els.stage.scrollTop - els.stage.clientHeight) < 24;
+  }, { passive: true });
+
+  function clearCurrent() {
+    els.srcText.textContent = '';
+    els.srcText.classList.remove('final');
+    setKoreanPlaceholder(state.running ? PLACEHOLDER_WAIT : PLACEHOLDER_IDLE);
+    setStageTag('');
+    els.stage.scrollTop = 0;
+  }
+
+  /* ---------- language & size buttons ---------- */
+  function reflectLang() {
+    els.langBtns.forEach(function (b) {
+      var on = b.dataset.lang === state.lang;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function reflectSize() {
+    document.body.dataset.size = state.size;
+    els.sizeBtns.forEach(function (b) {
+      var on = b.dataset.size === state.size;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function reflectRunning() {
+    if (state.running) {
+      els.toggleBtn.classList.remove('idle');
+      els.toggleBtn.classList.add('listening');
+      els.toggleIcon.textContent = '⏹️';
+      els.toggleLabel.textContent = '멈추기';
+      els.toggleBtn.setAttribute('aria-pressed', 'true');
+    } else {
+      els.toggleBtn.classList.remove('listening');
+      els.toggleBtn.classList.add('idle');
+      els.toggleIcon.textContent = '🎙️';
+      els.toggleLabel.textContent = '듣기 시작';
+      els.toggleBtn.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  function setLang(lang) {
+    if (!LANG_INFO[lang] || state.lang === lang) return;
+    state.lang = lang;
+    writePref('jpsub_lang', lang);
+    reflectLang();
+
+    // stop pending work from the previous language
+    clearTimeout(interimTimer);
+    interimTimer = null;
+    translateSeq++;
+    if (activeController) { try { activeController.abort(); } catch (e) {} activeController = null; }
+    lastInterimText = '';
+    lastTranslatedSource = '';
+    lastFinalText = '';
+    lastFinalAt = 0;
+    clearCurrent();
+
+    if (state.running) {
+      nextDelay = RESTART_DELAY;
+      setStatus('listening', '듣는 중');
+      try { if (rec) rec.abort(); } catch (e) {}
+      // onend → auto restart in 150ms picks up the new language
+    }
+  }
+
+  function setSize(size) {
+    if (SIZES.indexOf(size) < 0) return;
+    state.size = size;
+    writePref('jpsub_size', size);
+    reflectSize();
+  }
+
+  els.langBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () { setLang(btn.dataset.lang); });
+  });
+  els.sizeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () { setSize(btn.dataset.size); });
+  });
+
+  /* ---------- speech recognition ---------- */
+  function createRecognizer() {
+    var r = new SR();
+    r.lang = state.lang;
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    r.onstart = function () {
+      recActive = true;
+      nextDelay = RESTART_DELAY;
+      if (!state.running) {
+        try { r.abort(); } catch (e) {}
+        return;
+      }
+      setStatus('listening', '듣는 중');
+    };
+    r.onresult = onResult;
+    r.onerror = onError;
+    r.onend = function () {
+      recActive = false;
+      if (state.running) {
+        var d = nextDelay;
+        nextDelay = RESTART_DELAY;
+        scheduleRestart(d);
+      }
+    };
+    return r;
+  }
+
+  function scheduleRestart(delay) {
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(function () {
+      if (state.running) startRecognizer();
+    }, delay);
+  }
+
+  function startRecognizer() {
+    if (!SR || !state.running) return;
+    clearTimeout(restartTimer);
+    if (rec) {
+      try {
+        rec.onstart = null;
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        rec.abort();
+      } catch (e) {}
+    }
+    handledFinals = 0;
+    try {
+      rec = createRecognizer();
+      rec.start();
+    } catch (e) {
+      recActive = false;
+      scheduleRestart(300);
+    }
+  }
+
+  function onResult(event) {
+    var results = event.results;
+    if (!results) return;
+    var start = event.resultIndex || 0;
+    var interimText = '';
+    var finalParts = [];
+    for (var i = start; i < results.length; i++) {
+      var r = results[i];
+      if (!r) continue;
+      var t = (r[0] && r[0].transcript) ? String(r[0].transcript).trim() : '';
+      if (!t) continue;
+      if (r.isFinal) {
+        if (i < handledFinals) continue;
+        handledFinals = i + 1;
+        finalParts.push(t);
+      } else {
+        interimText = joinText(interimText, t);
+      }
+    }
+    if (finalParts.length) {
+      var joined = '';
+      for (var k = 0; k < finalParts.length; k++) joined = joinText(joined, finalParts[k]);
+      handleFinal(joined);
+    }
+    if (interimText) handleInterim(interimText);
+  }
+
+  function handleInterim(text) {
+    var t = (text || '').trim();
+    if (!t) return;
+    lastInterimText = t;
+    setSourceText(t, false);
+    clearTimeout(interimTimer);
+    interimTimer = setTimeout(function () {
+      interimTimer = null;
+      if (t === lastTranslatedSource) return;
+      lastTranslatedSource = t;
+      requestTranslation(t, false);
+    }, INTERIM_DEBOUNCE);
+  }
+
+  function handleFinal(text) {
+    var t = (text || '').trim();
+    if (!t) return;
+    clearTimeout(interimTimer);
+    interimTimer = null;
+    var now = Date.now();
+    if (t === lastFinalText && now - lastFinalAt < 3000) return;
+    lastFinalText = t;
+    lastFinalAt = now;
+    lastInterimText = '';
+    setSourceText(t, true);
+    lastTranslatedSource = t;
+    requestTranslation(t, true);
+  }
+
+  function onError(event) {
+    var err = (event && event.error) ? event.error : '';
+    if (err === 'aborted') return;
+    if (err === 'no-speech') {
+      if (state.running) setStatus('listening', '소리를 기다리는 중');
+      return; // onend will restart
+    }
+    if (err === 'not-allowed' || err === 'service-not-allowed') {
+      stopWithError('마이크를 쓸 수 없어요 · 주소창 옆 자물쇠에서 마이크를 허용해 주세요');
+      return;
+    }
+    if (err === 'audio-capture') {
+      stopWithError('마이크를 찾지 못했어요 · 마이크를 쓰는 다른 앱을 닫아 주세요');
+      return;
+    }
+    if (err === 'language-not-supported') {
+      stopWithError('이 기기에서는 고른 말을 알아듣지 못해요 · 다른 말을 골라 주세요');
+      return;
+    }
+    if (err === 'network') {
+      if (state.running) setStatus('warn', '인터넷 연결이 불안정해요 · 다시 듣고 있어요');
+      nextDelay = 1200;
+      return; // onend will restart after a short backoff
+    }
+    if (state.running) setStatus('warn', '잠시 문제가 생겼어요 · 다시 듣고 있어요');
+  }
+
+  function stopWithError(msg) {
+    state.running = false;
+    clearTimeout(restartTimer);
+    clearTimeout(interimTimer);
+    interimTimer = null;
+    try { if (rec) rec.abort(); } catch (e) {}
+    reflectRunning();
+    setStatus('error', msg);
+    releaseWakeLock();
+    setStageTag('');
+    if (els.krText.classList.contains('placeholder')) setKoreanPlaceholder(PLACEHOLDER_IDLE);
+  }
+
+  function startListening() {
+    if (!SR) return;
+    state.running = true;
+    nextDelay = RESTART_DELAY;
+    lastFinalText = '';
+    lastFinalAt = 0;
+    lastTranslatedSource = '';
+    lastInterimText = '';
+    reflectRunning();
+    setStatus('listening', '마이크를 켜는 중…');
+    if (els.krText.classList.contains('placeholder')) setKoreanPlaceholder(PLACEHOLDER_WAIT);
+    acquireWakeLock();
+    startRecognizer();
+  }
+
+  function stopListening() {
+    state.running = false;
+    clearTimeout(restartTimer);
+    clearTimeout(interimTimer);
+    interimTimer = null;
+    try { if (rec) rec.stop(); } catch (e) {}
+    reflectRunning();
+    setStatus('idle', '대기 중');
+    releaseWakeLock();
+    setStageTag('');
+    if (els.krText.classList.contains('placeholder')) setKoreanPlaceholder(PLACEHOLDER_IDLE);
+  }
+
+  els.toggleBtn.addEventListener('click', function () {
+    if (!SR) {
+      setStatus('error', '이 브라우저에서는 소리 듣기를 지원하지 않아요 · 크롬 앱으로 열어 주세요');
+      return;
+    }
+    if (state.running) stopListening(); else startListening();
+  });
+
+  /* ---------- translation ---------- */
+  function cacheKey(lang, text) { return lang + '\u0001' + text; }
+
+  function extractTranslation(data) {
+    var out = '';
+    if (typeof data === 'string') {
+      out = data;
+    } else if (Array.isArray(data)) {
+      if (data.length && typeof data[0] === 'string') {
+        // 보조 경로 응답: ["번역문"]
+        out = data.join(' ');
+      } else if (Array.isArray(data[0])) {
+        // 기본 경로 응답: [[["번역문", "원문", ...], ...], ...]
+        for (var i = 0; i < data[0].length; i++) {
+          var seg = data[0][i];
+          if (typeof seg === 'string') out += seg;
+          else if (seg && typeof seg[0] === 'string') out += seg[0];
+        }
+      }
+    }
+    out = out.replace(/[ \t]+\n/g, '\n').trim();
+    return out;
+  }
+
+  function fetchTranslation(url, signal) {
+    return fetch(url, { method: 'GET', signal: signal, cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      var out = extractTranslation(data);
+      if (!out) throw new Error('empty translation');
+      return out;
+    });
+  }
+
+  function translateOnce(text, lang, signal) {
+    var sl = LANG_INFO[lang].sl;
+    var q = encodeURIComponent(text);
+    var primary = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' +
+      encodeURIComponent(sl) + '&tl=ko&dt=t&q=' + q;
+    // 기본 경로가 막혔을 때를 위한 보조 경로 (같은 구글 번역 무료 공개 주소)
+    var backup = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=' +
+      encodeURIComponent(sl) + '&tl=ko&q=' + q;
+    return fetchTranslation(primary, signal).catch(function (err) {
+      if (isAbortError(err)) throw err;
+      return fetchTranslation(backup, signal);
+    });
+  }
+
+  function translateWithRetry(text, lang, signal) {
+    var attempt = 0;
+    function tryOnce() {
+      return translateOnce(text, lang, signal).catch(function (err) {
+        if (isAbortError(err)) throw err;
+        attempt++;
+        if (attempt >= 2) throw err;
+        return sleep(450).then(function () {
+          if (signal && signal.aborted) {
+            var e = new Error('aborted');
+            e.name = 'AbortError';
+            throw e;
+          }
+          return tryOnce();
+        });
+      });
+    }
+    return tryOnce();
+  }
+
+  function requestTranslation(text, isFinal) {
+    var seq = ++translateSeq;
+    if (activeController) { try { activeController.abort(); } catch (e) {} }
+    var controller = new AbortController();
+    activeController = controller;
+
+    var key = cacheKey(state.lang, text);
+    var cached = translationCache.get(key);
+    if (cached) {
+      translationCache.delete(key);
+      translationCache.set(key, cached);
+      setStageTag('');
+      showKorean(cached);
+      if (isFinal) addHistory(cached, text, state.lang);
+      return;
+    }
+
+    setStageTag('번역 중…', 'busy');
+    translateWithRetry(text, state.lang, controller.signal).then(function (out) {
+      if (seq !== translateSeq) return;
+      if (activeController === controller) activeController = null;
+      translationCache.set(key, out);
+      if (translationCache.size > MAX_CACHE) {
+        var firstKey = translationCache.keys().next().value;
+        translationCache.delete(firstKey);
+      }
+      setStageTag('');
+      showKorean(out);
+      if (isFinal) addHistory(out, text, state.lang);
+    }).catch(function (err) {
+      if (isAbortError(err)) return;
+      if (seq !== translateSeq) return;
+      if (activeController === controller) activeController = null;
+      setStageTag('번역이 안 됐어요 · 인터넷을 확인해 주세요', 'err');
+    });
+  }
+
+  /* ---------- history ---------- */
+  function addHistory(kr, src, lang) {
+    var now = Date.now();
+    var top = history[0];
+    if (top && top.kr === kr && top.src === src && now - top.time < 5000) return;
+    history.unshift({ kr: kr, src: src, lang: lang, time: now });
+    if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
+    renderHistory(true);
+  }
+
+  function renderHistory(animateFirst) {
+    while (els.histList.firstChild) els.histList.removeChild(els.histList.firstChild);
+    var has = history.length > 0;
+    els.histEmpty.style.display = has ? 'none' : '';
+    els.histCount.textContent = has ? history.length + '줄' : '';
+    els.clearBtn.disabled = !has;
+
+    for (var i = 0; i < history.length; i++) {
+      (function (item, idx) {
+        var li = document.createElement('li');
+        li.className = 'hist-item' + (idx === 0 && animateFirst ? ' new' : '');
+
+        var meta = document.createElement('div');
+        meta.className = 'hist-meta';
+        var time = document.createElement('span');
+        time.className = 'hist-time';
+        time.textContent = formatTime(item.time);
+        var chip = document.createElement('span');
+        chip.className = 'hist-lang';
+        chip.textContent = LANG_INFO[item.lang].name;
+        meta.appendChild(time);
+        meta.appendChild(chip);
+
+        var kr = document.createElement('div');
+        kr.className = 'hist-kr';
+        kr.textContent = item.kr;
+
+        var src = document.createElement('div');
+        src.className = 'hist-src';
+        src.textContent = item.src;
+        src.setAttribute('lang', LANG_INFO[item.lang].htmlLang);
+
+        li.appendChild(meta);
+        li.appendChild(kr);
+        li.appendChild(src);
+        els.histList.appendChild(li);
+      })(history[i], i);
+    }
+  }
+
+  els.clearBtn.addEventListener('click', function () {
+    history = [];
+    renderHistory(false);
+  });
+
+  /* ---------- keep the screen awake while listening ---------- */
+  function acquireWakeLock() {
+    try {
+      if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock) {
+        navigator.wakeLock.request('screen').then(function (wl) {
+          wakeLock = wl;
+          wl.addEventListener('release', function () { if (wakeLock === wl) wakeLock = null; });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function releaseWakeLock() {
+    try { if (wakeLock) wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      if (state.running) {
+        acquireWakeLock();
+        if (!recActive) scheduleRestart(200);
+      }
+    }
+  });
+  window.addEventListener('pagehide', function () {
+    state.running = false;
+    clearTimeout(restartTimer);
+    clearTimeout(interimTimer);
+    try { if (rec) rec.abort(); } catch (e) {}
+  });
+
+  /* ---------- init ---------- */
+  state.lang = readPref('jpsub_lang', LANGS, 'ja-JP');
+  state.size = readPref('jpsub_size', SIZES, 'normal');
+  reflectLang();
+  reflectSize();
+  reflectRunning();
+
+  if (!SR) {
+    els.toggleBtn.disabled = true;
+    setStatus('error', '이 브라우저에서는 소리 듣기를 지원하지 않아요 · 크롬 앱으로 열어 주세요');
+    setKoreanPlaceholder('크롬 앱에서 열면 바로 쓸 수 있어요.');
+  }
+
+})();
+</script>
+</body>
+</html>
