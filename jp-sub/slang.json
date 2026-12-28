@@ -1,0 +1,1982 @@
+{
+ "name": "소리 번역기 신조어 사전",
+ "version": 1,
+ "updated": "2026-12-27",
+ "entries": [
+  {
+   "lang": "ja",
+   "term": "エモい",
+   "ko": "감성적이다, 마음이 울린다",
+   "short": "감성적",
+   "category": "신조어",
+   "note": "사진·음악·풍경을 보고 가슴이 뭉클하거나 감성적일 때",
+   "example": "この曲エモい",
+   "exampleKo": "이 노래 감성적이다",
+   "srcAlt": "感動的",
+   "aliases": [
+    "えもい"
+   ],
+   "mis": [
+    "에모이",
+    "이모",
+    "에모"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ぴえん",
+   "ko": "슬프다, 울고 싶다",
+   "short": "슬픔·울먹",
+   "category": "신조어",
+   "note": "우는 소리에서 나온 말. 귀엽게 슬픔을 표현할 때",
+   "srcAlt": "泣きたい",
+   "aliases": [
+    "ぴえーん"
+   ],
+   "mis": [
+    "피엔"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ぴえんこえてぱおん",
+   "ko": "너무 슬퍼서 코끼리 울음소리까지 난다",
+   "short": "슬픔 폭발",
+   "category": "신조어",
+   "note": "ぴえん보다 더 슬플 때 장난스럽게",
+   "srcAlt": "とても悲しい"
+  },
+  {
+   "lang": "ja",
+   "term": "草",
+   "ko": "ㅋㅋㅋ (웃음)",
+   "short": "ㅋㅋ",
+   "category": "인터넷 반응",
+   "note": "웃음이 터질 때 쓰는 글자. 원래 '풀'이라는 뜻",
+   "example": "それ草",
+   "exampleKo": "그거 ㅋㅋ",
+   "srcAlt": "笑い",
+   "aliases": [
+    "くさ"
+   ],
+   "mis": [
+    "잔디",
+    "풀"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "わろた",
+   "ko": "웃겼다, 빵 터졌다",
+   "short": "ㅋㅋ",
+   "category": "인터넷 반응",
+   "srcAlt": "笑った",
+   "aliases": [
+    "ワロタ",
+    "わろりんぬ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "それな",
+   "ko": "맞아, 그거야, 인정",
+   "short": "인정",
+   "category": "신조어",
+   "note": "상대 말에 완전히 공감할 때",
+   "srcAlt": "そうだね",
+   "aliases": [
+    "それなー"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "わかりみ",
+   "ko": "공감돼, 완전 이해돼",
+   "short": "공감",
+   "category": "신조어",
+   "note": "わかる + み(느낌 명사) 합성어",
+   "srcAlt": "よくわかる",
+   "aliases": [
+    "わかりみが深い"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "マジ",
+   "ko": "진짜, 정말",
+   "short": "진짜",
+   "category": "구어",
+   "srcAlt": "本当に",
+   "aliases": [
+    "まじ",
+    "マジで",
+    "まじで"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ガチ",
+   "ko": "진짜, 본격적인",
+   "short": "진짜",
+   "category": "구어",
+   "srcAlt": "本当の",
+   "aliases": [
+    "がち",
+    "ガチで",
+    "がちで"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "やばい",
+   "ko": "대박이다, 큰일이다",
+   "short": "대박·큰일",
+   "category": "구어",
+   "note": "좋은 뜻과 나쁜 뜻 모두에 쓰인다",
+   "srcAlt": "すごい",
+   "aliases": [
+    "ヤバい",
+    "やば",
+    "ヤバ",
+    "やべー",
+    "やべえ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "エグい",
+   "ko": "장난 아니게 심하다, 대박이다",
+   "short": "대박·심함",
+   "category": "신조어",
+   "srcAlt": "すごい",
+   "aliases": [
+    "えぐい",
+    "エグ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "きもい",
+   "ko": "징그럽다, 오글거린다",
+   "short": "징그럼",
+   "category": "신조어",
+   "srcAlt": "気持ち悪い",
+   "aliases": [
+    "キモい",
+    "キモ",
+    "きも"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "うざい",
+   "ko": "짜증 나다, 귀찮다",
+   "short": "짜증",
+   "category": "구어",
+   "srcAlt": "うるさい",
+   "aliases": [
+    "ウザい",
+    "うぜー",
+    "ウザ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "だるい",
+   "ko": "귀찮다, 나른하다",
+   "short": "귀찮음",
+   "category": "구어",
+   "srcAlt": "面倒だ",
+   "aliases": [
+    "ダルい"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "推し",
+   "ko": "최애 (가장 좋아하는 대상)",
+   "short": "최애",
+   "category": "아이돌·팬덤",
+   "note": "아이돌·배우·캐릭터 중 가장 아끼는 사람",
+   "srcAlt": "お気に入り",
+   "mis": [
+    "밀다",
+    "밀기",
+    "푸시"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "推し活",
+   "ko": "최애 덕질 (최애를 응원하는 활동)",
+   "short": "최애 덕질",
+   "category": "아이돌·팬덤",
+   "srcAlt": "推しの応援"
+  },
+  {
+   "lang": "ja",
+   "term": "沼にハマる",
+   "ko": "푹 빠지다",
+   "short": "푹 빠짐",
+   "category": "신조어",
+   "note": "빠져나올 수 없을 만큼 좋아하게 되는 것",
+   "srcAlt": "夢中になる",
+   "aliases": [
+    "沼にはまる",
+    "沼る"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "厨二病",
+   "ko": "중2병",
+   "short": "중2병",
+   "category": "신조어",
+   "srcAlt": "中二病",
+   "aliases": [
+    "ちゅうにびょう",
+    "中二病"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ぼっち",
+   "ko": "혼자, 외톨이",
+   "short": "혼자",
+   "category": "신조어",
+   "srcAlt": "一人",
+   "aliases": [
+    "ボッチ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "リア充",
+   "ko": "현생이 알찬 사람 (연애·친구 많은 사람)",
+   "short": "인싸",
+   "category": "신조어",
+   "srcAlt": "充実した生活の人"
+  },
+  {
+   "lang": "ja",
+   "term": "既読スルー",
+   "ko": "읽씹 (읽고 답 안 함)",
+   "short": "읽씹",
+   "category": "신조어",
+   "srcAlt": "既読を無視",
+   "aliases": [
+    "既読無視"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ディスる",
+   "ko": "까다, 험담하다",
+   "short": "디스",
+   "category": "신조어",
+   "srcAlt": "けなす",
+   "aliases": [
+    "ディスって",
+    "ディスられた"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "マウントを取る",
+   "ko": "우월감을 드러내다",
+   "short": "우월감 드러냄",
+   "category": "신조어",
+   "srcAlt": "見下す",
+   "aliases": [
+    "マウント取る",
+    "マウント"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "匂わせ",
+   "ko": "은근히 티 내기 (연애·인증 암시)",
+   "short": "넌지시 티내기",
+   "category": "신조어",
+   "srcAlt": "それとなく示す"
+  },
+  {
+   "lang": "ja",
+   "term": "映え",
+   "ko": "사진발, 눈에 띄게 예쁨",
+   "short": "사진발",
+   "category": "신조어",
+   "srcAlt": "見栄え",
+   "aliases": [
+    "ばえ",
+    "映える",
+    "ばえる"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "盛れる",
+   "ko": "(사진이) 잘 나오다",
+   "short": "사진 잘 나옴",
+   "category": "신조어",
+   "srcAlt": "きれいに写る"
+  },
+  {
+   "lang": "ja",
+   "term": "ググる",
+   "ko": "구글 검색하다",
+   "short": "검색",
+   "category": "신조어",
+   "srcAlt": "検索する",
+   "aliases": [
+    "ぐぐる",
+    "ググって"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "パクる",
+   "ko": "베끼다, 훔치다",
+   "short": "베낌",
+   "category": "구어",
+   "srcAlt": "真似する",
+   "aliases": [
+    "ぱくる",
+    "パクった"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ダサい",
+   "ko": "촌스럽다",
+   "short": "촌스러움",
+   "category": "구어",
+   "srcAlt": "かっこ悪い",
+   "aliases": [
+    "ださい"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "イケてる",
+   "ko": "멋지다, 세련되다",
+   "short": "멋짐",
+   "category": "구어",
+   "srcAlt": "かっこいい",
+   "aliases": [
+    "いけてる"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "テンションが上がる",
+   "ko": "신난다, 기분이 올라간다",
+   "short": "신남",
+   "category": "구어",
+   "srcAlt": "気分が盛り上がる",
+   "aliases": [
+    "テンション上がる",
+    "テンションあがる"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "テンションが下がる",
+   "ko": "김 샌다, 기분이 꺾인다",
+   "short": "김 샘",
+   "category": "구어",
+   "srcAlt": "気分が落ち込む",
+   "aliases": [
+    "テンション下がる"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ウケる",
+   "ko": "웃기다, 빵 터진다",
+   "short": "웃김",
+   "category": "구어",
+   "srcAlt": "おかしい",
+   "aliases": [
+    "うける",
+    "ウケた",
+    "うけた"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "バズる",
+   "ko": "화제가 되다, 입소문 나다",
+   "short": "화제·입소문",
+   "category": "인터넷",
+   "srcAlt": "話題になる",
+   "aliases": [
+    "ばずる",
+    "バズった",
+    "バズり"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "炎上",
+   "ko": "(인터넷에서) 논란 폭발",
+   "short": "논란 폭발",
+   "category": "인터넷",
+   "srcAlt": "大騒動"
+  },
+  {
+   "lang": "ja",
+   "term": "神回",
+   "ko": "레전드 편, 인생 회차",
+   "short": "레전드 편",
+   "category": "방송·유튜브",
+   "srcAlt": "最高の回"
+  },
+  {
+   "lang": "ja",
+   "term": "ガチ勢",
+   "ko": "진심파, 덕후",
+   "short": "진심파",
+   "category": "인터넷",
+   "srcAlt": "本気の人"
+  },
+  {
+   "lang": "ja",
+   "term": "それっぽい",
+   "ko": "그럴싸하다",
+   "short": "그럴싸",
+   "category": "구어",
+   "srcAlt": "らしい"
+  },
+  {
+   "lang": "ja",
+   "term": "KY",
+   "ko": "눈치 없다 (공기 못 읽음)",
+   "short": "눈치 없음",
+   "category": "인터넷 줄임말",
+   "note": "空気が読めない의 줄임말",
+   "srcAlt": "空気が読めない",
+   "mis": [
+    "케이와이"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "陽キャ",
+   "ko": "밝고 활발한 사람 (인싸 기질)",
+   "short": "밝은 인싸",
+   "category": "신조어",
+   "srcAlt": "明るい人",
+   "aliases": [
+    "ようきゃ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "陰キャ",
+   "ko": "조용하고 어두운 성격 (집돌이·집순이형)",
+   "short": "어두운 아싸",
+   "category": "신조어",
+   "srcAlt": "暗い人",
+   "aliases": [
+    "いんきゃ",
+    "インキャ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ぼっち飯",
+   "ko": "혼밥",
+   "short": "혼밥",
+   "category": "신조어",
+   "srcAlt": "一人で食事"
+  },
+  {
+   "lang": "ja",
+   "term": "飯テロ",
+   "ko": "야식 테러 (먹고 싶게 만드는 음식 사진)",
+   "short": "음식 테러",
+   "category": "인터넷",
+   "srcAlt": "食欲をそそる写真"
+  },
+  {
+   "lang": "ja",
+   "term": "深夜テンション",
+   "ko": "새벽 감성 (밤에 들뜨는 기분)",
+   "short": "새벽 감성",
+   "category": "신조어",
+   "srcAlt": "夜中のハイテンション"
+  },
+  {
+   "lang": "ja",
+   "term": "あざす",
+   "ko": "고마워 (ありがとうございます 줄임말)",
+   "short": "고마워",
+   "category": "인터넷 줄임말",
+   "srcAlt": "ありがとう",
+   "aliases": [
+    "あざっす",
+    "あざーす"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "おつ",
+   "ko": "수고했어 (お疲れさま 줄임말)",
+   "short": "수고",
+   "category": "인터넷 줄임말",
+   "srcAlt": "お疲れさま",
+   "aliases": [
+    "おつかれ",
+    "おつ〜"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "うぽつ",
+   "ko": "영상 올려줘서 고마워 (업로드 수고)",
+   "short": "업로드 수고",
+   "category": "인터넷 줄임말",
+   "srcAlt": "アップロードありがとう"
+  },
+  {
+   "lang": "ja",
+   "term": "りょ",
+   "ko": "알겠어 (了解 줄임말)",
+   "short": "알겠어",
+   "category": "인터넷 줄임말",
+   "srcAlt": "了解"
+  },
+  {
+   "lang": "ja",
+   "term": "おけまる",
+   "ko": "오케이, 알겠어",
+   "short": "오케이",
+   "category": "신조어",
+   "srcAlt": "オーケー"
+  },
+  {
+   "lang": "ja",
+   "term": "なう",
+   "ko": "지금 ~하는 중 (now)",
+   "short": "지금",
+   "category": "인터넷 줄임말",
+   "srcAlt": "今",
+   "mis": [
+    "나우"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "まじ卍",
+   "ko": "진짜 대박 (장난스러운 강조)",
+   "short": "대박",
+   "category": "신조어",
+   "srcAlt": "本当にすごい",
+   "aliases": [
+    "マジ卍",
+    "まじまんじ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "キュン",
+   "ko": "심쿵 (설렘)",
+   "short": "심쿵",
+   "category": "신조어",
+   "srcAlt": "胸がときめく",
+   "aliases": [
+    "きゅん"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "胸キュン",
+   "ko": "심쿵, 설렘",
+   "short": "설렘",
+   "category": "신조어",
+   "srcAlt": "ときめき"
+  },
+  {
+   "lang": "ja",
+   "term": "秒で",
+   "ko": "순식간에, 바로",
+   "short": "바로",
+   "category": "구어",
+   "srcAlt": "すぐに"
+  },
+  {
+   "lang": "ja",
+   "term": "あわあわ",
+   "ko": "당황해서 허둥지둥",
+   "short": "허둥지둥",
+   "category": "구어",
+   "srcAlt": "慌てて"
+  },
+  {
+   "lang": "ja",
+   "term": "うぇーい",
+   "ko": "신난다 (들뜬 분위기)",
+   "short": "신남",
+   "category": "신조어",
+   "srcAlt": "盛り上がろう"
+  },
+  {
+   "lang": "ja",
+   "term": "ノリノリ",
+   "ko": "신나서 들뜬",
+   "short": "신남",
+   "category": "구어",
+   "srcAlt": "楽しそうに"
+  },
+  {
+   "lang": "ja",
+   "term": "凹む",
+   "ko": "기죽다, 풀 죽다",
+   "short": "기죽음",
+   "category": "구어",
+   "srcAlt": "落ち込む",
+   "aliases": [
+    "へこむ",
+    "ヘコむ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "キレる",
+   "ko": "빡치다, 화를 내다",
+   "short": "빡침",
+   "category": "구어",
+   "srcAlt": "怒る",
+   "aliases": [
+    "きれる",
+    "キレた"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "むかつく",
+   "ko": "열 받다, 짜증 나다",
+   "short": "열 받음",
+   "category": "구어",
+   "srcAlt": "腹が立つ"
+  },
+  {
+   "lang": "ja",
+   "term": "しんどい",
+   "ko": "힘들다, 지치다",
+   "short": "힘듦",
+   "category": "구어",
+   "srcAlt": "つらい"
+  },
+  {
+   "lang": "ja",
+   "term": "おもろい",
+   "ko": "웃기다 (간사이 말)",
+   "short": "웃김",
+   "category": "사투리",
+   "srcAlt": "おもしろい"
+  },
+  {
+   "lang": "ja",
+   "term": "めっちゃ",
+   "ko": "엄청, 겁나 (간사이 말)",
+   "short": "엄청",
+   "category": "사투리",
+   "srcAlt": "とても",
+   "aliases": [
+    "めちゃ",
+    "めちゃくちゃ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "せやな",
+   "ko": "그러니까, 맞지 (간사이 말)",
+   "short": "맞지",
+   "category": "사투리",
+   "srcAlt": "そうだね"
+  },
+  {
+   "lang": "ja",
+   "term": "あかん",
+   "ko": "안 된다, 안 돼 (간사이 말)",
+   "short": "안 돼",
+   "category": "사투리",
+   "srcAlt": "だめ"
+  },
+  {
+   "lang": "ja",
+   "term": "ちゃう",
+   "ko": "아니다, 달라 (간사이 말)",
+   "short": "달라",
+   "category": "사투리",
+   "srcAlt": "違う"
+  },
+  {
+   "lang": "ja",
+   "term": "なんでやねん",
+   "ko": "뭐라는 거야 (간사이 츳코미)",
+   "short": "뭐래",
+   "category": "사투리",
+   "srcAlt": "どうしてだよ"
+  },
+  {
+   "lang": "ja",
+   "term": "ありよりのあり",
+   "ko": "완전 찬성",
+   "short": "완전 찬성",
+   "category": "신조어",
+   "srcAlt": "賛成"
+  },
+  {
+   "lang": "ja",
+   "term": "ないよりのない",
+   "ko": "완전 반대",
+   "short": "완전 반대",
+   "category": "신조어",
+   "srcAlt": "反対"
+  },
+  {
+   "lang": "ja",
+   "term": "ありえん",
+   "ko": "말도 안 돼",
+   "short": "말도 안 됨",
+   "category": "구어",
+   "srcAlt": "ありえない"
+  },
+  {
+   "lang": "ja",
+   "term": "ぐうかわ",
+   "ko": "엄청 귀여움",
+   "short": "엄청 귀여움",
+   "category": "인터넷 줄임말",
+   "srcAlt": "とてもかわいい",
+   "aliases": [
+    "グウカワ",
+    "ぐーかわ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "かわちい",
+   "ko": "귀여워 (かわいい 변형)",
+   "short": "귀여움",
+   "category": "신조어",
+   "srcAlt": "かわいい",
+   "aliases": [
+    "かわちぃ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "尊い",
+   "ko": "너무 소중하고 숭고하다 (최애를 보고 감동)",
+   "short": "너무 소중함",
+   "category": "팬덤",
+   "srcAlt": "大切でたまらない",
+   "mis": [
+    "존귀"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ファボる",
+   "ko": "좋아요 누르다 (favorite)",
+   "short": "좋아요",
+   "category": "인터넷",
+   "srcAlt": "いいねする",
+   "aliases": [
+    "ファボ"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "びびる",
+   "ko": "쫄다, 겁먹다",
+   "short": "쫄음",
+   "category": "구어",
+   "srcAlt": "怖がる"
+  },
+  {
+   "lang": "ja",
+   "term": "ドン引き",
+   "ko": "(상대 행동에) 질려서 한 발 물러섬",
+   "short": "질림",
+   "category": "신조어",
+   "srcAlt": "引いてしまう"
+  },
+  {
+   "lang": "ja",
+   "term": "ドタキャン",
+   "ko": "당일 취소 (노쇼)",
+   "short": "당일 취소",
+   "category": "신조어",
+   "srcAlt": "直前のキャンセル"
+  },
+  {
+   "lang": "ja",
+   "term": "ぼったくり",
+   "ko": "바가지 (터무니없는 값)",
+   "short": "바가지",
+   "category": "구어",
+   "srcAlt": "法外な値段"
+  },
+  {
+   "lang": "ja",
+   "term": "かまちょ",
+   "ko": "관심 받고 싶어 하는 것 (관종)",
+   "short": "관심 받고 싶음",
+   "category": "신조어",
+   "srcAlt": "かまってほしい"
+  },
+  {
+   "lang": "ja",
+   "term": "いちゃいちゃ",
+   "ko": "알콩달콩 (스킨십)",
+   "short": "알콩달콩",
+   "category": "구어",
+   "srcAlt": "仲むつまじく"
+  },
+  {
+   "lang": "ja",
+   "term": "じゃん",
+   "ko": "~잖아",
+   "short": "~잖아",
+   "category": "구어",
+   "srcAlt": "ではないか"
+  },
+  {
+   "lang": "ja",
+   "term": "っていうか",
+   "ko": "아니, 그보다",
+   "short": "그보다",
+   "category": "구어",
+   "srcAlt": "ところで"
+  },
+  {
+   "lang": "ja",
+   "term": "てか",
+   "ko": "그보다, 아니",
+   "short": "그보다",
+   "category": "구어",
+   "srcAlt": "ところで"
+  },
+  {
+   "lang": "ja",
+   "term": "やっぱ",
+   "ko": "역시",
+   "short": "역시",
+   "category": "구어",
+   "srcAlt": "やはり"
+  },
+  {
+   "lang": "ja",
+   "term": "ほんと",
+   "ko": "정말, 진짜",
+   "short": "진짜",
+   "category": "구어",
+   "srcAlt": "本当に",
+   "aliases": [
+    "ほんとに",
+    "ほんとー"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "スパチャ",
+   "ko": "슈퍼챗 (후원 메시지)",
+   "short": "후원 메시지",
+   "category": "방송·유튜브",
+   "srcAlt": "スーパーチャット",
+   "aliases": [
+    "スーパーチャット"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "ネタバレ",
+   "ko": "스포일러 (결말 미리 말하기)",
+   "short": "스포일러",
+   "category": "방송·유튜브",
+   "srcAlt": "種明かし"
+  },
+  {
+   "lang": "ja",
+   "term": "切り抜き",
+   "ko": "하이라이트 편집본",
+   "short": "하이라이트 편집",
+   "category": "방송·유튜브",
+   "srcAlt": "ハイライト動画",
+   "aliases": [
+    "きりぬき",
+    "切り抜き動画"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "実況",
+   "ko": "실황 (게임 등 영상을 보며 이야기)",
+   "short": "실황",
+   "category": "방송·유튜브",
+   "srcAlt": "実況プレイ",
+   "aliases": [
+    "じっきょう"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "歌ってみた",
+   "ko": "노래 커버 영상",
+   "short": "노래 커버",
+   "category": "방송·유튜브",
+   "srcAlt": "歌のカバー動画"
+  },
+  {
+   "lang": "ja",
+   "term": "踊ってみた",
+   "ko": "댄스 커버 영상",
+   "short": "댄스 커버",
+   "category": "방송·유튜브",
+   "srcAlt": "ダンスのカバー動画"
+  },
+  {
+   "lang": "ja",
+   "term": "顔出し",
+   "ko": "얼굴 공개",
+   "short": "얼굴 공개",
+   "category": "방송·유튜브",
+   "srcAlt": "顔を見せること"
+  },
+  {
+   "lang": "ja",
+   "term": "チャンネル登録",
+   "ko": "채널 구독",
+   "short": "구독",
+   "category": "방송·유튜브",
+   "srcAlt": "チャンネルの購読"
+  },
+  {
+   "lang": "ja",
+   "term": "高評価",
+   "ko": "좋아요 (엄지 척)",
+   "short": "좋아요",
+   "category": "방송·유튜브",
+   "srcAlt": "いいね"
+  },
+  {
+   "lang": "ja",
+   "term": "低評価",
+   "ko": "싫어요",
+   "short": "싫어요",
+   "category": "방송·유튜브",
+   "srcAlt": "悪い評価"
+  },
+  {
+   "lang": "ja",
+   "term": "再生回数",
+   "ko": "조회수",
+   "short": "조회수",
+   "category": "방송·유튜브",
+   "srcAlt": "視聴回数"
+  },
+  {
+   "lang": "ja",
+   "term": "生放送",
+   "ko": "생방송",
+   "short": "생방송",
+   "category": "방송·유튜브",
+   "srcAlt": "ライブ配信",
+   "aliases": [
+    "なまほうそう"
+   ]
+  },
+  {
+   "lang": "ja",
+   "term": "耐久",
+   "ko": "장시간 방송 (긴 시간 버티며 진행)",
+   "short": "장시간 방송",
+   "category": "방송·유튜브",
+   "srcAlt": "長時間配信"
+  },
+  {
+   "lang": "ja",
+   "term": "同時視聴",
+   "ko": "같이 보기 (동시 시청)",
+   "short": "같이 보기",
+   "category": "방송·유튜브",
+   "srcAlt": "一緒に見ること"
+  },
+  {
+   "lang": "ja",
+   "term": "考察",
+   "ko": "해석·분석 (추리)",
+   "short": "해석·분석",
+   "category": "방송·유튜브",
+   "srcAlt": "分析"
+  },
+  {
+   "lang": "ja",
+   "term": "雑談",
+   "ko": "잡담 (수다 코너)",
+   "short": "잡담",
+   "category": "방송·유튜브",
+   "srcAlt": "おしゃべり"
+  },
+  {
+   "lang": "ja",
+   "term": "歌枠",
+   "ko": "노래 방송 코너",
+   "short": "노래 코너",
+   "category": "방송·유튜브",
+   "srcAlt": "歌のコーナー"
+  },
+  {
+   "lang": "en",
+   "term": "lit",
+   "ko": "신나다, 대박이다",
+   "short": "대박",
+   "category": "유행어",
+   "note": "본래 '불이 붙은'이지만 '엄청 좋다'는 뜻으로 쓴다",
+   "srcAlt": "amazing",
+   "mis": [
+    "불이 켜져 있었어요",
+    "불이 켜져 있었다",
+    "불이 켜져 있다",
+    "불이 켜졌다",
+    "불이 켜진",
+    "불 켜진",
+    "조명"
+   ]
+  },
+  {
+   "lang": "en",
+   "term": "no cap",
+   "ko": "거짓말 없이, 진심",
+   "short": "진심",
+   "category": "유행어",
+   "note": "cap은 거짓말이라는 속뜻",
+   "srcAlt": "honestly",
+   "mis": [
+    "모자가 없습니다",
+    "모자가 없어요",
+    "모자가 없다",
+    "모자가 없어",
+    "모자",
+    "캡"
+   ]
+  },
+  {
+   "lang": "en",
+   "term": "bet",
+   "ko": "좋아, 콜 (수락)",
+   "short": "콜",
+   "category": "유행어",
+   "srcAlt": "okay"
+  },
+  {
+   "lang": "en",
+   "term": "slay",
+   "ko": "끝내주다, 완벽하게 해내다",
+   "short": "끝내줌",
+   "category": "유행어",
+   "srcAlt": "do amazingly",
+   "mis": [
+    "죽이다",
+    "죽여",
+    "학살"
+   ]
+  },
+  {
+   "lang": "en",
+   "term": "sus",
+   "ko": "수상하다, 수상한",
+   "short": "수상함",
+   "category": "유행어",
+   "srcAlt": "suspicious",
+   "mis": [
+    "서스"
+   ]
+  },
+  {
+   "lang": "en",
+   "term": "rizz",
+   "ko": "매력, 이성에게 통하는 매력",
+   "short": "매력",
+   "category": "유행어",
+   "srcAlt": "charm",
+   "mis": [
+    "리즈"
+   ]
+  },
+  {
+   "lang": "en",
+   "term": "simp",
+   "ko": "너무 과하게 빠진 사람",
+   "short": "헤퍼",
+   "category": "유행어",
+   "srcAlt": "overly devoted fan"
+  },
+  {
+   "lang": "en",
+   "term": "GOAT",
+   "ko": "역대 최고",
+   "short": "역대 최고",
+   "category": "유행어",
+   "note": "greatest of all time의 줄임말",
+   "srcAlt": "greatest of all time",
+   "aliases": [
+    "goat"
+   ],
+   "mis": [
+    "염소"
+   ]
+  },
+  {
+   "lang": "en",
+   "term": "LMAO",
+   "ko": "ㅋㅋㅋㅋ (빵 터짐)",
+   "short": "ㅋㅋㅋ",
+   "category": "인터넷 줄임말",
+   "srcAlt": "lol"
+  },
+  {
+   "lang": "en",
+   "term": "ROFL",
+   "ko": "ㅋㅋㅋㅋ (빵 터짐)",
+   "short": "ㅋㅋㅋ",
+   "category": "인터넷 줄임말",
+   "srcAlt": "lol"
+  },
+  {
+   "lang": "en",
+   "term": "lol",
+   "ko": "ㅋㅋㅋ",
+   "short": "ㅋㅋㅋ",
+   "category": "인터넷 줄임말"
+  },
+  {
+   "lang": "en",
+   "term": "brb",
+   "ko": "잠깐 갔다 올게",
+   "short": "잠깐 자리 비움",
+   "category": "인터넷 줄임말",
+   "srcAlt": "be right back"
+  },
+  {
+   "lang": "en",
+   "term": "omg",
+   "ko": "세상에",
+   "short": "세상에",
+   "category": "인터넷 줄임말",
+   "srcAlt": "oh my god"
+  },
+  {
+   "lang": "en",
+   "term": "idk",
+   "ko": "모르겠어",
+   "short": "몰라",
+   "category": "인터넷 줄임말",
+   "srcAlt": "I do not know"
+  },
+  {
+   "lang": "en",
+   "term": "tbh",
+   "ko": "솔직히 말하면",
+   "short": "솔직히",
+   "category": "인터넷 줄임말",
+   "srcAlt": "to be honest"
+  },
+  {
+   "lang": "en",
+   "term": "ngl",
+   "ko": "솔직히",
+   "short": "솔직히",
+   "category": "인터넷 줄임말",
+   "srcAlt": "honestly"
+  },
+  {
+   "lang": "en",
+   "term": "fr",
+   "ko": "진짜로",
+   "short": "진짜",
+   "category": "인터넷 줄임말",
+   "note": "for real의 줄임말",
+   "srcAlt": "for real",
+   "aliases": [
+    "frfr"
+   ]
+  },
+  {
+   "lang": "en",
+   "term": "bruh",
+   "ko": "어이, 형씨 (당황·허탈)",
+   "short": "어이",
+   "category": "유행어",
+   "srcAlt": "bro"
+  },
+  {
+   "lang": "en",
+   "term": "fam",
+   "ko": "친구들, 식구",
+   "short": "친구들",
+   "category": "구어",
+   "srcAlt": "family"
+  },
+  {
+   "lang": "en",
+   "term": "glow up",
+   "ko": "확 달라진 변신",
+   "short": "변신",
+   "category": "유행어",
+   "srcAlt": "amazing transformation"
+  },
+  {
+   "lang": "en",
+   "term": "flex",
+   "ko": "자랑하다, 뽐내다",
+   "short": "자랑",
+   "category": "유행어",
+   "srcAlt": "show off"
+  },
+  {
+   "lang": "en",
+   "term": "ghosting",
+   "ko": "잠수 타기 (연락 끊기)",
+   "short": "잠수",
+   "category": "유행어",
+   "srcAlt": "suddenly stopping contact",
+   "aliases": [
+    "ghosted"
+   ]
+  },
+  {
+   "lang": "en",
+   "term": "fomo",
+   "ko": "놓치기 싫은 불안",
+   "short": "놓칠까 봐",
+   "category": "유행어",
+   "srcAlt": "fear of missing out"
+  },
+  {
+   "lang": "en",
+   "term": "irl",
+   "ko": "현실에서",
+   "short": "현실",
+   "category": "인터넷 줄임말",
+   "srcAlt": "in real life"
+  },
+  {
+   "lang": "en",
+   "term": "afk",
+   "ko": "자리 비움",
+   "short": "자리 비움",
+   "category": "인터넷 줄임말",
+   "srcAlt": "away from keyboard"
+  },
+  {
+   "lang": "en",
+   "term": "gg",
+   "ko": "잘 싸웠다, 좋은 경기",
+   "short": "수고",
+   "category": "게임",
+   "srcAlt": "good game"
+  },
+  {
+   "lang": "en",
+   "term": "ez",
+   "ko": "쉽다",
+   "short": "쉬움",
+   "category": "게임",
+   "srcAlt": "easy"
+  },
+  {
+   "lang": "en",
+   "term": "np",
+   "ko": "천만에",
+   "short": "천만에",
+   "category": "인터넷 줄임말",
+   "srcAlt": "no problem"
+  },
+  {
+   "lang": "en",
+   "term": "nvm",
+   "ko": "아무것도 아니야",
+   "short": "신경 쓰지 마",
+   "category": "인터넷 줄임말",
+   "srcAlt": "never mind"
+  },
+  {
+   "lang": "en",
+   "term": "smh",
+   "ko": "어이없다 (고개 절레절레)",
+   "short": "어이없음",
+   "category": "인터넷 줄임말",
+   "srcAlt": "shaking my head"
+  },
+  {
+   "lang": "en",
+   "term": "istg",
+   "ko": "정말이야 (맹세해)",
+   "short": "진심 맹세",
+   "category": "인터넷 줄임말",
+   "srcAlt": "I swear"
+  },
+  {
+   "lang": "en",
+   "term": "icl",
+   "ko": "솔직히",
+   "short": "솔직히",
+   "category": "인터넷 줄임말",
+   "srcAlt": "honestly"
+  },
+  {
+   "lang": "en",
+   "term": "lowkey",
+   "ko": "은근히",
+   "short": "은근히",
+   "category": "유행어",
+   "srcAlt": "secretly"
+  },
+  {
+   "lang": "en",
+   "term": "highkey",
+   "ko": "대놓고",
+   "short": "대놓고",
+   "category": "유행어",
+   "srcAlt": "openly"
+  },
+  {
+   "lang": "en",
+   "term": "bussin",
+   "ko": "(음식이) 끝내주다",
+   "short": "끝내줌",
+   "category": "유행어",
+   "srcAlt": "delicious"
+  },
+  {
+   "lang": "en",
+   "term": "mid",
+   "ko": "평범하다, 별로",
+   "short": "별로",
+   "category": "유행어",
+   "srcAlt": "mediocre"
+  },
+  {
+   "lang": "en",
+   "term": "cringe",
+   "ko": "오글거리다",
+   "short": "오글거림",
+   "category": "유행어",
+   "srcAlt": "awkward"
+  },
+  {
+   "lang": "en",
+   "term": "based",
+   "ko": "주관이 뚜렷해 멋지다, 통쾌하다",
+   "short": "통쾌함",
+   "category": "유행어",
+   "srcAlt": "admirable"
+  },
+  {
+   "lang": "en",
+   "term": "salty",
+   "ko": "삐졌다, 부아가 나다",
+   "short": "삐침",
+   "category": "유행어",
+   "srcAlt": "bitter"
+  },
+  {
+   "lang": "en",
+   "term": "throw shade",
+   "ko": "은근히 디스하다",
+   "short": "넌지시 디스",
+   "category": "유행어",
+   "srcAlt": "insult indirectly"
+  },
+  {
+   "lang": "en",
+   "term": "spill the tea",
+   "ko": "사실대로 다 말해 봐",
+   "short": "수다 떨어",
+   "category": "유행어",
+   "srcAlt": "tell me the gossip"
+  },
+  {
+   "lang": "en",
+   "term": "vibe",
+   "ko": "분위기, 감성",
+   "short": "분위기",
+   "category": "유행어",
+   "srcAlt": "atmosphere"
+  },
+  {
+   "lang": "en",
+   "term": "vibing",
+   "ko": "분위기 즐기는 중",
+   "short": "분위기 타는 중",
+   "category": "유행어",
+   "srcAlt": "enjoying the mood"
+  },
+  {
+   "lang": "en",
+   "term": "stan",
+   "ko": "열성 팬, 덕질하다",
+   "short": "덕질",
+   "category": "유행어",
+   "srcAlt": "devoted fan"
+  },
+  {
+   "lang": "en",
+   "term": "delulu",
+   "ko": "망상, 착각",
+   "short": "망상",
+   "category": "유행어",
+   "srcAlt": "delusion"
+  },
+  {
+   "lang": "en",
+   "term": "gonna",
+   "ko": "~할 거야",
+   "short": "~할 거야",
+   "category": "구어",
+   "srcAlt": "going to"
+  },
+  {
+   "lang": "en",
+   "term": "wanna",
+   "ko": "~하고 싶어",
+   "short": "~하고 싶어",
+   "category": "구어",
+   "srcAlt": "want to"
+  },
+  {
+   "lang": "en",
+   "term": "gotta",
+   "ko": "~해야 해",
+   "short": "~해야 해",
+   "category": "구어",
+   "srcAlt": "have to"
+  },
+  {
+   "lang": "en",
+   "term": "kinda",
+   "ko": "좀, 약간",
+   "short": "좀",
+   "category": "구어",
+   "srcAlt": "kind of"
+  },
+  {
+   "lang": "en",
+   "term": "dunno",
+   "ko": "몰라",
+   "short": "몰라",
+   "category": "구어",
+   "srcAlt": "do not know"
+  },
+  {
+   "lang": "en",
+   "term": "cuz",
+   "ko": "왜냐면",
+   "short": "왜냐면",
+   "category": "구어",
+   "srcAlt": "because",
+   "aliases": [
+    "coz"
+   ]
+  },
+  {
+   "lang": "en",
+   "term": "ain't",
+   "ko": "~아니다, ~않다",
+   "short": "~않다",
+   "category": "구어",
+   "srcAlt": "is not"
+  },
+  {
+   "lang": "en",
+   "term": "lemme",
+   "ko": "나 좀 ~하게 해 줘",
+   "short": "나 좀",
+   "category": "구어",
+   "srcAlt": "let me"
+  },
+  {
+   "lang": "en",
+   "term": "gimme",
+   "ko": "내놔, 줘",
+   "short": "줘",
+   "category": "구어",
+   "srcAlt": "give me"
+  },
+  {
+   "lang": "en",
+   "term": "sup",
+   "ko": "뭐 해? (안녕)",
+   "short": "뭐 해",
+   "category": "구어",
+   "srcAlt": "what is up"
+  },
+  {
+   "lang": "en",
+   "term": "chill",
+   "ko": "진정해, 편하게 있어",
+   "short": "진정",
+   "category": "구어",
+   "srcAlt": "relax"
+  },
+  {
+   "lang": "en",
+   "term": "shoutout",
+   "ko": "이름 불러 주기 (언급·홍보)",
+   "short": "언급",
+   "category": "유행어",
+   "srcAlt": "mention"
+  },
+  {
+   "lang": "en",
+   "term": "clickbait",
+   "ko": "낚시성 제목",
+   "short": "낚시 제목",
+   "category": "인터넷",
+   "srcAlt": "misleading title"
+  },
+  {
+   "lang": "en",
+   "term": "speedrun",
+   "ko": "최단 시간 기록 도전",
+   "short": "스피드런",
+   "category": "게임",
+   "srcAlt": "fastest run"
+  },
+  {
+   "lang": "en",
+   "term": "buff",
+   "ko": "능력치 강화",
+   "short": "강화",
+   "category": "게임",
+   "srcAlt": "power up"
+  },
+  {
+   "lang": "en",
+   "term": "nerf",
+   "ko": "능력치 약화",
+   "short": "약화",
+   "category": "게임",
+   "srcAlt": "weaken"
+  },
+  {
+   "lang": "zh",
+   "term": "yyds",
+   "ko": "레전드, 영원한 최고",
+   "short": "레전드",
+   "category": "인터넷 줄임말",
+   "note": "永远的神(영원한 신)의 병음 첫 글자",
+   "srcAlt": "永远的神",
+   "mis": [
+    "야드",
+    "와이와이디에스"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "666",
+   "ko": "대박 (잘한다)",
+   "short": "대박",
+   "category": "인터넷 반응",
+   "srcAlt": "太厉害了",
+   "mis": [
+    "육육육"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "绝了",
+   "ko": "끝내준다, 대박이다",
+   "short": "대박",
+   "category": "인터넷 반응",
+   "srcAlt": "太棒了",
+   "aliases": [
+    "绝绝子"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "绝绝子",
+   "ko": "최고다, 끝내준다",
+   "short": "최고",
+   "category": "인터넷 반응",
+   "srcAlt": "太棒了"
+  },
+  {
+   "lang": "zh",
+   "term": "牛逼",
+   "ko": "대단하다, 끝내주다",
+   "short": "대단함",
+   "category": "인터넷 반응",
+   "note": "거친 표현이니 가볍게 쓰는 말",
+   "srcAlt": "太厉害了",
+   "aliases": [
+    "牛批",
+    "牛掰"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "草",
+   "ko": "ㅋㅋㅋ (웃음)",
+   "short": "ㅋㅋ",
+   "category": "인터넷 반응",
+   "srcAlt": "哈哈",
+   "aliases": [
+    "艹"
+   ],
+   "mis": [
+    "잔디",
+    "풀",
+    "초"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "2333",
+   "ko": "ㅋㅋㅋ",
+   "short": "ㅋㅋㅋ",
+   "category": "인터넷 반응",
+   "srcAlt": "哈哈哈",
+   "aliases": [
+    "233"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "笑死",
+   "ko": "웃겨 죽겠다",
+   "short": "ㅋㅋ",
+   "category": "인터넷 반응",
+   "srcAlt": "太好笑了"
+  },
+  {
+   "lang": "zh",
+   "term": "破防了",
+   "ko": "멘탈 터졌다, 감정이 북받쳤다",
+   "short": "멘탈 터짐",
+   "category": "인터넷 반응",
+   "srcAlt": "情绪崩溃",
+   "aliases": [
+    "破防"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "上头",
+   "ko": "푹 빠져서 정신 못 차리다",
+   "short": "빠져듦",
+   "category": "인터넷 반응",
+   "srcAlt": "着迷"
+  },
+  {
+   "lang": "zh",
+   "term": "下头",
+   "ko": "김 샌다, 정 떨어진다",
+   "short": "김 샘",
+   "category": "인터넷 반응",
+   "srcAlt": "扫兴"
+  },
+  {
+   "lang": "zh",
+   "term": "无语",
+   "ko": "어이없다, 말이 안 나온다",
+   "short": "어이없음",
+   "category": "인터넷 반응",
+   "srcAlt": "无话可说"
+  },
+  {
+   "lang": "zh",
+   "term": "离谱",
+   "ko": "말도 안 된다, 황당하다",
+   "short": "황당함",
+   "category": "인터넷 반응",
+   "srcAlt": "太荒唐了"
+  },
+  {
+   "lang": "zh",
+   "term": "栓Q",
+   "ko": "진짜 감사하다 (비꼬는 표현)",
+   "short": "어이없는 감사",
+   "category": "인터넷 줄임말",
+   "note": "Thank you의 중국식 발음을 비튼 말",
+   "srcAlt": "真是谢谢了",
+   "aliases": [
+    "栓q"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "芭比Q了",
+   "ko": "끝장났다 (완전 망했다)",
+   "short": "끝장",
+   "category": "인터넷 줄임말",
+   "note": "바비큐(불타버림)에서 나온 말",
+   "srcAlt": "完蛋了",
+   "aliases": [
+    "芭比q了"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "躺平",
+   "ko": "경쟁에서 물러나 편하게 살기 (눕기)",
+   "short": "눕기·편하게",
+   "category": "신조어",
+   "srcAlt": "不再竞争"
+  },
+  {
+   "lang": "zh",
+   "term": "内卷",
+   "ko": "과열 경쟁",
+   "short": "과열 경쟁",
+   "category": "신조어",
+   "srcAlt": "过度竞争"
+  },
+  {
+   "lang": "zh",
+   "term": "摆烂",
+   "ko": "대충 포기하고 늘어지다",
+   "short": "대충 포기",
+   "category": "신조어",
+   "srcAlt": "放弃努力"
+  },
+  {
+   "lang": "zh",
+   "term": "社死",
+   "ko": "사회적으로 창피해서 죽겠다",
+   "short": "창피해서 죽겠음",
+   "category": "신조어",
+   "srcAlt": "太丢人了"
+  },
+  {
+   "lang": "zh",
+   "term": "打工人",
+   "ko": "직장인, 월급쟁이",
+   "short": "직장인",
+   "category": "신조어",
+   "srcAlt": "上班族"
+  },
+  {
+   "lang": "zh",
+   "term": "干饭",
+   "ko": "밥 먹기",
+   "short": "밥 먹기",
+   "category": "신조어",
+   "srcAlt": "吃饭",
+   "aliases": [
+    "干饭人"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "真香",
+   "ko": "(처음엔 싫다가) 결국 좋아짐",
+   "short": "결국 좋아함",
+   "category": "신조어",
+   "srcAlt": "最后还是觉得好"
+  },
+  {
+   "lang": "zh",
+   "term": "柠檬精",
+   "ko": "질투 많은 사람",
+   "short": "질투쟁이",
+   "category": "신조어",
+   "srcAlt": "爱嫉妒的人"
+  },
+  {
+   "lang": "zh",
+   "term": "吃瓜",
+   "ko": "가십 구경하다",
+   "short": "구경꾼",
+   "category": "인터넷",
+   "srcAlt": "看热闹"
+  },
+  {
+   "lang": "zh",
+   "term": "小姐姐",
+   "ko": "언니, 아가씨 (젊은 여성 친근 호칭)",
+   "short": "언니·아가씨",
+   "category": "인터넷",
+   "srcAlt": "年轻女孩"
+  },
+  {
+   "lang": "zh",
+   "term": "小哥哥",
+   "ko": "오빠, 젊은 남성 친근 호칭",
+   "short": "오빠·청년",
+   "category": "인터넷",
+   "srcAlt": "年轻男孩"
+  },
+  {
+   "lang": "zh",
+   "term": "打卡",
+   "ko": "인증하다 (출석·방문 인증)",
+   "short": "인증·출석",
+   "category": "인터넷",
+   "srcAlt": "签到"
+  },
+  {
+   "lang": "zh",
+   "term": "点赞",
+   "ko": "좋아요 누르다",
+   "short": "좋아요",
+   "category": "인터넷",
+   "srcAlt": "点喜欢"
+  },
+  {
+   "lang": "zh",
+   "term": "关注",
+   "ko": "구독·팔로우하다",
+   "short": "구독",
+   "category": "인터넷",
+   "srcAlt": "订阅"
+  },
+  {
+   "lang": "zh",
+   "term": "弹幕",
+   "ko": "자막 댓글 (탄막)",
+   "short": "탄막 댓글",
+   "category": "인터넷",
+   "srcAlt": "滚动评论"
+  },
+  {
+   "lang": "zh",
+   "term": "主播",
+   "ko": "방송인, 스트리머",
+   "short": "방송인",
+   "category": "인터넷",
+   "srcAlt": "直播主"
+  },
+  {
+   "lang": "zh",
+   "term": "蚌埠住了",
+   "ko": "웃겨서 못 참겠다",
+   "short": "빵 터짐",
+   "category": "인터넷 반응",
+   "srcAlt": "忍不住笑了"
+  },
+  {
+   "lang": "zh",
+   "term": "泰裤辣",
+   "ko": "너무 멋있다",
+   "short": "멋짐",
+   "category": "인터넷 줄임말",
+   "note": "太酷啦의 발음 놀이",
+   "srcAlt": "太酷了"
+  },
+  {
+   "lang": "zh",
+   "term": "家人们",
+   "ko": "여러분 (시청자 친근 호칭)",
+   "short": "여러분",
+   "category": "인터넷",
+   "srcAlt": "大家"
+  },
+  {
+   "lang": "zh",
+   "term": "集美",
+   "ko": "자매 (친근한 여성 호칭)",
+   "short": "자매",
+   "category": "인터넷",
+   "srcAlt": "姐妹"
+  },
+  {
+   "lang": "zh",
+   "term": "退退退",
+   "ko": "저리 가라 (마음속 주문)",
+   "short": "저리 가",
+   "category": "인터넷 반응",
+   "srcAlt": "快走开"
+  },
+  {
+   "lang": "zh",
+   "term": "遥遥领先",
+   "ko": "압도적으로 앞서다",
+   "short": "압도적 1위",
+   "category": "인터넷",
+   "srcAlt": "远远领先"
+  },
+  {
+   "lang": "zh",
+   "term": "情绪价值",
+   "ko": "정서적 만족감",
+   "short": "정서적 만족",
+   "category": "신조어",
+   "srcAlt": "情感上的满足"
+  },
+  {
+   "lang": "zh",
+   "term": "松弛感",
+   "ko": "여유로운 느낌",
+   "short": "여유로움",
+   "category": "신조어",
+   "srcAlt": "从容感"
+  },
+  {
+   "lang": "zh",
+   "term": "氛围感",
+   "ko": "분위기·감성",
+   "short": "분위기",
+   "category": "신조어",
+   "srcAlt": "氛围"
+  },
+  {
+   "lang": "zh",
+   "term": "神仙",
+   "ko": "레전드급 (신선 같은)",
+   "short": "레전드급",
+   "category": "인터넷",
+   "srcAlt": "神仙般的"
+  },
+  {
+   "lang": "zh",
+   "term": "宝藏",
+   "ko": "숨은 보물 같은 (명작)",
+   "short": "숨은 명작",
+   "category": "인터넷",
+   "srcAlt": "宝藏般的"
+  },
+  {
+   "lang": "zh",
+   "term": "C位",
+   "ko": "중심 자리 (센터)",
+   "short": "중심 자리",
+   "category": "인터넷",
+   "srcAlt": "中心位置",
+   "aliases": [
+    "c位"
+   ]
+  },
+  {
+   "lang": "zh",
+   "term": "爱豆",
+   "ko": "아이돌",
+   "short": "아이돌",
+   "category": "인터넷",
+   "srcAlt": "偶像"
+  },
+  {
+   "lang": "zh",
+   "term": "网红",
+   "ko": "인터넷 스타, 인플루언서",
+   "short": "인터넷 스타",
+   "category": "인터넷",
+   "srcAlt": "网络红人"
+  },
+  {
+   "lang": "zh",
+   "term": "流量",
+   "ko": "인기, 조회수",
+   "short": "인기",
+   "category": "인터넷",
+   "srcAlt": "人气"
+  }
+ ]
+}
