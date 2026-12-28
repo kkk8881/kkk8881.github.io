@@ -1,0 +1,274 @@
+{
+ "name": "소리 번역기 언어 목록",
+ "version": 1,
+ "updated": "2026-12-28",
+ "summary": "지원 언어 15개 · 빠름·기본 모델 15개 + 정확·고정밀 3개 = 모델 항목 18개(공식 무료 Vosk 주소 확인) · 음성 모델 준비 중 5개(번역만 가능)",
+ "counts": {
+  "languages": 15,
+  "fastModels": 15,
+  "highModels": 3,
+  "modelEntries": 18,
+  "pending": 5,
+  "core": 4
+ },
+ "languages": [
+  {
+   "code": "ja",
+   "koreanName": "일본어",
+   "mark": "あ",
+   "htmlLang": "ja",
+   "translateCode": "ja",
+   "spaceJoin": false,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-ja-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip",
+    "sizeBytes": 49704573,
+    "sha256": ""
+   },
+   "high": {
+    "folder": "vosk-model-ja-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-ja-0.22.zip",
+    "sizeBytes": 1045975323,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "en",
+   "koreanName": "영어",
+   "mark": "A",
+   "htmlLang": "en",
+   "translateCode": "en",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-en-us-0.15",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
+    "sizeBytes": 41205931,
+    "sha256": ""
+   },
+   "high": {
+    "folder": "vosk-model-en-us-0.22-lgraph",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip",
+    "sizeBytes": 130557655,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "zh",
+   "koreanName": "중국어",
+   "mark": "中",
+   "htmlLang": "zh-CN",
+   "translateCode": "zh",
+   "spaceJoin": false,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-cn-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip",
+    "sizeBytes": 43898754,
+    "sha256": ""
+   },
+   "high": {
+    "folder": "vosk-model-cn-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-cn-0.22.zip",
+    "sizeBytes": 1358736686,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "ko",
+   "koreanName": "한국어",
+   "mark": "한",
+   "htmlLang": "ko",
+   "translateCode": "ko",
+   "spaceJoin": false,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-ko-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-ko-0.22.zip",
+    "sizeBytes": 86914329,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "vi",
+   "koreanName": "베트남어",
+   "mark": "V",
+   "htmlLang": "vi",
+   "translateCode": "vi",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-vn-0.4",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-vn-0.4.zip",
+    "sizeBytes": 33656337,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "es",
+   "koreanName": "스페인어",
+   "mark": "E",
+   "htmlLang": "es",
+   "translateCode": "es",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-es-0.42",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip",
+    "sizeBytes": 39817833,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "fr",
+   "koreanName": "프랑스어",
+   "mark": "F",
+   "htmlLang": "fr",
+   "translateCode": "fr",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-fr-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip",
+    "sizeBytes": 42233323,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "de",
+   "koreanName": "독일어",
+   "mark": "D",
+   "htmlLang": "de",
+   "translateCode": "de",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-de-0.15",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip",
+    "sizeBytes": 46499967,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "ru",
+   "koreanName": "러시아어",
+   "mark": "Р",
+   "htmlLang": "ru",
+   "translateCode": "ru",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-ru-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip",
+    "sizeBytes": 46236750,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "it",
+   "koreanName": "이탈리아어",
+   "mark": "I",
+   "htmlLang": "it",
+   "translateCode": "it",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-it-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip",
+    "sizeBytes": 49665141,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "pt",
+   "koreanName": "포르투갈어",
+   "mark": "P",
+   "htmlLang": "pt",
+   "translateCode": "pt",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-pt-0.3",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip",
+    "sizeBytes": 32453112,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "tr",
+   "koreanName": "튀르키예어",
+   "mark": "T",
+   "htmlLang": "tr",
+   "translateCode": "tr",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-tr-0.3",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip",
+    "sizeBytes": 36855784,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "hi",
+   "koreanName": "힌디어",
+   "mark": "ह",
+   "htmlLang": "hi",
+   "translateCode": "hi",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-hi-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip",
+    "sizeBytes": 44458845,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "nl",
+   "koreanName": "네덜란드어",
+   "mark": "N",
+   "htmlLang": "nl",
+   "translateCode": "nl",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-nl-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-nl-0.22.zip",
+    "sizeBytes": 40441176,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  },
+  {
+   "code": "pl",
+   "koreanName": "폴란드어",
+   "mark": "P",
+   "htmlLang": "pl",
+   "translateCode": "pl",
+   "spaceJoin": true,
+   "sttEngine": "vosk",
+   "fast": {
+    "folder": "vosk-model-small-pl-0.22",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-pl-0.22.zip",
+    "sizeBytes": 52979372,
+    "sha256": ""
+   },
+   "slangUrl": ""
+  }
+ ]
+}
